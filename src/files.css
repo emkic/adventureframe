@@ -1,0 +1,355 @@
+.modal.file-browser.wide {
+  width: min(1100px, 95vw);
+}
+.file-browser .modal-body {
+  gap: 14px;
+  overflow: hidden;
+}
+.file-browser-top,
+.file-breadcrumbs,
+.file-folders button,
+.folder-form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.file-browser-top input {
+  flex: 1;
+  min-width: 0;
+}
+.file-browser-top select {
+  max-width: 30%;
+  width: 145px;
+}
+.file-browser-main {
+  display: grid;
+  grid-template-columns: 155px minmax(0, 1fr);
+  gap: 20px;
+  height: clamp(240px, 57dvh, 584px);
+  min-height: 0;
+  flex-shrink: 1;
+}
+.file-browser-main.inspecting {
+  grid-template-columns: 155px minmax(0, 1fr) 252px;
+}
+.file-folders,
+.file-results,
+.file-view {
+  min-width: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 3px;
+}
+.file-folders {
+  padding-right: 12px;
+  border-right: 1px solid var(--line);
+  gap: 5px;
+}
+.file-folders button {
+  flex: none;
+  justify-content: flex-start;
+  text-align: left;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--dim);
+  border-radius: var(--radius);
+  padding: 9px 10px;
+}
+.file-folders button svg {
+  flex-shrink: 0;
+}
+.file-folders button span,
+.file-item span,
+.file-breadcrumbs button {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-folders button[aria-pressed='true'],
+.file-folders button:hover {
+  background: var(--accentFog);
+  color: var(--gold);
+}
+.file-folders-label,
+.file-folders small {
+  padding: 9px 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.file-folders-label {
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 10px;
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.file-results > * {
+  flex-shrink: 0;
+}
+.file-breadcrumbs {
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  min-height: 32px;
+}
+.file-breadcrumbs button:not(.icon-btn) {
+  justify-content: flex-start;
+  color: var(--bright);
+  font-size: 13px;
+  display: block;
+  max-width: 100%;
+}
+.file-batch,
+.folder-form {
+  border: 1px solid var(--edge);
+  padding: 12px;
+  border-radius: var(--radius);
+}
+.folder-form {
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.folder-form .field {
+  flex: 1;
+  min-width: 120px;
+}
+.file-batch .line + .line {
+  margin-top: 10px;
+}
+.file-batch select {
+  min-width: 0;
+  flex: 1;
+}
+.file-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 12px;
+}
+.file-item {
+  border: 1px solid var(--line);
+  background: var(--subtle);
+  border-radius: var(--radius);
+  padding: 0 0 8px;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  overflow: hidden;
+  min-width: 0;
+  text-align: left;
+  gap: 2px;
+  position: relative;
+}
+.file-item:hover {
+  border-color: var(--accentLine);
+}
+.file-item.selected {
+  border-color: var(--gold);
+  background-color: var(--accentFog);
+}
+.file-item span,
+.file-item small {
+  padding: 0 10px;
+  text-align: left;
+  font-size: 12px;
+}
+.file-item small {
+  font-size: 11px;
+}
+.file-photo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--field);
+  aspect-ratio: 1.65;
+  margin-bottom: 6px;
+  color: var(--gold);
+}
+.file-photo .face {
+  object-position: 50% 30%;
+}
+.file-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.file-item .file-star,
+.file-mark {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  background: #0d1115e6;
+  color: var(--gold);
+  padding: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+}
+.file-mark {
+  left: 6px;
+}
+.file-view {
+  padding-left: 15px;
+  border-left: 1px solid var(--edge);
+}
+.file-view > button {
+  justify-content: flex-start;
+}
+.file-inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.file-inspector .file-photo {
+  border-radius: var(--radius);
+  flex-shrink: 0;
+}
+.file-inspector .file-photo img {
+  object-fit: contain;
+}
+.file-inspector label {
+  min-width: 0;
+}
+.file-inspector .file-description {
+  white-space: pre-line;
+  max-height: 128px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  font-size: 12px;
+}
+.file-actions .btn {
+  padding-inline: 8px;
+}
+.file-inspector .field input,
+.file-inspector .field select {
+  padding: 8px;
+  font-size: 13px;
+}
+.file-inspector .icon-btn.active {
+  color: var(--gold);
+}
+.art-filter > * {
+  min-width: 0;
+  flex: 1;
+  width: 100%;
+}
+.art-filter .field {
+  min-width: 70px;
+}
+@media (max-width: 950px) {
+  .file-browser-main {
+    grid-template-columns: 143px minmax(0, 1fr);
+    gap: 10px;
+  }
+  .file-browser-main.inspecting {
+    grid-template-columns: 130px minmax(0, 1fr) 206px;
+  }
+  .file-grid {
+    grid-template-columns: repeat(auto-fill, minmax(102px, 1fr));
+    gap: 8px;
+  }
+}
+@media (max-width: 740px) {
+  .file-browser .modal-body {
+    padding: 12px;
+    gap: 10px;
+  }
+  .file-browser .file-browser-main {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    height: min(61dvh, 625px);
+  }
+  .file-folders {
+    flex-direction: row;
+    overflow-x: auto;
+    align-items: center;
+    overflow-y: hidden;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    flex-shrink: 0;
+    scrollbar-width: thin;
+    padding: 0 0 6px;
+    gap: 4px;
+  }
+  .file-folders button {
+    padding: 8px;
+    font-size: 12px;
+    gap: 5px;
+    max-width: 145px;
+  }
+  .file-folders-label,
+  .file-folders small,
+  .file-browser-main.inspecting :is(.file-results, .file-folders) {
+    display: none;
+  }
+  .file-view {
+    padding-left: 0;
+    border: 0;
+  }
+  .file-view .file-photo {
+    max-height: 180px;
+  }
+  .file-browser-top {
+    gap: 5px;
+  }
+  .file-browser-top input,
+  .file-browser-top select {
+    font-size: 12px;
+    padding: 8px;
+  }
+  .file-browser .modal-foot {
+    padding-inline: 10px;
+    gap: 6px;
+  }
+  .file-browser .modal-foot .small {
+    padding-inline: 8px;
+    font-size: 12px;
+    gap: 5px;
+  }
+  .file-browser .file-instructions {
+    font-size: 11px;
+  }
+  .file-browser .folder-form {
+    padding: 8px;
+  }
+  .file-browser .modal-body:has(.folder-form) .file-browser-main,
+  .file-browser .modal-body:has(.folder-form) .file-instructions {
+    display: none;
+  }
+  .file-browser .modal-body:has(.folder-form) {
+    overflow-y: auto;
+  }
+}
+@media (max-width: 400px) {
+  .file-browser .modal-foot .small svg {
+    display: none;
+  }
+  .file-browser .modal-foot {
+    gap: 3px;
+  }
+  .file-browser .file-instructions {
+    display: none;
+  }
+  .file-browser .file-browser-top input {
+    min-width: 0;
+  }
+}
+@media (max-height: 540px) {
+  .file-browser .file-instructions {
+    display: none;
+  }
+  .file-browser .modal-body {
+    padding-block: 8px;
+    overflow: auto;
+  }
+  .file-browser .file-browser-main {
+    min-height: 150px;
+  }
+}

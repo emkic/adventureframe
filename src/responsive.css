@@ -1,0 +1,859 @@
+@media (min-width: 1700px) and (min-height: 950px) {
+  :root {
+    --head: 80px;
+    --rail: 94px;
+  }
+  .order-row .portrait {
+    width: 48px;
+    height: 48px;
+  }
+  .row-action {
+    gap: 15px;
+  }
+  .actor-line,
+  .song-info strong {
+    font-size: 15.5px;
+  }
+  .quick-loops button,
+  .soundboard-link {
+    font-size: 13px;
+  }
+  .rail button {
+    font-size: 12.5px;
+  }
+  .actor-meta {
+    gap: 8px;
+  }
+  .turn-actions .btn {
+    height: 46px;
+  }
+}
+@media (max-width: 1250px) {
+  :root {
+    --head: 66px;
+    --rail: 76px;
+    --side: 318px;
+    --pad: 18px;
+  }
+  .topbar {
+    gap: 17px;
+    padding: 0 18px;
+  }
+  .brand {
+    gap: 9px;
+  }
+  .brand .sigil {
+    width: 36px;
+  }
+  .header-actions {
+    gap: 13px;
+  }
+  .modes button {
+    padding-inline: 10px;
+  }
+  .rail button {
+    font-size: 11px;
+  }
+  .row-action {
+    gap: 10px;
+  }
+  .scene-meta {
+    gap: 13px;
+  }
+}
+@media (max-width: 1080px) {
+  .display-link span {
+    display: none;
+  }
+  .display-link {
+    width: 41px;
+    padding: 0;
+  }
+  .topbar .state-light {
+    position: absolute;
+    margin: 0 0 16px 14px;
+  }
+  .views button {
+    padding-inline: 9px;
+  }
+  .stage {
+    --gutter: 20px;
+  }
+}
+@media (max-width: 930px) {
+  :root {
+    --side: 300px;
+    --pad: 16px;
+    --rail: 68px;
+  }
+  .topbar {
+    gap: 14px;
+    padding: 0 14px;
+  }
+  .brand-line,
+  .header-actions .vline,
+  .campaign svg:first-child {
+    display: none;
+  }
+  .campaign {
+    padding-left: 14px;
+    border-left: 1px solid var(--line);
+  }
+  .campaign span {
+    max-width: 20vw;
+  }
+  .modes button {
+    font-size: 12px;
+    gap: 6px;
+    padding-inline: 8px;
+  }
+  .modes {
+    height: 37px;
+  }
+  .profile img {
+    width: 32px;
+    height: 32px;
+  }
+  .header-actions {
+    gap: 11px;
+  }
+  .side-head {
+    gap: 7px;
+  }
+  .round {
+    padding: 5px 7px;
+  }
+  .song-info {
+    gap: 9px;
+  }
+  .song-info img {
+    width: 40px;
+    height: 40px;
+  }
+  .transport {
+    gap: 2px;
+  }
+  .rail button {
+    font-size: 10px;
+  }
+}
+@media (max-height: 850px) {
+  :root {
+    --head: 65px;
+    --pad: 18px;
+  }
+  .sidebar {
+    --gap: 16px;
+    --side-h: 52px;
+  }
+  .initiative-block {
+    padding-top: 16px;
+  }
+  .atmos-block {
+    gap: 15px;
+  }
+  .rail {
+    gap: 5px;
+  }
+  .loop-tile {
+    height: 59px;
+    gap: 5px;
+  }
+  .sound-footer {
+    padding-top: 11px;
+  }
+  .actor-meta {
+    gap: 4px;
+  }
+  .scene-caption {
+    gap: 6px;
+  }
+  .thumb-track {
+    height: clamp(75px, 10.2cqw, 11.5vh);
+  }
+  .stage-bottom {
+    padding-bottom: 22px;
+  }
+}
+@media (max-height: 770px) {
+  :root {
+    --head: 61px;
+    --pad: 16px;
+  }
+  .sidebar {
+    --gap: 12px;
+    --side-h: 49px;
+  }
+  .atmos-block {
+    gap: 12px;
+    padding-block: 13px;
+  }
+  .initiative-block {
+    padding-block: 13px 14px;
+  }
+  .side-head {
+    height: 27px;
+  }
+  .side-head h2 {
+    font-size: 23px;
+  }
+  .loop-tile {
+    height: 53px;
+    gap: 4px;
+  }
+  .loop-tile svg {
+    height: 18px;
+  }
+  .turn-actions .btn {
+    min-height: 36px;
+    height: 36px;
+  }
+  .order-row .portrait {
+    width: 36px;
+    height: 36px;
+  }
+  .order-list {
+    gap: 1px;
+  }
+  .song-info img {
+    width: 39px;
+    height: 39px;
+  }
+  .topbar .sigil {
+    width: 36px;
+  }
+  .rail {
+    padding-block: 11px;
+  }
+  .thumb-track {
+    margin-top: 19px;
+  }
+  .stage-bottom {
+    padding-bottom: 18px;
+  }
+  .scene-title h1 {
+    font-size: clamp(40px, 6cqw, 55px);
+  }
+  .scene-meta button {
+    font-size: 12px;
+  }
+}
+@media (max-height: 690px) {
+  :root {
+    --head: 56px;
+  }
+  .rail button {
+    height: 54px;
+    gap: 5px;
+  }
+  .sidebar {
+    --gap: 10px;
+    --side-h: 44px;
+  }
+  .sidebar .atmos-block,
+  .sidebar .initiative-block {
+    padding-block: 10px;
+    gap: 9px;
+  }
+  .sidebar .sound-footer {
+    padding-top: 6px;
+  }
+  .order-row .portrait {
+    width: 32px;
+    height: 32px;
+  }
+  .order-row .actor-line {
+    font-size: 13px;
+  }
+  .loop-tile {
+    height: 46px;
+    gap: 3px;
+    font-size: 10.5px;
+  }
+  .loop-tile svg {
+    height: 16px;
+  }
+  .stage .scene-caption {
+    gap: 4px;
+  }
+  .thumb-track {
+    height: 69px;
+    margin-top: 14px;
+  }
+}
+@media (max-width: 850px) {
+  :root {
+    --side: 0px;
+    --pad: 20px;
+  }
+  .brand span {
+    display: none;
+  }
+  .brand-line {
+    display: none;
+  }
+  .campaign span {
+    max-width: 30vw;
+  }
+  .sidebar {
+    display: none;
+    position: fixed;
+    z-index: 10;
+    width: min(380px, 96vw);
+    inset: 0 0 0 auto;
+    box-shadow: -8px 0 40px #0009;
+  }
+  .sidebar.show {
+    display: flex;
+  }
+  .mobile-shade {
+    position: fixed;
+    display: flex;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 9;
+    background: #07060877;
+  }
+  .mobile-close {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 14px 7px 20px;
+    background: var(--field);
+    font-size: 12px;
+    color: var(--dim);
+  }
+  .mobile-panel-link {
+    position: absolute;
+    display: flex;
+    right: var(--gutter);
+    top: 74px;
+    padding: 0 12px;
+    font-size: 12px;
+    max-width: 70vw;
+  }
+  .mobile-panel-link svg {
+    color: var(--gold);
+  }
+  .mobile-panel-link .vline {
+    height: 16px;
+  }
+  .map-stage .mobile-panel-link {
+    top: auto;
+    bottom: 20px;
+    right: 14px;
+    font-size: 0;
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  .layout {
+    grid-template-columns: var(--rail) minmax(0, 1fr);
+  }
+  .display-link span {
+    display: inline;
+  }
+  .display-link {
+    width: auto;
+    padding-inline: 11px;
+  }
+  .rail button {
+    font-size: 11px;
+  }
+  .focus .stage-actions {
+    opacity: 0.7;
+  }
+}
+@container (max-width:715px) {
+  .thumb-track {
+    display: flex;
+    gap: 10px;
+    height: 83px;
+  }
+  .thumb-track .scene-thumb {
+    flex: 0 0 126px;
+  }
+  .thumb-track .add-scene {
+    flex: 0 0 72px;
+  }
+  .scene-title h1 {
+    font-size: 42px;
+  }
+  .scene-meta {
+    gap: 12px;
+  }
+  .scene-meta button {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .stage-actions {
+    gap: 6px;
+  }
+  .stage-buttons {
+    gap: 1px;
+    padding: 0 3px;
+  }
+}
+@container (max-width:520px) {
+  .views button {
+    font-size: 12px;
+    padding: 0 10px;
+    gap: 5px;
+  }
+  .views button svg {
+    width: 15px;
+  }
+  .scene-meta button {
+    font-size: 11.5px;
+  }
+  .scene-meta {
+    gap: 9px;
+  }
+  .scene-step {
+    gap: 6px;
+    margin-top: 0;
+  }
+  .scene-step .icon-btn {
+    width: 30px;
+    height: 30px;
+  }
+  .scene-title h1 {
+    font-size: clamp(32px, 8.25cqw, 40px);
+  }
+  .caption-main {
+    gap: 8px;
+  }
+  .scene-caption {
+    gap: 8px;
+  }
+  .stage-actions .torch,
+  .stage-actions .restore {
+    position: absolute;
+    top: 70px;
+    left: 18px;
+  }
+  .stage-actions .torch + .fill + .restore {
+    top: 116px;
+  }
+  .scene-meta .note-link {
+    font-size: 0;
+    gap: 0;
+  }
+  .scene-meta .note-link svg {
+    width: 18px;
+  }
+  .scene-kicker {
+    font-size: 10px;
+  }
+}
+@media (max-width: 680px) {
+  .display-link span {
+    display: none;
+  }
+  .campaign {
+    font-size: 13px;
+    padding-left: 10px;
+    gap: 4px;
+  }
+  .campaign span {
+    max-width: 27vw;
+  }
+  .topbar {
+    gap: 10px;
+    padding-inline: 12px;
+  }
+  .modes button span {
+    display: none;
+  }
+  .modes button {
+    padding-inline: 10px;
+  }
+  .header-actions {
+    gap: 9px;
+  }
+  .profile {
+    display: none;
+  }
+  .stage {
+    --gutter: 16px;
+  }
+}
+@media (max-width: 590px) {
+  :root {
+    --head: 58px;
+    --rail: calc(65px + env(safe-area-inset-bottom));
+  }
+  .layout {
+    grid-template-columns: 100%;
+    grid-template-rows: var(--head) minmax(0, 1fr) var(--rail);
+  }
+  .rail {
+    grid-row: 3;
+    display: flex;
+    flex-direction: row;
+    padding: 3px 5px calc(4px + env(safe-area-inset-bottom));
+    gap: 0;
+    border-top: 1px solid var(--line);
+    border-right: 0;
+  }
+  .rail .help,
+  .rail .fill {
+    display: none;
+  }
+  .rail button {
+    gap: 6px;
+    flex: 1;
+    height: 100%;
+    width: auto;
+    font-size: 10px;
+    border-radius: 6px;
+  }
+  .rail button svg {
+    width: 20px;
+    height: 20px;
+  }
+  .rail .on:before {
+    inset: -4px 20% auto;
+    height: 2px;
+    width: 60%;
+  }
+  .stage-bottom {
+    padding-bottom: 17px;
+  }
+  .scene-meta {
+    gap: 13px;
+  }
+  .scene-meta button {
+    font-size: 12px;
+  }
+  .stage-actions {
+    padding: 15px var(--gutter);
+  }
+  .mobile-panel-link {
+    top: 66px;
+    height: 34px;
+  }
+  .topbar .sigil {
+    width: 32px;
+  }
+  .thumb-track {
+    height: 74px;
+    margin-top: 18px;
+    padding: 4px 16px;
+    margin-inline: -16px;
+  }
+  .thumb-track .scene-thumb {
+    flex-basis: 114px;
+  }
+  .art-shade {
+    background:
+      linear-gradient(to bottom, #0505076b 0%, #08080a00 18%),
+      linear-gradient(to top, #0c0d10fa 0%, #090b11b0 24%, transparent 49%);
+  }
+  .artwork {
+    object-position: 58% 45%;
+  }
+  .stage-buttons {
+    height: 37px;
+  }
+  .views {
+    height: 37px;
+  }
+  .campaign {
+    border: 0;
+    padding-left: 0;
+  }
+  .campaign span {
+    max-width: 34vw;
+  }
+  .header-actions {
+    gap: 5px;
+  }
+  .display-link {
+    width: 37px;
+    height: 36px;
+    padding: 0;
+  }
+  .gear {
+    margin: 0;
+  }
+  .modes button {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 380px) {
+  .campaign span {
+    max-width: 28vw;
+  }
+  .topbar {
+    gap: 6px;
+    padding-inline: 8px;
+  }
+  .stage {
+    --gutter: 12px;
+  }
+  .rail button {
+    font-size: 9px;
+  }
+  .stage-actions {
+    gap: 4px;
+  }
+  .scene-title h1 {
+    font-size: 30px;
+  }
+  .thumb-track {
+    padding-inline: 12px;
+    margin-inline: -12px;
+  }
+  .views button {
+    padding-inline: 7px;
+  }
+}
+@media (max-height: 540px) {
+  .stage-actions {
+    padding: 10px 14px;
+  }
+  .thumb-track {
+    height: 59px;
+    margin-top: 12px;
+  }
+  .stage-bottom {
+    padding-bottom: 12px;
+  }
+  .scene-title h1 {
+    font-size: 33px;
+  }
+  .scene-kicker {
+    display: none;
+  }
+  .scene-caption {
+    gap: 2px;
+  }
+  .mobile-panel-link {
+    top: 60px;
+  }
+  .loop-tile {
+    height: 45px;
+  }
+  .initiative-block {
+    min-height: 260px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:before,
+  *:after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* On phones keep every map action reachable, even with enlarged text. */
+@media (max-width: 460px) and (min-height: 471px) {
+  .map-stage .mobile-panel-link {
+    top: 68px;
+    bottom: auto;
+    right: var(--gutter);
+  }
+  .mode-gm .map-tools {
+    margin-right: 0;
+    max-width: calc(100% - 12px);
+  }
+  .map-stage .stage-actions .restore {
+    left: auto;
+    right: 90px;
+  }
+  .map-stage .stage-actions .torch + .fill + .restore {
+    top: 70px;
+  }
+}
+@media (max-width: 540px) {
+  .modal-body > .tabs:has(> button:nth-child(5)) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .modal-body > .tabs:has(> button:nth-child(5)) button {
+    font-size: 11.5px;
+    padding-inline: 4px;
+  }
+}
+@media (max-width: 359px) {
+  .modal-body > .tabs button {
+    font-size: 11px;
+    padding-inline: 4px;
+  }
+  .modal-body > .tabs:has(> button:nth-child(4)):not(:has(> button:nth-child(5))) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-height: 470px) and (min-width: 470px) {
+  :root {
+    --head: 46px;
+  }
+  .topbar {
+    padding-inline: 10px;
+  }
+  .stage-bottom {
+    padding-bottom: 10px;
+  }
+  .scene-caption {
+    gap: 0;
+  }
+  .stage-actions {
+    padding: 7px 10px;
+    gap: 4px;
+  }
+  .stage-actions .glass {
+    height: 35px;
+  }
+  .stage-actions .torch,
+  .stage-actions .restore {
+    position: absolute;
+    top: 48px;
+    left: 10px;
+  }
+  .stage-actions .torch + .fill + .restore {
+    top: 48px;
+    left: 124px;
+  }
+  .mobile-panel-link {
+    font-size: 0;
+    gap: 5px;
+    padding-inline: 10px;
+    top: 7px;
+    right: 104px;
+    height: 35px;
+  }
+  .map-stage .mobile-panel-link {
+    bottom: 8px;
+    height: 35px;
+    right: 10px;
+  }
+  .mode-gm .board-box {
+    inset: 6px 0 54px;
+  }
+  .tools-wrap {
+    bottom: 5px;
+    gap: 4px;
+  }
+  .mode-gm .tool-extra {
+    position: absolute;
+    bottom: 53px;
+    right: 8px;
+    gap: 1px;
+    flex-direction: column;
+  }
+  .mode-gm .tool-extra .vline {
+    height: 1px;
+    width: 29px;
+  }
+  .mode-gm .tool-extra button {
+    padding: 5px 6px;
+    font-size: 11px;
+  }
+  .mode-gm .tool-extra .swatch {
+    width: 23px;
+    height: 23px;
+  }
+  .mode-gm:has(.tool-extra) .board-options {
+    right: 90px;
+  }
+  .mode-gm .board-zoom,
+  .mode-gm .board-options {
+    top: 52%;
+    gap: 1px;
+  }
+  .mode-gm .board-zoom .icon-btn,
+  .mode-gm .board-options .icon-btn {
+    height: 25px;
+  }
+  .modal {
+    max-height: calc(100dvh - 12px);
+  }
+  .modal-head,
+  .modal-foot {
+    padding-block: 7px;
+  }
+  .modal-body {
+    padding-block: 14px;
+    gap: 12px;
+  }
+  .guest-header {
+    min-height: 43px;
+    height: 43px;
+    padding-block: 4px;
+  }
+  .guest-footer {
+    padding-block: 2px;
+  }
+  .guest-footer button {
+    padding-block: 7px;
+  }
+  .guest-header .btn {
+    min-height: 32px;
+  }
+  .projection.remote {
+    --strip: 60px;
+  }
+  .ribbon.compact {
+    padding-block: 4px;
+  }
+  .ribbon.compact .portrait {
+    width: 30px;
+    height: 30px;
+  }
+}
+@media (max-height: 470px) and (min-width: 470px) and (max-width: 590px) {
+  :root {
+    --rail: 56px;
+  }
+  .layout {
+    grid-template-columns: var(--rail) minmax(0, 1fr);
+    grid-template-rows: var(--head) minmax(0, 1fr);
+  }
+  .rail {
+    grid-row: 2;
+    flex-direction: column;
+    padding: 2px;
+    border-top: none;
+    border-right: 1px solid var(--line);
+  }
+  .rail button {
+    width: 100%;
+    gap: 2px;
+    margin-block: 1px;
+    min-height: 35px;
+    font-size: 9px;
+  }
+  .rail button svg {
+    height: 16px;
+  }
+  .rail .on:before {
+    inset: 10% auto 10% -3px;
+    width: 2px;
+    height: auto;
+  }
+  .stage {
+    --gutter: 12px;
+  }
+}
+.storage-warning + .storage-warning {
+  bottom: 54px;
+}
+@media (max-width: 590px) {
+  .storage-warning {
+    top: calc(var(--head) + 112px);
+    bottom: auto;
+    white-space: normal;
+    width: max-content;
+    max-width: calc(100vw - 26px);
+    box-shadow: var(--shade);
+  }
+  .storage-warning + .storage-warning {
+    bottom: auto;
+    top: calc(var(--head) + 157px);
+  }
+}

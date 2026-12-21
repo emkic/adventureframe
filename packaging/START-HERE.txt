@@ -1,0 +1,54 @@
+ADVENTURE FRAME
+A browser tabletop for fantasy adventures
+
+1. Extract the whole archive. Install Node.js 20 or newer from https://nodejs.org/
+   on the host computer. No npm install, account or subscription is needed.
+
+2. From this folder, run the command for your computer.
+
+   Windows                  Double-click Start.cmd
+   macOS or Linux           sh start.sh
+   Any system               node server/index.mjs
+
+3. Open the address printed by the terminal, normally http://localhost:3000/
+   Keep the terminal open. Press Ctrl+C to stop the server after your session.
+   Use the same address and browser for future sessions to find your saved game.
+
+4. Choose your table.
+
+   In person                Player display > Open display
+                            Move it to a second screen. Double-click for full screen.
+
+   Same local network       Online > Host online room
+                            Under Invite address select your LAN address.
+                            Share the QR code or link with your players.
+
+   Different networks       Use an HTTPS host reachable by everyone.
+                            See docs/HOSTING.md before sharing a remote invitation.
+
+   Local computer only      node server/index.mjs --host 127.0.0.1
+
+Try Scene notes to begin The Shattered Crown. Press ? for shortcuts.
+For rules, go to Systems. For music, press K. Press B to black out the player view.
+
+Open Battle map > Lighting > Try a torchlit dungeon for a walled example.
+Map assets lets you place props or images. Use Place hidden for secrets.
+Select a token > Hide token to hide it in this scene. Use Manage tokens
+or Map assets > On map to reveal hidden items. Preview sight before play.
+Use Scenes > New map to draw your own. See docs/LIGHTING.md for instructions.
+
+For a short Shadowdark adventure, choose the campaign title > Play The Dawn Thief.
+Press J to read Embers Beneath the Sea. See docs/GUIDE.md for the first scene.
+
+For one-inch grid squares, go to Player display > Projector. Enable auto-sizing
+and enter the TV diagonal or use the ruler calibration. Under Areas, choose
+Seat party for player cards. See docs/TABLETOP.md for the complete setup.
+
+Open Files on the right for artwork, handouts, sheets and folders.
+On a slower laptop choose Settings > Performance > Battery.
+
+Your GM browser stores the campaign, including private notes and imported files.
+Select the campaign title > Export current after play. Protect this backup.
+If moving from the standalone HTML, export there and import here as a copy.
+
+The README and docs folder contain the table guide and installation details.

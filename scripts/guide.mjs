@@ -1,0 +1,138 @@
+import { readFileSync, writeFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { resolve } from 'node:path'
+
+// Record the same player session the browser tests exercise. A release job
+// can reuse the captures made by verify by passing --captured.
+const folder = resolve(process.env.SCREENSHOTS || 'release/guide-images')
+if (!process.argv.includes('--captured')) {
+  execFileSync(
+    process.execPath,
+    [
+      '--test',
+      '--test-name-pattern=The Dawn Thief hybrid handoff|map props can be placed',
+      'tests/browser.mjs',
+    ],
+    {
+      stdio: 'inherit',
+      env: { ...process.env, SCREENSHOTS: folder },
+    },
+  )
+}
+const text = p => readFileSync(p, 'utf8')
+const data = (p, type = 'image/png') => 'data:' + type + ';base64,' + readFileSync(p).toString('base64')
+const png = p => data(resolve(folder, 'demo-' + p + '.png'))
+const pictures = Object.fromEntries(
+  ['gm', 'tv', 'liv', 'runa'].map(k => [
+    k,
+    ['closed', 'open', 'closed-dark', 'open-dark'].map(s => png(k + '-' + s)),
+  ]),
+)
+const md = text('docs/GUIDE.md')
+const sections = md.split(/^## /m).slice(1)
+const escape = s => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+const fmt = s =>
+  escape(s)
+    .replace(/\x60([^\x60]+)\x60/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+const ids = ['adventure', 'vault', 'map', 'light', 'sight', 'scene', 'tv', 'turns', 'files']
+assert.equal(sections.length, ids.length)
+const file = 'The-Dawn-Thief.adventure.json'
+let contents = '',
+  html = ''
+for (const [index, source] of sections.entries()) {
+  const [name, ...paragraphs] = source.trim().split('\n\n')
+  const id = ids[index]
+  contents += '<a href="#' + id + '"><span>0' + (index + 1) + '</span>' + fmt(name) + '</a>\n'
+  html += '<section id="' + id + '"><h2>' + fmt(name) + '</h2>'
+  for (const p of paragraphs) {
+    if (p.startsWith('|')) {
+      const lines = p.split('\n')
+      html += '<table>'
+      for (const [n, line] of lines.entries()) {
+        if (n === 1) continue
+        const cell = n === 0 ? 'th' : 'td'
+        html +=
+          '<tr>' +
+          line
+            .slice(1, -1)
+            .split('|')
+            .map(x => '<' + cell + '>' + fmt(x.trim()) + '</' + cell + '>')
+            .join('') +
+          '</tr>'
+      }
+      html += '</table>'
+    } else if (/^(?:\d+\.|-) /.test(p)) {
+      const tag = p.startsWith('-') ? 'ul' : 'ol'
+      html +=
+        '<' +
+        tag +
+        '>' +
+        p
+          .split('\n')
+          .map(l => '<li>' + fmt(l.replace(/^(?:\d+\.|-) /, '')) + '</li>')
+          .join('') +
+        '</' +
+        tag +
+        '>'
+    } else html += '<p>' + fmt(p) + '</p>'
+  }
+  if (index === 0)
+    html +=
+      '<a download="' +
+      file +
+      '" class="play" href="' +
+      data('examples/' + file, 'application/json') +
+      '"><span aria-hidden="true">⇩</span> Download The Dawn Thief</a>'
+  if (id === 'map') {
+    const pair = [
+      [
+        'game-props',
+        'GM view',
+        'The GM sees a faded chest on the left and the goblin scout on the bridge. Both have a crossed eye.',
+      ],
+      [
+        'game-props-tv',
+        'Player display',
+        'The goblin and the left chest are hidden. The barrels, table, campfire, tree and right chest are still visible.',
+      ],
+    ]
+    html +=
+      '<div class="compare">' +
+      pair
+        .map(
+          ([file, title, caption]) =>
+            '<button data-expand="' +
+            title +
+            '"><img loading="lazy" alt="' +
+            caption +
+            '" src="' +
+            data(resolve(folder, file + '.png')) +
+            '"><strong>' +
+            title +
+            ' ↗</strong><span>' +
+            caption +
+            '</span></button>',
+        )
+        .join('') +
+      '</div>'
+  }
+  html += '</section>\n'
+}
+const values = {
+  sigil: data('public/art/sigil.svg', 'image/svg+xml'),
+  inter: data('dist/fonts/inter.woff2', 'font/woff2'),
+  crimson: data('dist/fonts/crimson-pro.woff2', 'font/woff2'),
+  cinzel: data('dist/fonts/cinzel.woff2', 'font/woff2'),
+  contents,
+  sections: html,
+  licenses: data('dist/notices.txt', 'text/plain;charset=utf-8'),
+  shots: JSON.stringify(pictures),
+  js: text('scripts/guide/viewer.js'),
+}
+const full = text('scripts/guide/index.html').replace(/@@(\w+)@@/g, (_, key) => values[key])
+assert.ok(!full.includes('@@'))
+writeFileSync('release/Adventure-Frame-Guide.html', full, { mode: 0o644 })
+console.log('Wrote illustrated guide in English', full.length)

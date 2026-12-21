@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maps and torchlight · Adventure Frame</title>
+<link rel="icon" href="@@sigil@@">
+<style>
+@font-face{font-family:Inter;src:url(@@inter@@) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:Crimson;src:url(@@crimson@@) format('woff2');font-weight:200 900;font-display:swap}
+@font-face{font-family:Cinzel;src:url(@@cinzel@@) format('woff2');font-weight:400 900;font-display:swap}
+:root{color-scheme:dark;--bg:#101216;--text:#dddde0;--gold:#f3ca87;--border:#303239;--ink:#fff6e6;--panel:#181a20;--muted:#adadb8;font: 15px/1.62 Inter,system-ui,sans-serif}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);margin:0}
+header{background:#111217;border-bottom:1px solid var(--border)}
+.inner{max-width:1360px;width:91%;margin-inline:auto}
+header .inner,header a,.row,footer,.actions,.choice,.play{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header .inner{height:76px;justify-content:space-between}
+.logo{font:650 21px/1 Cinzel,serif;color:var(--gold);text-decoration:none;gap:10px}
+a{color:var(--gold);text-decoration-thickness:1px;text-underline-offset:4px}
+a:hover{color:white}
+header .tag, small{color:var(--muted);font-size:13px}
+h1,h2,h3{font-family:Crimson,serif;font-weight:550;color:var(--ink);line-height:1.12;margin:0}
+h1{font-size:clamp(40px,4vw,64px)}
+h2{font-size:clamp(30px,2.8vw,41px)}
+.mast{display:flex;gap:22px;align-items:center;justify-content:space-between;padding:32px 0 24px;flex-wrap:wrap}
+.mast p{margin:5px 0 0;color:var(--muted)}
+.actions{font-size:14px;gap:22px}
+.demo{display:grid;grid-template-columns:minmax(0,2.75fr) minmax(282px,1fr);border:1px solid #39363a;border-radius:14px;overflow:hidden;background:var(--panel)}
+#view{display:block;min-width:0;position:relative;align-self:stretch;padding:0;cursor:zoom-in;background:#08090d;border:0;border-radius:0;aspect-ratio:1.6}
+#view img{width:100%;height:100%;object-fit:contain;display:block}
+#view span{position:absolute;display:flex;align-items:center;gap:6px;left:12px;bottom:10px;background:#08090dee;border:1px solid #494242;padding:5px 10px;color:#eee;font-size:12px;border-radius:6px;opacity:0}
+#view:hover span,#view:focus-visible span{opacity:1}
+#view:focus-visible{outline-offset:-4px}
+.controls{padding:clamp(19px,2.2vw,36px);display:flex;flex-direction:column;justify-content:center;gap:20px;background:linear-gradient(140deg,#201e21,#17191e 62%);border-left:1px solid var(--border)}
+.controls h2{font-size:clamp(27px,2.3vw,34px)}
+.controls p{margin:8px 0 0;font-size:14px}
+.eyebrow{color:var(--gold);font-size:11px;font-weight:680;letter-spacing:.14em;text-transform:uppercase}
+.kicker{display:block;margin:0 0 6px}
+button,.play{font:550 14px/1.3 Inter,system-ui,sans-serif;border-radius:8px;border:1px solid #444349;background:#17181d;color:#dfdfe3;cursor:pointer;min-width:0}
+button{padding:10px 12px}
+button:hover{border-color:var(--gold);color:white;background:#29272b}
+button:focus-visible,a:focus-visible{outline:3px solid #86c9ff;outline-offset:4px}
+.play{background:var(--gold);border-color:var(--gold);color:#261b10;font-weight:660;padding:12px 17px;gap:8px;text-decoration:none;width:max-content;max-width:100%}
+.play:hover{background:#ffdeaa;color:#261b10}
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.choice button{padding:11px 4px}
+.choice [aria-pressed="true"]{color:var(--gold);border-color:#c99858;background:#362e24}
+.toggle{display:flex;justify-content:space-between;align-items:center;min-height:44px;width:100%;padding:6px 1px;background:none;border:0}
+.toggle:hover{background:none}
+.toggle span{display:flex;align-items:center;gap:9px}
+.indicator{font-weight:400;font-size:13px;color:#b9b9c4}
+.indicator:after{content:"";width:33px;height:19px;border-radius:13px;background:radial-gradient(circle at 10px center,#eee 6px,#414249 6.8px)}
+.toggle[aria-checked="true"] .indicator:after{background:radial-gradient(circle at 23px center,#22180d 6px,var(--gold) 6.8px)}
+.toggle[aria-checked="true"] .indicator{color:var(--gold)}
+hr{border:none;border-top:1px solid var(--border);margin:3px 0}
+#explain{color:#d8d5d1;font-size:14px;min-height:4.9em;margin:0}
+.fig{margin:12px 0 6px;color:var(--muted);font-size:13px}
+.reader{margin-top:45px;border-top:1px solid var(--border);display:grid;grid-template-columns:minmax(196px,1fr) minmax(0,3fr);gap:clamp(24px,5vw,84px);align-items:start;padding-top:42px}
+nav{display:grid;gap:12px;position:sticky;top:26px}
+nav a{color:var(--text);font-size:14px;text-decoration:none}
+nav a span{color:var(--gold);font-size:12px;display:inline-block;width:30px}
+nav a:hover{color:var(--gold)}
+article{max-width:830px}
+section{padding-bottom:36px;border-bottom:1px solid var(--border);margin-bottom:34px;scroll-margin-top:22px}
+section h2{margin-bottom:18px}
+.compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,266px),1fr));gap:16px}
+.compare button{display:flex;flex-direction:column;gap:9px;padding:12px;cursor:zoom-in;text-align:left;font-weight:400;line-height:1.5}
+.compare strong{color:var(--gold)}
+.compare img{display:block;width:100%;height:auto;border-radius:5px;aspect-ratio:1.6;object-fit:contain;background:#090a0c}
+p{margin:14px 0}
+strong{font-weight:610;color:#f8ead2}
+li{margin-bottom:10px;padding-left:4px}
+ol,ul{margin:17px 0;padding-left:21px}
+li::marker{color:var(--gold);font-weight:650}
+code{font-size:.92em;color:var(--gold);overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.6}
+th,td{padding:13px 15px;text-align:left;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--gold);background:var(--panel);font-weight:600}
+th:first-child,td:first-child{width:24%}
+footer{justify-content:space-between;padding:22px 0 38px;color:var(--muted);font-size:13px}
+dialog{padding:0;background:#09090d;max-width:97vw;max-height:97dvh;border:1px solid #51453b;border-radius:10px}
+dialog::backdrop{background:#050507f2}
+dialog img{display:block;max-width:96vw;max-height:85dvh}
+dialog div{display:flex;align-items:center;padding:8px 12px;gap:15px;justify-content:space-between}
+dialog button{padding:7px 15px}
+@media(max-width:1110px){.controls{gap:10px;padding:16px}.demo{grid-template-columns:minmax(0,1fr) 284px}.inner{width:94%}.controls h2{font-size:26px}.toggle{min-height:39px}#view{aspect-ratio:auto;display:flex;align-items:center}#view img{height:auto}.controls p,#explain{font-size:13px}}
+@media(max-width:860px){.demo{grid-template-columns:1fr}.controls{border-left:none;border-top:1px solid var(--border);padding:22px;gap:15px}.choice{grid-template-columns:repeat(4,1fr)}.switches{display:grid;grid-template-columns:1fr 1fr;gap:24px}.switches hr{display:none}#explain{min-height:0}.reader{grid-template-columns:1fr;margin-top:30px;padding-top:30px}nav{position:static;display:flex;flex-wrap:wrap;gap:10px 18px}nav .eyebrow{flex-basis:100%}nav a span{width:23px}.inner{width:92%}header .inner{height:62px}.mast{padding:24px 0 20px}}
+@media(max-width:560px){:root{font-size:14px}.logo{font-size:18px}.logo img{width:34px;height:34px}.tag{display:none}.actions{gap:16px}.play{font-size:13px;padding:11px 12px}.mast{gap:14px}.controls{padding:16px;gap:12px}.choice{grid-template-columns:1fr 1fr}.switches{grid-template-columns:1fr;gap:0}.switches hr{display:block}.toggle{min-height:43px}.fig{font-size:12px}th,td{padding:10px 6px;font-size:13px}#view span{opacity:1;bottom:4px;left:5px;font-size:10px;padding:3px 6px}nav{display:grid;gap:7px}#explain{min-height:4.8em}.mast p{font-size:13px}.controls h2{font-size:24px}}
+@media print{body,:root{background:white;color:#202020;color-scheme:light;font-size:11pt}header,nav,footer,.actions,.play,.fig,.demo,dialog{display:none}.reader,.inner{display:block;width:100%;border:0;padding:0;margin:0}h1,h2,strong,code,li::marker,th,.mast p{color:black}h2,p,li,tr{break-inside:avoid}h2{break-after:avoid}section{margin-bottom:15px;padding-bottom:15px}.mast{padding-top:0}}
+</style></head>
+<body id="top">
+<header><div class="inner">
+<a href="#top" class="logo"><img src="@@sigil@@" width="42" height="42" alt="">Adventure Frame</a>
+<span class="tag">Game Master’s guide &nbsp; · &nbsp; 1.2</span></div></header>
+<main class="inner">
+<div class="mast"><div><h1>Maps and torchlight</h1><p>See who’s visible when the door opens or the torch goes out.</p></div>
+<div class="actions"><a href="#map">Draw a map</a><a class="play" href="#adventure">Play The Dawn Thief <span aria-hidden="true">↓</span></a></div></div>
+<div class="demo">
+<button id="view" aria-label="Enlarge screenshot" title="Enlarge"><img id="shot" alt="Adventure Frame screenshot"><span>⤢ Enlarge</span></button>
+<aside class="controls">
+<div><span class="eyebrow kicker">The Dawn Thief &nbsp; · &nbsp; 1 of 3</span><h2>Embers Beneath the Sea</h2>
+<p>Runa waits by the stairs with her blue nightglass. Liv holds a torch on the far side of the door.</p></div>
+<div class="choice" role="group" aria-label="Choose a view">
+<button data-who="gm">GM</button><button data-who="tv">TV</button><button data-who="liv">Liv</button><button data-who="runa">Runa</button>
+</div>
+<div class="switches">
+<button class="toggle" id="door" role="switch" aria-checked="false" aria-label="Open door"><span>Stairway door</span><span class="indicator"></span></button><hr>
+<button class="toggle" id="flame" role="switch" aria-checked="true" aria-label="Lit torch"><span>Liv’s torch</span><span class="indicator"></span></button>
+</div>
+<p id="explain" aria-live="polite"></p>
+</aside></div>
+<p class="fig">These views come from the same game with individual sight enabled and explored terrain turned off. Select any image to enlarge it.</p>
+<div class="reader">
+<nav aria-label="Chapters"><span class="eyebrow">In this guide</span>@@contents@@<a href="#top">↑ &nbsp; Back to demo</a></nav>
+<article>@@sections@@</article>
+</div></main>
+<footer class="inner"><span>Adventure Frame &nbsp; · &nbsp; Maps and torchlight</span><a href="@@licenses@@" download="Adventure-Frame-licenses.txt">License notices</a></footer>
+<dialog id="big"><div><strong id="imageTitle"></strong><button id="back">Close</button></div><img id="full" alt=""></dialog>
+<script id="screens" type="application/json">@@shots@@</script>
+<script>
+@@js@@
+</script>
+</body>
+</html>

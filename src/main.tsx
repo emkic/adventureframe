@@ -1,0 +1,326 @@
+import { PerformanceMenu, initPerformance } from './performance'
+import { render } from 'preact'
+import { useEffect, useState } from 'preact/hooks'
+import { Files } from './files'
+import { Header, Rail, Stage, Sidebar } from './table'
+import { Sigil } from './bits'
+import { sounds, torchLeft } from './model'
+import { expireTorches } from './vision'
+import {
+  actor,
+  board,
+  boot,
+  change,
+  game,
+  hooks,
+  net,
+  open,
+  refresh,
+  selectScene,
+  setTurn,
+  setupSave,
+  sheet,
+  subscribe,
+  toggleBlackout,
+  toast,
+  ui,
+  undo,
+} from './state'
+import { AudioMenu, DiceMenu, SceneCues } from './tools'
+import { effect, playSceneCue, togglePlay } from './audio'
+import { AssetEditor, AssetLibrary } from './assets'
+import { BoardSettings, TokenManager, NewMap } from './map'
+import { Lighting, TokenLighting } from './lights'
+import {
+  Campaigns,
+  Confirmation,
+  EditScene,
+  Editor,
+  Handouts,
+  Help,
+  Journal,
+  Profile,
+  Rename,
+  ScenesMenu,
+  SettingsMenu,
+  Weather,
+} from './library'
+import { ActorSheet, Systems, Timer } from './systems'
+import {
+  AddCombatant,
+  Encounters,
+  InitiativeRoll,
+  InitiativeSettings,
+  NewActor,
+  Party,
+  Quick,
+} from './encounter'
+import { Display, DisplayMenu } from './display'
+import { Guest, OnlineMenu } from './online'
+import { initRooms, room } from './room'
+
+function Panel() {
+  const page = sheet()
+  if (!page) return null
+  const { name, id } = page,
+    a = actor(id)
+  switch (name) {
+    case 'assets':
+      return <AssetLibrary initial={id} />
+    case 'asset': {
+      const asset = board().assets?.find(a => a.id === id)
+      return asset ? <AssetEditor key={id} a={asset} /> : <AssetLibrary initial="placed" />
+    }
+    case 'files':
+      return <Files />
+    case 'performance':
+      return <PerformanceMenu />
+    case 'confirm':
+      return <Confirmation />
+    case 'campaigns':
+      return <Campaigns />
+    case 'rename':
+      return <Rename />
+    case 'scenes':
+      return <ScenesMenu />
+    case 'editScene':
+    case 'newScene':
+      return <EditScene id={id} />
+    case 'newMap':
+      return <NewMap initial={id} />
+    case 'atmosphere':
+      return <Weather />
+    case 'audio':
+      return <AudioMenu initial={id} />
+    case 'dice':
+      return <DiceMenu />
+    case 'cues':
+      return <SceneCues />
+    case 'journal':
+      return <Journal />
+    case 'note':
+    case 'newNote':
+      return <Editor id={id} />
+    case 'systems':
+      return <Systems />
+    case 'settings':
+      return <SettingsMenu />
+    case 'profile':
+      return <Profile />
+    case 'help':
+      return <Help />
+    case 'lighting':
+      return <Lighting />
+    case 'tokenLight': {
+      const token = board().tokens.find(t => t.id === id)
+      return token && a ? <TokenLighting t={token} /> : <Lighting />
+    }
+    case 'boardSettings':
+      return <BoardSettings />
+    case 'tokens':
+      return <TokenManager />
+    case 'timer':
+      return <Timer />
+    case 'party':
+      return <Party />
+    case 'newActor':
+      return <NewActor from={id} />
+    case 'actor':
+      return a ? <ActorSheet a={a} /> : <Party />
+    case 'quick':
+      return a ? <Quick a={a} /> : <InitiativeSettings />
+    case 'add':
+      return <AddCombatant />
+    case 'initiative':
+      return <InitiativeSettings />
+    case 'encounters':
+      return <Encounters />
+    case 'sort':
+      return <InitiativeRoll />
+    case 'handouts':
+      return <Handouts />
+    case 'display':
+      return <DisplayMenu />
+    case 'room':
+      return <OnlineMenu initial={id} />
+    default:
+      return null
+  }
+}
+function onKey(e: KeyboardEvent) {
+  const el = e.target
+  if (
+    e.defaultPrevented ||
+    e.repeat ||
+    (el instanceof HTMLElement && el.matches('input,textarea,select,[contenteditable]'))
+  )
+    return
+  if (sheet()) {
+    if (document.querySelector('.sound-pads') && /^[1-9]$/.test(e.key) && !e.metaKey && !e.ctrlKey)
+      effect(sounds[Number(e.key) - 1])
+    return
+  }
+  if (e.metaKey || e.ctrlKey) {
+    if (game.view === 'board' && ['z', 'y'].includes(e.key.toLowerCase())) {
+      e.preventDefault()
+      undo(e.key.toLowerCase() === 'y' || e.shiftKey)
+    }
+    return
+  }
+  if (e.altKey) return
+  const key = e.key.toLowerCase()
+  switch (key) {
+    case 'escape':
+      if (ui.assetDraft) {
+        ui.assetDraft = null
+        refresh()
+        break
+      }
+      if (ui.placement) {
+        ui.placement = ''
+        refresh()
+        break
+      }
+      if (ui.eyes) {
+        ui.eyes = ''
+        refresh()
+        break
+      }
+      ui.focused = ui.mobile = false
+      refresh()
+      break
+    case ' ':
+      if (el instanceof HTMLButtonElement && el.matches(':focus-visible')) return
+      setTurn(e.shiftKey ? -1 : 1)
+      break
+    case 'arrowleft':
+      selectScene(-1)
+      break
+    case 'arrowright':
+      selectScene(1)
+      break
+    case 'd':
+      open('dice')
+      break
+    case 'j':
+      open('journal')
+      break
+    case 's':
+      open('audio', 'Soundboard')
+      break
+    case 'k':
+      void togglePlay()
+      break
+    case 'f':
+      ui.focused = !ui.focused
+      refresh()
+      break
+    case 'b':
+      toggleBlackout()
+      break
+    case 'm':
+      game.view = game.view === 'board' ? 'art' : 'board'
+      change()
+      break
+    case '?':
+      open('help')
+      break
+    default:
+      return
+  }
+  e.preventDefault()
+}
+function Table() {
+  useEffect(() => {
+    window.addEventListener('keydown', onKey)
+    const clock = setInterval(() => {
+      const expired = expireTorches(game.scenes.map(s => s.board))
+      if (expired.length) {
+        const owner = actor(expired[0])
+        toast(
+          expired.length === 1 && owner
+            ? owner.name + '’s torch has gone out.'
+            : expired.length + ' torches have gone out.',
+          true,
+        )
+        change()
+      }
+      if (game.system === 'shadow' && game.torch.until && torchLeft(game.torch) === 0) {
+        game.torch.until = game.torch.remaining = 0
+        toast('The torch has gone out.', true)
+        change()
+      }
+    }, 1000)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      clearInterval(clock)
+    }
+  }, [])
+  document.documentElement.dataset.theme = game.theme
+  const page = sheet()
+  return (
+    <>
+      <div class={'layout ' + (ui.focused ? 'focus' : '') + (ui.sidebarHidden ? ' panel-hidden' : '')}>
+        <Header />
+        <Stage />
+        <Sidebar />
+        <Rail />
+      </div>
+      {!page && ui.toast && (
+        <div class={'notice ' + (ui.error ? 'err' : '')} role="status">
+          {ui.toast}
+        </div>
+      )}
+      {!page && ui.temporary && (
+        <button class="storage-warning" onClick={() => open('campaigns')}>
+          Storage unavailable · Export a backup
+        </button>
+      )}
+      {!page && net.room && !net.ready && room.error && (
+        <button class="storage-warning" onClick={() => open('room')}>
+          {room.error}
+        </button>
+      )}
+      {page && <Panel key={page.name + page.id + ui.stack.length} />}
+    </>
+  )
+}
+const root = document.getElementById('app')!
+const args = new URLSearchParams(location.hash.slice(1))
+const join = args.get('join'),
+  display = args.get('display')
+function App() {
+  const [, tick] = useState(0)
+  useEffect(() => subscribe(() => tick(n => n + 1)), [])
+  if (display) return <Display id={display} />
+  if (join) return <Guest id={join} />
+  return <Table />
+}
+async function main() {
+  initPerformance()
+  if (!display && !join) {
+    await boot()
+    initRooms()
+    setupSave()
+    hooks.cue = playSceneCue
+  }
+  window.addEventListener('hashchange', () => location.reload())
+  render(<App />, root)
+  if (!window.__files && 'serviceWorker' in navigator && location.protocol !== 'file:') {
+    void navigator.serviceWorker.register('./sw.js').catch(() => {})
+  }
+}
+main().catch(e => {
+  console.error(e)
+  render(
+    <div class="connecting">
+      <Sigil />
+      <h2>Adventure Frame</h2>
+      <p>Could not load this table. Try opening your campaign in its original browser.</p>
+      <button class="btn primary" onClick={() => location.reload()}>
+        Try again
+      </button>
+    </div>,
+    root,
+  )
+})

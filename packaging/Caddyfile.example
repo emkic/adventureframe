@@ -1,0 +1,5 @@
+# Replace the host with a domain you control. Start Adventure Frame on 127.0.0.1:3000.
+table.example.com {
+    encode zstd gzip
+    reverse_proxy 127.0.0.1:3000
+}

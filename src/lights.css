@@ -1,0 +1,217 @@
+.light-modes,
+.preset-line {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.preset-line {
+  grid-template-columns: 1fr 1fr;
+}
+.light-modes button,
+.preset-line button,
+.vault-entry {
+  color: var(--text);
+  border: 1px solid var(--edge);
+  background: var(--subtle);
+  gap: 8px;
+  border-radius: var(--radius);
+  min-height: 42px;
+  padding: 9px 6px;
+  font-size: 13px;
+  font-weight: 530;
+}
+.light-modes button.chosen,
+.vault-entry:hover,
+.preset-line button:hover,
+.light-modes button:hover {
+  color: var(--bright);
+  border-color: var(--accentLine);
+  background: var(--accentFog);
+}
+.light-modes + small,
+.preset-line + .line + small {
+  margin-top: -9px;
+}
+.light-warning {
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--bright);
+  background: var(--accentFog);
+  border-radius: var(--radius);
+}
+.vault-entry {
+  text-align: left;
+  gap: 12px;
+  padding: 14px 17px;
+  color: var(--gold);
+}
+.vault-entry strong {
+  font-size: 14px;
+}
+.vault-entry small {
+  margin-top: 2px;
+}
+.light-link {
+  justify-content: flex-start;
+  color: var(--bright);
+}
+.light-heading small {
+  margin-top: 5px;
+}
+.light-list {
+  display: flex;
+  flex-direction: column;
+}
+.light-row,
+.light-name,
+.light-clock,
+.time-preview,
+.timer-options,
+.tints,
+.custom-tint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.light-row {
+  border-bottom: 1px solid var(--line);
+  padding: 7px 0;
+  gap: 5px;
+}
+.light-name {
+  padding: 3px 0;
+  text-align: left;
+  min-width: 0;
+  flex: 1;
+}
+.light-name strong {
+  display: block;
+  font-size: 14px;
+}
+.light-name small {
+  margin-top: 2px;
+}
+.light-name:hover strong {
+  color: var(--gold);
+}
+.time-preview,
+.light-clock {
+  color: var(--gold);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  gap: 5px;
+}
+.light-clock {
+  padding: 6px;
+  border-radius: 6px;
+}
+.light-clock:hover {
+  background: var(--line);
+}
+.time-preview {
+  font-size: 16px;
+  margin-inline: auto;
+}
+.timer-options {
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+}
+.timer-options .num {
+  width: 100px;
+}
+.tints {
+  gap: 14px;
+  padding: 4px 3px;
+}
+.tints button {
+  border-radius: 50%;
+  width: 25px;
+  height: 25px;
+  flex: none;
+}
+.tints .chosen {
+  box-shadow:
+    0 0 0 2px var(--panel),
+    0 0 0 4px var(--bright);
+}
+.custom-tint {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--dim);
+  cursor: pointer;
+}
+.custom-tint input[type='color'] {
+  cursor: pointer;
+  width: 32px;
+  height: 30px;
+  padding: 1px 3px;
+}
+@media (max-width: 500px) {
+  .light-row {
+    gap: 1px;
+  }
+  .light-name {
+    gap: 7px;
+  }
+  .light-clock {
+    padding: 5px 3px;
+    font-size: 11px;
+  }
+  .light-modes button,
+  .preset-line button {
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .tints {
+    gap: 10px;
+  }
+  .tints button {
+    width: 22px;
+    height: 22px;
+  }
+  .timer-options {
+    gap: 4px;
+    padding: 9px;
+  }
+  .time-preview {
+    font-size: 14px;
+  }
+  .timer-options .num {
+    width: 73px;
+  }
+}
+@media (max-width: 389px) {
+  .light-name img {
+    width: 28px;
+    height: 28px;
+  }
+  .light-row .icon-btn {
+    width: 25px;
+  }
+  .light-name strong {
+    font-size: 12px;
+  }
+  .light-name small {
+    font-size: 10px;
+  }
+  .custom-tint {
+    font-size: 0;
+    gap: 0;
+  }
+  .tints {
+    gap: 8px;
+  }
+  .light-clock {
+    flex-direction: column;
+    gap: 1px;
+  }
+  .timer-options .icon-btn {
+    width: 26px;
+  }
+  .time-preview svg {
+    display: none;
+  }
+}

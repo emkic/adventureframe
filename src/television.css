@@ -1,0 +1,225 @@
+.screen-presets .btn.small {
+  min-width: 42px;
+  padding: 6px 9px;
+}
+.panel-reading,
+.calibration-box,
+.zone-edit {
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  padding: 13px;
+  border-radius: var(--radius);
+}
+.calibration-box,
+.zone-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.panel-reading {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+}
+.panel-reading strong {
+  font-size: 13px;
+}
+.panel-reading small {
+  margin-top: 4px;
+}
+.layout-choices,
+.calibration-box .line {
+  align-items: flex-end;
+}
+.layout-choices > .field {
+  min-width: 0;
+}
+.layout-choices .field select {
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.seat-preview {
+  border-radius: var(--radius);
+  border: 1px solid var(--accentLine);
+  position: relative;
+  background-color: #0e1014;
+  background-image:
+    linear-gradient(#ffffff0a 1px, transparent 1px),
+    linear-gradient(to right, #ffffff0a 1px, transparent 1px);
+  background-size: 18px 18px;
+  width: 100%;
+  max-height: 50vh;
+  min-height: 140px;
+  overflow: hidden;
+  flex: none;
+}
+.seat-inner,
+.seat-card,
+.seat-overlay,
+.table-seat {
+  position: absolute;
+  user-select: none;
+}
+.seat-inner,
+.seat-overlay {
+  inset: 0;
+  pointer-events: none;
+}
+.seat-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--dim);
+  font-size: 13px;
+}
+.seat-card {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5px;
+  background: var(--raise);
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  cursor: grab;
+  touch-action: none;
+  font-size: 10px;
+  color: var(--text);
+  padding: 2px 4px;
+  overflow: hidden;
+}
+.seat-card.editing {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold);
+  color: var(--bright);
+  z-index: 2;
+}
+.seat-card.secret {
+  opacity: 0.55;
+  border-style: dashed;
+}
+.seat-card:active:not(:disabled) {
+  cursor: grabbing;
+}
+.seat-card > * {
+  pointer-events: none;
+}
+.seat-card img {
+  height: 83%;
+  border-radius: 50%;
+  aspect-ratio: 1;
+  min-width: 0;
+}
+.seat-card strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.seat-overlay {
+  z-index: 5;
+  overflow: hidden;
+}
+.with-turns .seat-overlay {
+  bottom: var(--strip);
+}
+.table-seat {
+  display: flex;
+  align-items: center;
+  gap: 0.62em;
+  padding: 0.6em 0.65em;
+  border-radius: 0.5em;
+  overflow: hidden;
+  border: 0.08em solid #ffffff52;
+  background: linear-gradient(130deg, #ffffff0e, #0002), var(--panel);
+  box-shadow: 0 0.15em 0.7em #000a;
+}
+.table-seat.acting {
+  border-color: var(--gold);
+  box-shadow:
+    0 0 0 0.11em var(--gold),
+    0 0.12em 1em #000e;
+}
+.table-seat .portrait {
+  width: 2.95em;
+  height: 2.95em;
+  flex-shrink: 0;
+  border: 0.1em solid var(--edge);
+}
+.table-seat > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0.14em;
+}
+.table-seat :is(b, span, small) {
+  line-height: 1.28;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.table-seat :is(span, small) {
+  font-size: 0.8em;
+  color: var(--dim);
+}
+.table-seat.acting :is(b, small) {
+  color: var(--bright);
+}
+.table-seat > i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 0.16em;
+  background: var(--green);
+}
+.table-seat.acting > i {
+  background: var(--gold);
+}
+.table-seat.acting .portrait {
+  border-color: var(--gold);
+}
+
+.tv-navigator {
+  display: block;
+  position: relative;
+  align-self: center;
+  margin: 0 auto;
+  padding: 0;
+  background: #2c2b30;
+  box-shadow: 0 0 0 1px var(--edge);
+  border-radius: 5px;
+  overflow: hidden;
+  touch-action: none;
+  cursor: crosshair;
+  container-type: inline-size;
+}
+.tv-navigator.paper {
+  background: #bdac8b;
+}
+.tv-navigator > * {
+  position: absolute;
+  pointer-events: none;
+}
+.tv-navigator img,
+.tv-navigator i,
+.tv-navigator svg:first-of-type:not(.lucide) {
+  width: 100%;
+  height: 100%;
+  inset: 0;
+}
+.tv-navigator i {
+  background-image:
+    linear-gradient(to right, #111a 1px, transparent 1px),
+    linear-gradient(to bottom, #111a 1px, transparent 1px);
+  background-size: var(--step) var(--step);
+}
+.tv-navigator span {
+  box-shadow:
+    0 0 0 700px #06080cc9,
+    inset 0 0 0 2px var(--gold);
+}
+.tv-navigator .lucide {
+  transform: translate(-50%, -50%);
+  color: #fff;
+  filter: drop-shadow(0 0 2px #111) drop-shadow(0 0 1px #000);
+}

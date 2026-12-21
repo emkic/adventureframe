@@ -1,0 +1,18 @@
+{
+  "name": "Wayfarer 2d6",
+  "description": "A three-attribute, roll-high game.",
+  "attributes": [
+    "Might",
+    "Grace",
+    "Wits"
+  ],
+  "modifier": "direct",
+  "dice": "2d6",
+  "initiative": "Grace",
+  "conditions": [
+    "Weary",
+    "Inspired",
+    "Lost"
+  ],
+  "guide": "Roll 2d6 plus one attribute. A total of 10 or higher is a clear success. On 7–9 the GM offers a cost."
+}

@@ -1,0 +1,91 @@
+import { readFile } from 'node:fs/promises'
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright-core'
+import { executablePath } from './engine.mjs'
+import { resolve } from 'node:path'
+import { mkdir } from 'node:fs/promises'
+const folder = process.env.SCREENSHOTS || 'release/guide-images'
+await mkdir(folder, { recursive: true })
+const b = await chromium.launch({ executablePath })
+const errs = []
+try {
+  const html = await readFile('release/Adventure-Frame-Guide.html')
+  const p = await b.newPage()
+  p.on('pageerror', err => errs.push(err.message))
+  await p.route('**/*', r =>
+    r.request().isNavigationRequest()
+      ? r.fulfill({ body: html, contentType: 'text/html;charset=utf-8' })
+      : (errs.push(r.request().url().slice(0, 70)), r.abort()),
+  )
+  await p.goto('http://127.0.0.1:37832/Adventure-Frame-Guide.html')
+  await p.evaluate(() => document.fonts.ready)
+  await p.locator('#shot').evaluate(im => im.decode())
+  assert.equal(await p.locator('section').count(), 9)
+  assert.equal(await p.locator('tr').count(), 7)
+  const check = async () => {
+    const src = await p.locator('#shot').evaluate(async im => {
+      await im.decode()
+      return [im.naturalWidth, im.naturalHeight, im.alt, im.getAttribute('src').length]
+    })
+    assert.equal(src[0] / src[1], 1.6)
+    assert.ok(src[2].length > 40)
+    assert.ok(src[3] > 10000)
+  }
+  for (const [width, height] of [
+    [1440, 900],
+    [1111, 790],
+    [900, 790],
+    [768, 1000],
+    [390, 860],
+    [320, 720],
+  ]) {
+    await p.setViewportSize({ width, height })
+    const status = await p.evaluate(() => [
+      document.documentElement.scrollWidth,
+      document.querySelector('#shot').getBoundingClientRect().height,
+    ])
+    console.log(width, status)
+    assert.equal(status[0], width)
+    assert.ok(status[1] > 150)
+    await p.screenshot({ path: resolve(folder, 'guide-' + width + '.png') })
+  }
+  await p.setViewportSize({ width: 1440, height: 900 })
+  for (const v of ['gm', 'tv', 'liv', 'runa']) {
+    await p.locator('[data-who="' + v + '"]').click()
+    await check()
+    for (const s of ['door', 'flame', 'door', 'flame']) {
+      await p.locator('#' + s).click()
+      await check()
+    }
+  }
+  await p.locator('#view').click()
+  await p.locator('dialog[open]').waitFor()
+  await p.keyboard.press('Escape')
+  await p.locator('dialog[open]').waitFor({ state: 'hidden' })
+  await p.locator('a[href="#map"]').first().click()
+  for (const label of ['GM view', 'Player display']) {
+    await p.locator('[data-expand="' + label + '"]').click()
+    assert.equal(await p.locator('#imageTitle').textContent(), label)
+    assert.ok(
+      await p.locator('#full').evaluate(async im => {
+        await im.decode()
+        return im.naturalWidth >= 1024
+      }),
+    )
+    await p.locator('#back').click()
+  }
+  await p.locator('a[href="#adventure"]').first().click()
+  await p.screenshot({ path: resolve(folder, 'guide-body.png') })
+  const ready = p.waitForEvent('download')
+  await p.locator('a[download$=".json"]').click()
+  const download = await ready
+  const file = await readFile(await download.path())
+  assert.ok(file.equals(await readFile('examples/The-Dawn-Thief.adventure.json')))
+  assert.ok((await p.locator('body').innerText()).includes('Total range'))
+  assert.deepEqual(errs, [])
+  console.log(
+    'Guide OK, all 16 lighting views, hidden object comparison, zoom, chapter list, table, offline fonts and backup download verified',
+  )
+} finally {
+  await b.close()
+}

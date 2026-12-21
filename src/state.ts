@@ -1,0 +1,417 @@
+import {
+  activeScene,
+  advance,
+  endCombat,
+  phase,
+  newCampaign,
+  removeFromEncounters,
+  removeInitiative,
+  uid,
+  type Actor,
+  type Board,
+  type MapAsset,
+  type Token,
+  type Campaign,
+  type Entry,
+} from './model'
+import {
+  download,
+  index,
+  loadGame,
+  campaignBackup,
+  readBackup,
+  readMedia,
+  resolve,
+  startStorage,
+  volatile,
+  writeGame,
+} from './storage'
+import { rollDice } from '../server/dice.mjs'
+import { recordExploration } from './lighting'
+import { tokenStart } from './vision'
+
+export let game: Campaign
+export type Menu =
+  | 'campaigns'
+  | 'files'
+  | 'performance'
+  | 'scenes'
+  | 'editScene'
+  | 'newScene'
+  | 'newMap'
+  | 'party'
+  | 'actor'
+  | 'newActor'
+  | 'quick'
+  | 'journal'
+  | 'note'
+  | 'newNote'
+  | 'dice'
+  | 'audio'
+  | 'systems'
+  | 'settings'
+  | 'help'
+  | 'initiative'
+  | 'add'
+  | 'display'
+  | 'room'
+  | 'atmosphere'
+  | 'boardSettings'
+  | 'lighting'
+  | 'tokenLight'
+  | 'tokens'
+  | 'assets'
+  | 'asset'
+  | 'confirm'
+  | 'timer'
+  | 'rename'
+  | 'profile'
+  | 'handouts'
+  | 'sort'
+  | 'cues'
+  | 'encounters'
+export type Page = { name: Menu; id: string }
+export const ui = {
+  stack: [] as Page[],
+  toast: '',
+  error: false,
+  temporary: false,
+  saving: false,
+  focused: false,
+  mobile: false,
+  sidebarHidden: false,
+  calibrate: false,
+  ignoreWalls: false,
+  libraryFolder: '',
+  librarySelection: '',
+  eyes: '',
+  placement: '',
+  assetDraft: null as MapAsset | null,
+  assetRepeat: false,
+  hideNewAssets: false,
+  hideNewTokens: false,
+  wallEditor: '',
+  roll: null as Entry | null,
+  confirm: null as { title: string; message: string; label: string; do: () => void } | null,
+  lastEffect: '',
+}
+const subscribers = new Set<() => void>()
+export const subscribe = (fn: () => void) => {
+  subscribers.add(fn)
+  return () => {
+    subscribers.delete(fn)
+  }
+}
+export const refresh = () => subscribers.forEach(f => f())
+export const hooks = {
+  share: () => {},
+  message: (_e: Entry) => {},
+  cue: () => {},
+  switch: () => {},
+  close: () => {},
+}
+let timer = 0,
+  announcer = 0,
+  rollTimer = 0
+let revision = 0
+export function toast(s: string, err = false) {
+  ui.toast = s
+  ui.error = err
+  clearTimeout(announcer)
+  announcer = window.setTimeout(
+    () => {
+      ui.toast = ''
+      refresh()
+    },
+    err ? 5700 : 2900,
+  )
+  refresh()
+}
+export function failure(err: unknown) {
+  toast(err instanceof Error ? err.message : 'Something went wrong. Please retry.', true)
+}
+export const sheet = () => ui.stack.at(-1)
+export function open(name: Menu, id = '', replace = false) {
+  if (!ui.error) ui.toast = ''
+  if (replace) ui.stack.pop()
+  ui.stack.push({ name, id })
+  refresh()
+}
+export function back() {
+  ui.stack.pop()
+  refresh()
+}
+export function close() {
+  ui.stack = []
+  refresh()
+}
+export function confirm(title: string, message: string, label: string, perform: () => void) {
+  ui.confirm = { title, message, label, do: perform }
+  open('confirm')
+}
+export function go(name: Menu, id = '') {
+  ui.stack = []
+  open(name, id)
+}
+export function imageSrc(src: string) {
+  return resolve(game, src)
+}
+export async function upload(f: File, done: (id: string) => void, pad = false) {
+  const c = game
+  try {
+    const media = await readMedia(f, pad)
+    if (c !== game) return
+    c.files[media.id] = media
+    done(media.id)
+    change()
+  } catch (e) {
+    failure(e)
+  }
+}
+export const scene = () => activeScene(game)
+export const actor = (id: string) => game.actors.find(a => a.id === id)
+export const board = () => activeScene(game).board
+export async function boot() {
+  game = await startStorage()
+  game.display.tokenTimers ??= game.display.torch
+  ui.temporary = volatile
+  if (volatile) toast('Browser storage is unavailable. Export your campaign before closing.', true)
+}
+export async function flush() {
+  clearTimeout(timer)
+  const current = ++revision
+  try {
+    await writeGame(game)
+    if (current === revision) {
+      ui.saving = false
+      ui.temporary = volatile
+      refresh()
+    }
+    return true
+  } catch {
+    ui.saving = false
+    ui.temporary = true
+    toast('Could not save to this browser. Export a backup before closing.', true)
+    return false
+  }
+}
+export function change() {
+  if (game.view === 'board' && !game.display.blank && !inHandout() && board().remember)
+    recordExploration(board(), game.actors)
+  ui.saving = true
+  revision++
+  refresh()
+  hooks.share()
+  clearTimeout(timer)
+  timer = window.setTimeout(flush, 155)
+}
+export function exportGame() {
+  download(
+    (game.name.replace(/[^\p{L}\p{N} -]/gu, '').trim() || 'campaign') + '.adventure.json',
+    campaignBackup(game),
+  )
+  toast('Campaign backup downloaded')
+}
+export async function switchGame(target: Campaign | string) {
+  try {
+    if (!(await flush())) return
+    const c = typeof target === 'string' ? await loadGame(target) : target
+    c.display.tokenTimers ??= c.display.torch
+    await writeGame(c)
+    hooks.switch()
+    game = c
+    ui.temporary = volatile
+    c.display.blank = false
+    c.display.image = c.display.caption = c.display.body = ''
+    ui.focused = false
+    ui.libraryFolder = ''
+    ui.librarySelection = ''
+    ui.calibrate = false
+    ui.stack = []
+    ui.roll = null
+    ui.mobile = false
+    ui.sidebarHidden = false
+    clearHistory()
+    change()
+    toast('Opened ' + c.name)
+  } catch (err) {
+    failure(err)
+  }
+}
+export async function importGame(f: File) {
+  try {
+    const c = await readBackup(f)
+    if (index.some(s => s.name === c.name)) c.name = c.name.slice(0, 75) + ' (copy)'
+    await switchGame(c)
+  } catch (e) {
+    failure(e)
+  }
+}
+export function startCampaign(name: string, demo = false) {
+  return switchGame(newCampaign(name, demo))
+}
+export function chooseScene(
+  id: string,
+  view: 'art' | 'board' = game.scenes.find(s => s.id === id)?.mapFirst ? 'board' : 'art',
+) {
+  if (id === game.scene && game.view === view && !inHandout()) {
+    close()
+    return
+  }
+  if (!game.scenes.some(s => s.id === id)) return
+  game.scene = id
+  game.view = view
+  game.display.image = game.display.body = game.display.caption = ''
+  game.display.offset = { x: 0, y: 0 }
+  game.display.zoom = 100
+  if (game.autoCue && scene().cue) hooks.cue()
+  clearHistory()
+  close()
+  change()
+}
+export function selectScene(delta: number) {
+  const i = game.scenes.indexOf(scene())
+  chooseScene(game.scenes[(i + delta + game.scenes.length) % game.scenes.length].id)
+}
+export function toggleToken(t: Token) {
+  checkpoint()
+  t.hidden = !t.hidden
+  if (ui.eyes === t.id && t.hidden) ui.eyes = '*'
+  change()
+}
+export function addMapToken(id: string) {
+  const b = board()
+  const p = tokenStart(b)
+  if (!p) {
+    placeOnMap(id)
+    toast('No clear starting square. Pick a position on the map.', true)
+    return false
+  }
+  checkpoint()
+  b.tokens.push({ id, ...p, size: 1, hidden: ui.hideNewTokens })
+  change()
+  return true
+}
+export function placeOnMap(id: string) {
+  ui.assetDraft = null
+  ui.placement = id
+  ui.eyes = ''
+  if (id) game.view = 'board'
+  close()
+  if (id) change()
+}
+export function showHandout(image: string, caption = '', body = '') {
+  Object.assign(game.display, { image, caption, body, blank: false })
+  change()
+  toast(image || body ? 'Handout on the player view' : 'Returned to the table')
+}
+export const inHandout = () => !!(game.display.image || game.display.body)
+export function toggleBlackout() {
+  game.display.blank = !game.display.blank
+  change()
+}
+export function addToOrder(a: Actor) {
+  if (!game.order.includes(a.id)) game.order.push(a.id)
+  if (!game.active && phase(game) !== 'idle') game.active = a.id
+  change()
+}
+export function deleteActor(id: string) {
+  removeInitiative(game, id)
+  removeFromEncounters(game, id)
+  if (game.display.table) game.display.table.zones = game.display.table.zones.filter(z => z.id !== id)
+  if (game.catalog) delete game.catalog['sheet:' + id]
+  game.actors = game.actors.filter(a => a.id !== id)
+  for (const s of game.scenes) s.board.tokens = s.board.tokens.filter(t => t.id !== id)
+  clearHistory()
+  close()
+  change()
+}
+export function finishCombat() {
+  endCombat(game)
+  close()
+  change()
+  toast(
+    phase(game) === 'crawl'
+      ? 'Combat ended. Crawling initiative resumed.'
+      : 'Combat ended. The roster is saved.',
+  )
+}
+export function toggleTracker() {
+  game.combatPane = game.combatPane === false
+  change()
+}
+export function setTurn(delta: number) {
+  if (phase(game) === 'idle') return
+  advance(game, delta)
+  change()
+}
+export const history = { undo: [] as Board[], redo: [] as Board[] }
+export function clearHistory() {
+  ui.assetDraft = null
+  ui.assetRepeat = ui.hideNewAssets = ui.hideNewTokens = false
+  ui.ignoreWalls = false
+  ui.placement = ''
+  ui.eyes = ''
+  history.undo = []
+  history.redo = []
+}
+export function checkpoint() {
+  history.redo = []
+  history.undo.push(structuredClone(board()))
+  if (history.undo.length > 24) history.undo.shift()
+}
+export function undo(redo = false) {
+  const from = redo ? history.redo : history.undo,
+    to = redo ? history.undo : history.redo
+  const b = from.pop()
+  if (!b) return
+  to.push(board())
+  scene().board = b
+  change()
+}
+export function addLog(e: Entry, publish = true) {
+  if (game.entries.some(x => x.id === e.id)) return
+  game.entries = [e, ...game.entries].slice(0, 140)
+  if (e.roll) {
+    ui.roll = e
+    clearTimeout(rollTimer)
+    rollTimer = window.setTimeout(() => {
+      ui.roll = null
+      refresh()
+      hooks.share()
+    }, 5200)
+  }
+  if (!e.secret && publish) hooks.message(e)
+  change()
+}
+export function roll(formula: string, label = '', secret = false, name = game.gm) {
+  try {
+    const result = rollDice(formula)
+    addLog({ name, id: uid(), text: label, roll: result, secret, at: Date.now() })
+    return result
+  } catch (e) {
+    failure(e)
+  }
+}
+export function publicRoll() {
+  return ui.roll?.secret ? null : ui.roll
+}
+export function setupSave() {
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && ui.saving) void flush()
+  })
+  window.addEventListener('pagehide', () => {
+    if (ui.saving) void flush()
+    hooks.close()
+  })
+}
+
+export const net = {
+  room: '',
+  ready: false,
+  people: 0,
+  unread: 0,
+  display: false,
+  local: () => {},
+  chatOpen: false,
+}

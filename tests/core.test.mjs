@@ -1,0 +1,695 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { build } from 'esbuild'
+import { fileURLToPath } from 'node:url'
+import { readFile } from 'node:fs/promises'
+import { rollDice, throwDie } from '../server/dice.mjs'
+import {
+  applyResource,
+  castingStat,
+  deathSave,
+  resourceRequest,
+  setHealth,
+  spellFailed,
+} from '../server/rules.mjs'
+
+// Bundle the exact TypeScript used in the browser. Keep DOM-free logic testable in Node.
+const { outputFiles } = await build({
+  stdin: {
+    contents:
+      "export * from './src/model'; export * from './src/storage'; export * from './src/tabletop'; export * from './src/catalog'; export * from './src/props'",
+    resolveDir: fileURLToPath(new URL('../', import.meta.url)),
+  },
+  bundle: true,
+  write: false,
+  platform: 'node',
+  format: 'esm',
+})
+const {
+  newCampaign,
+  startCombat,
+  endCombat,
+  activeTurn,
+  phase,
+  switchRules,
+  tableDefaults,
+  physicalCell,
+  calibratedDiagonal,
+  seats,
+  edgeZone,
+  rotateZone,
+  occupiedEdges,
+  parseSheet,
+  sheetBackup,
+  saveFolder,
+  removeFolder,
+  label,
+  labels,
+  fileFolder,
+  importAsset,
+  removeMedia,
+  makeActor,
+  makeBoard,
+  makeAsset,
+  permittedAssets,
+  assetPosition,
+  assetLimit,
+  base,
+  dnd,
+  shadow,
+  activeScene,
+  activeSystem,
+  proficiency,
+  mod,
+  attribute,
+  initBonus,
+  formulaFor,
+  advance,
+  removeInitiative,
+  rollInitiative,
+  positionOnBoard,
+  fogCell,
+  fogged,
+  coveredGrid,
+  fogRuns,
+  remapFog,
+  readRules,
+  campaignBackup,
+  readBackup,
+  parseCampaign,
+  torchLeft,
+  encounterSnapshot,
+  loadEncounter,
+  removeFromEncounters,
+  tracks,
+  gallery,
+  maps,
+  portraits,
+} = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'))
+const fixed =
+  (...numbers) =>
+  () =>
+    numbers.shift()
+test('dice notation handles mixed dice, penalties, percentiles, kept dice and natural results', () => {
+  assert.deepEqual(rollDice(' 4 D6 kh3 + d8 - 2', fixed(6, 1, 3, 5, 7)), {
+    formula: '4d6kh3+d8-2',
+    total: 19,
+    detail: '[6, 1, 3, 5] → 6, 5, 3 + [7] − 2',
+    critical: '',
+  })
+  assert.equal(rollDice('2d20kl1+3', fixed(20, 1)).critical, 'Natural 1')
+  assert.equal(rollDice('2d20kh1-7', fixed(20, 1)).critical, 'Natural 20')
+  assert.equal(rollDice('d%-2d4+9', fixed(50, 1, 3)).total, 55)
+  assert.equal(rollDice('-d4+10', fixed(3)).total, 7)
+  assert.equal(rollDice('100d10000', () => 10000).total, 1_000_000)
+  for (const sides of [2, 3, 4, 5, 6, 8, 12, 20, 100, 10000]) {
+    for (let n = 0; n < 130; n++) {
+      const result = throwDie(sides)
+      assert.ok(Number.isInteger(result) && result >= 1 && result <= sides)
+    }
+  }
+})
+test('dice reject unsupported input and enforce bounds', () => {
+  for (const invalid of [
+    '',
+    'd20+',
+    '10',
+    '0d6',
+    '2d8kh3',
+    '3d6kl0',
+    'd1',
+    '1d10001',
+    '101d4',
+    '90d6+11d20',
+    '1d6+100001',
+    '1d6*3',
+    '1d6;alert(1)',
+    'd6+'.repeat(32) + '1',
+    'd6+-2',
+    '1.5d4',
+    'Infinityd6',
+  ])
+    assert.throws(() => rollDice(invalid), undefined, invalid)
+  for (const sides of [0, 1, NaN, -5, 2.25, 10001]) assert.throws(() => throwDie(sides))
+})
+test('a fresh and a demo campaign have independent tables and consistent positions', () => {
+  const empty = newCampaign('Glass Harbor', false),
+    demo = newCampaign()
+  assert.equal(activeSystem(empty).id, base.id)
+  assert.equal(empty.actors.length, 0)
+  assert.equal(empty.scenes.length, 1)
+  assert.equal(demo.scenes.length, 5)
+  assert.equal(demo.order.length, 5)
+  assert.equal(demo.order[0], demo.active)
+  assert.equal(activeScene(demo).art, gallery[0][1])
+  assert.equal(new Set(demo.scenes.map(s => s.board.image)).size, 5)
+  for (const s of demo.scenes) {
+    assert.ok(s.note.length > 100)
+    assert.ok(tracks.find(t => t.src === s.cue.track))
+    assert.equal(s.board.tokens.length, new Set(s.board.tokens.map(t => t.id)).size)
+    for (const t of s.board.tokens) {
+      assert.ok(demo.order.includes(t.id))
+      assert.ok(t.x >= 0 && t.x <= 1 && t.y >= 0 && t.y <= 1)
+      const snapped = positionOnBoard(s.board, t)
+      assert.ok(Math.hypot(t.x - snapped.x, t.y - snapped.y) < 1e-6)
+    }
+  }
+  advance(empty, 1)
+  assert.equal(empty.active, '')
+  assert.notEqual(empty.id, demo.id)
+})
+test('turns wrap, move backwards, skip downed figures and keep a valid successor after removal', () => {
+  const c = newCampaign()
+  const [first, second, third, , last] = c.order
+  advance(c, -1)
+  assert.equal(c.active, last)
+  assert.equal(c.round, 1)
+  advance(c, 1)
+  assert.equal(c.active, first)
+  assert.equal(c.round, 2)
+  advance(c, -1)
+  assert.equal(c.active, last)
+  assert.equal(c.round, 1)
+  c.skipDown = true
+  c.actors[0].hp = 0
+  advance(c, 1)
+  assert.equal(c.active, second)
+  assert.equal(c.round, 2)
+  c.actors[1].hp = 0
+  advance(c, 1)
+  assert.equal(c.active, third)
+  removeInitiative(c, third)
+  assert.equal(c.active, c.order[2])
+  c.actors.forEach(a => (a.hp = 0))
+  const frozen = structuredClone(c)
+  advance(c, 1)
+  assert.deepEqual(c, frozen)
+  for (const k of c.order) removeInitiative(c, k)
+  assert.equal(c.active, '')
+})
+test('default initiative sorts descending and Shadowdark groups the GM roll in clockwise order', () => {
+  const c = newCampaign()
+  rollInitiative(c)
+  const scores = c.order.map(k => c.actors.find(a => a.id === k).initiative)
+  assert.deepEqual(
+    scores,
+    [...scores].sort((a, b) => b - a),
+  )
+  const chief = makeActor('Captain', undefined, 20, 'Enemy')
+  chief.bonus = 100
+  c.actors.push(chief)
+  c.order = c.actors.map(a => a.id)
+  const [lyra, theron, goblin, brom, selene] = c.order
+  c.system = shadow.id
+  c.rules = [shadow]
+  rollInitiative(c)
+  assert.equal(c.actors[2].initiative, chief.initiative)
+  assert.ok(chief.initiative > 100)
+  assert.equal(c.active, goblin)
+  assert.deepEqual(c.order, [goblin, chief.id, brom, selene, lyra, theron])
+  assert.equal(c.round, 1)
+})
+test('5e and custom modules correctly calculate abilities, proficiency and roll styles', () => {
+  const actor = makeActor('Ivy')
+  actor.attributes.DEX = 17
+  actor.attributes.WIS = 7
+  actor.bonus = -1
+  assert.equal(mod(actor, dnd, 'WIS'), -2)
+  assert.equal(initBonus(actor, dnd), 2)
+  assert.equal(initBonus(actor, base), -1)
+  assert.deepEqual([1, 4, 5, 8, 9, 13, 17, 20].map(proficiency), [2, 2, 3, 3, 4, 5, 6, 6])
+  assert.equal(formulaFor('d20', 'high', 3), '2d20kh1+3')
+  assert.equal(formulaFor('1d20', 'low', -2), '2d20kl1-2')
+  const custom = readRules({
+    name: 'Wayfarer',
+    attributes: ['Grace'],
+    modifier: 'direct',
+    dice: '2D6',
+    initiative: 'Grace',
+    conditions: ['Dazed'],
+  })
+  assert.equal(attribute(actor, custom, 'Grace'), 0)
+  actor.attributes.Grace = -2
+  assert.equal(initBonus(actor, custom), -3)
+  assert.equal(formulaFor(custom.dice, 'high', -2), '2d6-2')
+})
+test('an hour-long light follows wall clock time and a paused torch stays paused', () => {
+  const time = Date.now()
+  const t = { duration: 3600, until: time + 3600000, remaining: 123 }
+  assert.ok(torchLeft(t) >= 3599 && torchLeft(t) <= 3600)
+  t.until = time - 5
+  assert.equal(torchLeft(t), 0)
+  t.until = 0
+  assert.equal(torchLeft(t), 123)
+})
+test('death saves handle a natural 1, a natural 20 and healing at zero HP', () => {
+  const a = makeActor('Orin')
+  setHealth(a, -2)
+  deathSave(a, 1)
+  assert.equal(a.failures, 2)
+  deathSave(a, 10)
+  assert.equal(a.successes, 1)
+  deathSave(a, 20)
+  assert.deepEqual([a.hp, a.successes, a.failures], [1, 0, 0])
+  setHealth(a, 0)
+  deathSave(a, 7)
+  setHealth(a, 1000)
+  assert.equal(a.hp, a.max)
+  assert.equal(a.failures, 0)
+})
+test('a player can spend only available resources and cannot repeat a lost Shadowdark spell', () => {
+  const a = makeActor('Elra')
+  a.slots[0] = 1
+  a.luck = true
+  const control = { character: a, rules: dnd }
+  assert.equal(resourceRequest(control, { resource: 'slot', index: 1 }), undefined)
+  assert.equal(resourceRequest(control, { resource: 'slot', index: 0 }).event.index, 0)
+  assert.equal(resourceRequest(control, { resource: 'slot', index: 0 }), undefined)
+  assert.equal(resourceRequest(control, { resource: 'death' }), undefined)
+  assert.equal(resourceRequest(control, { resource: 'cast', index: 0 }), undefined)
+  assert.ok(resourceRequest(control, { resource: 'luck' }))
+  assert.equal(a.luck, false)
+  assert.equal(resourceRequest(control, { resource: 'luck' }), undefined)
+  a.casting = 'CHA'
+  assert.equal(castingStat(a, 'shadow'), 'INT')
+  assert.equal(castingStat(a, '5e'), 'CHA')
+  assert.equal(spellFailed({ total: 12, critical: '' }, 2), false)
+  assert.equal(spellFailed({ total: 16, critical: 'Natural 1' }, 2), true)
+  a.spells = [{ name: 'Lantern', lost: false, tier: 3 }]
+  const cast = { system: 'shadow', resource: 'cast', index: 0, spell: 'Lantern', roll: { total: 10 } }
+  assert.equal(applyResource(a, '5e', cast), false)
+  assert.ok(applyResource(a, 'shadow', cast))
+  assert.equal(a.spells[0].lost, true)
+  assert.equal(applyResource(a, 'shadow', cast), false)
+})
+test('square snapping and free movement stay on the image, even for large tokens', () => {
+  const b = makeBoard()
+  const pos = positionOnBoard(b, { x: 0, y: 0 })
+  assert.deepEqual(pos, { x: 0.5 / 21, y: 0.5 / 14 })
+  assert.deepEqual(positionOnBoard(b, { x: -0.2, y: 1.3 }, 2), { x: 1 / 21, y: 1 - 1 / 14 })
+  assert.equal(fogCell(b, pos), '0,0')
+  b.fog = ['0,0']
+  assert.equal(fogged(b, pos), true)
+  b.snap = false
+  assert.deepEqual(positionOnBoard(b, { x: 0.3, y: 0.7 }), { x: 0.3, y: 0.7 })
+  b.aspect = 6
+  b.columns = 4
+  assert.deepEqual(positionOnBoard(b, { x: 0.3, y: 0.7 }, 5), { x: 0.5, y: 0.5 })
+})
+test('grid calibration keeps old masks covered and compacts adjacent fog cells', () => {
+  const b = makeBoard()
+  b.fog = ['4,5', '4,6', '5,5', '3,5']
+  const lines = fogRuns(b.fog, b.columns)
+  assert.deepEqual(lines, [
+    { x: 3, y: 5, length: 3 },
+    { x: 4, y: 6, length: 1 },
+  ])
+  for (const next of [4, 15, 21, 22, 38, 80]) {
+    const target = { ...b, columns: next, fog: remapFog(b, next) }
+    for (const key of b.fog) {
+      const [x, y] = key.split(',').map(Number)
+      for (const dx of [0.001, 0.4, 0.999])
+        for (const dy of [0.001, 0.4, 0.999]) {
+          assert.ok(fogged(target, { x: (x + dx) / b.columns, y: ((y + dy) * b.aspect) / b.columns }))
+        }
+    }
+    assert.deepEqual(remapFog({ ...b, fog: coveredGrid(b) }, next).sort(), coveredGrid(target).sort())
+  }
+  const tall = { aspect: 1 / 6, columns: 80 }
+  assert.equal(fogRuns(coveredGrid(tall), 80).length, 480)
+})
+test('export and import preserve notes, cues, systems, maps and original actor IDs in a separate campaign', () => {
+  const c = newCampaign()
+  c.rules.push(dnd, shadow)
+  c.system = shadow.id
+  const original = JSON.stringify(c)
+  const duplicate = parseCampaign(original)
+  assert.notEqual(duplicate.id, c.id)
+  assert.deepEqual({ ...duplicate, id: c.id }, c)
+  duplicate.actors[0].hp = 0
+  assert.equal(c.actors[0].hp, 20)
+  const legacy = JSON.parse(original)
+  delete legacy.dock
+  delete legacy.autoCue
+  delete legacy.display.minis
+  delete legacy.display.tokenTimers
+  legacy.display.torch = false
+  const updated = parseCampaign(JSON.stringify(legacy))
+  assert.equal(updated.display.minis, false)
+  assert.equal(updated.display.tokenTimers, false)
+  assert.equal(updated.dock, true)
+  assert.equal(updated.autoCue, false)
+})
+test('invalid import data, remote URLs, broken references and unsafe rule definitions are rejected', () => {
+  const c = newCampaign()
+  for (const change of [
+    o => (o.scenes[0].art = 'https://example.org/foreign.jpg'),
+    o => (o.scenes[2].board.image = 'data:image/svg+xml,'),
+    o => (o.display.image = 'https://example.org/other.png'),
+    o => (o.mixer.track = 'https://example.org/track.mp3'),
+    o => (o.rules = [{ name: 'Bad', id: '123', attributes: [], modifier: 'score', dice: '0d20' }]),
+    o => o.scenes[1].board.tokens.push({ ...o.scenes[1].board.tokens[0] }),
+    o => (o.scenes[0].board.columns = 50000),
+    o => (o.scenes[0].board.fog = ['79,480']),
+    o => (o.scenes[1].board.tokens[0].id = 'unknown'),
+    o => (o.actors[1].hp = -4),
+    o => (o.actors[1].spent[2] = 8),
+    o => (o.display.zoom = 10000),
+    o => (o.display.tokenTimers = 'false'),
+    o => (o.scene = 'missing'),
+    o => o.order.push(o.order[0]),
+    o => (o.mixer.loops = { unknown: 0.5 }),
+    o => (o.system = 'missing-module'),
+    o => (o.version = 20),
+    o => (o.macros = [{ name: 'example', formula: '3d6+' }]),
+    o => (o.actors[1].id = o.actors[0].id),
+  ]) {
+    const copy = structuredClone(c)
+    change(copy)
+    assert.throws(() => parseCampaign(JSON.stringify(copy)), undefined, change.toString())
+  }
+  assert.throws(() => parseCampaign('{"__proto__":{"bad":true}}'))
+  const accepted = readRules({
+    name: 'Mariners',
+    attributes: ['Grace'],
+    dice: '2d6',
+    modifier: 'direct',
+    source: 'ignore',
+    script: 'ignore',
+    id: '5e',
+  })
+  assert.notEqual(accepted.id, '5e')
+  assert.equal(accepted.script, undefined)
+  for (const invalid of [
+    { attributes: ['Grace', 'Grace'] },
+    { attributes: ['__proto__'] },
+    { initiative: 'Strength' },
+    { dice: '2d6 + 200000' },
+    { name: '  ' },
+    { modifier: 'executable' },
+  ])
+    assert.throws(() => readRules({ ...accepted, ...invalid }))
+})
+test('all referenced art, covers and music ship locally and fit the lightweight download budget', async () => {
+  const paths = new Set([
+    ...portraits,
+    ...gallery.map(entry => entry[1]),
+    ...maps.map(entry => entry[1]),
+    ...tracks.flatMap(t => [t.cover, t.src]),
+  ])
+  let size = 0
+  for (const path of paths) {
+    if (!path || path === 'paper') continue
+    assert.match(path, /^(art|audio)\/[\w-]+\.(webp|mp3)$/)
+    const data = await readFile(new URL('../public/' + path, import.meta.url))
+    assert.ok(data.length > 1000)
+    if (path.endsWith('.webp')) assert.equal(data.toString('ascii', 8, 12), 'WEBP')
+    size += data.length
+  }
+  assert.ok(size < 10 * 1024 * 1024)
+  assert.ok(tracks.reduce((n, t) => n + t.duration, 0) > 480)
+})
+test('prepared encounters survive backup and removed actors are pruned without rewinding game state', () => {
+  const c = newCampaign()
+  c.round = 3
+  const first = c.active
+  c.encounters = [encounterSnapshot(c, 'At the bridge')]
+  const copy = parseCampaign(JSON.stringify(c))
+  removeFromEncounters(copy, first)
+  copy.order = []
+  copy.active = ''
+  copy.round = 1
+  copy.actors[1].hp = 6
+  copy.actors[1].hidden = true
+  assert.ok(loadEncounter(copy, copy.encounters[0]))
+  assert.equal(copy.order.length, 4)
+  assert.equal(copy.active, copy.actors[1].id)
+  assert.equal(copy.round, 3)
+  assert.equal(copy.actors[1].hidden, true)
+  assert.equal(copy.actors[1].hp, 6)
+  copy.scene = copy.scenes[3].id
+  const other = encounterSnapshot(copy, 'At the abbey', true)
+  assert.equal(other.members.length, 4)
+  assert.equal(other.round, 1)
+  copy.encounters[0].members.push({ id: 'missing', score: 4 })
+  assert.throws(() => parseCampaign(JSON.stringify(copy)))
+})
+test('streaming backups remain valid JSON, keep multi-byte filenames and reject incomplete records', async () => {
+  const c = newCampaign()
+  for (const n of [1, 2, 3]) {
+    const id = String(n).repeat(28)
+    c.files[id] = {
+      id,
+      audio: true,
+      aspect: 1,
+      duration: 12,
+      name: 'Fjellnära · 森林\ntrack ' + n,
+      src: 'data:audio/mpeg;base64,' + 'A'.repeat(65536 * n),
+    }
+  }
+  const backup = campaignBackup(c)
+  const json = await backup.text()
+  assert.deepEqual(JSON.parse(json), c)
+  for (const input of [backup, new Blob([JSON.stringify(c)])]) {
+    const copy = await readBackup(input)
+    assert.notEqual(copy.id, c.id)
+    assert.deepEqual({ ...copy, id: c.id }, c)
+  }
+  await assert.rejects(readBackup(new Blob([json.slice(0, -8)])))
+  await assert.rejects(readBackup(new Blob([json.replace('2'.repeat(28), '1'.repeat(28))])))
+  await assert.rejects(readBackup(new Blob([json.replace('data:audio/mpeg', 'data:text/html')])))
+})
+
+test('a one-inch grid uses screen pixels, including portrait orientations, and the ruler corrects panel size', () => {
+  const table = tableDefaults()
+  const d = {
+    width: 1920,
+    height: 1080,
+    viewportWidth: 1024,
+    viewportHeight: 640,
+    guidePx: 150,
+    full: false,
+  }
+  assert.equal(physicalCell(table, d), 0)
+  table.actualSize = true
+  const cell = physicalCell(table, d)
+  assert.ok(Math.abs(cell - 40.053) < 0.003)
+  assert.equal(physicalCell(table, { ...d, width: d.height, height: d.width }), cell)
+  assert.equal(physicalCell(table, { ...d, width: d.width * 2, height: d.height * 2 }), cell * 2)
+  assert.equal(physicalCell(table, { ...d, viewportWidth: 719 }), cell)
+  table.diagonal = calibratedDiagonal(d, 76.2)
+  assert.ok(Math.abs(physicalCell(table, d) - 50) < 0.001)
+  table.cellMM = 50.8
+  assert.ok(Math.abs(physicalCell(table, d) - 100) < 0.001)
+  assert.ok(Number.isNaN(calibratedDiagonal({ ...d, guidePx: 0 }, 50)))
+})
+test('table areas keep seat order and reserve only occupied edges', () => {
+  const ids = Array.from({ length: 24 }, (_, i) => String(i))
+  for (let n = 0; n <= 24; n++)
+    for (const layout of ['One side', 'Around', 'Across']) {
+      const zones = seats(ids.slice(0, n), layout)
+      assert.deepEqual(
+        zones.map(s => s.id),
+        ids.slice(0, Math.min(n, 16)),
+      )
+      assert.equal(new Set(zones.map(s => s.x + ',' + s.y)).size, zones.length)
+      for (const z of zones) {
+        assert.ok(z.x >= 0 && z.x <= 1 && z.y >= 0 && z.y <= 1)
+        assert.deepEqual(rotateZone(z, 360), z)
+        const edge = edgeZone(z)
+        assert.ok(edge.x === 0 || edge.y === 0 || edge.x === 1 || edge.y === 1)
+      }
+    }
+  const t = { ...tableDefaults(), reserve: true, areas: true, zones: seats(ids.slice(0, 4), 'Around') }
+  assert.deepEqual(occupiedEdges(t), { top: true, bottom: true, left: true, right: true })
+  t.zones = seats(ids.slice(0, 2), 'One side')
+  assert.deepEqual(occupiedEdges(t), { top: false, bottom: true, left: false, right: false })
+})
+test('a paused crawl survives encounter changes, deletion and a backup round trip', async () => {
+  const c = newCampaign()
+  c.rules = [shadow]
+  switchRules(c, 'shadow')
+  assert.equal(phase(c), 'crawl')
+  assert.equal(c.order.length, 4)
+  advance(c, 1)
+  c.round = 42
+  const snapshot = encounterSnapshot(c, 'Crawl')
+  const dead = c.order.at(-1)
+  startCombat(
+    c,
+    c.actors.map(a => a.id),
+  )
+  rollInitiative(c)
+  assert.equal(c.crawl.round, 42)
+  assert.equal(c.active, c.order[0])
+  const member = c.actors.find(a => a.id === snapshot.active)
+  member.hp = 1
+  member.conditions.push('Prone')
+  removeInitiative(c, dead)
+  removeFromEncounters(c, dead)
+  c.actors = c.actors.filter(a => a.id !== dead)
+  for (const s of c.scenes) s.board.tokens = s.board.tokens.filter(t => t.id !== dead)
+  const loaded = await readBackup(campaignBackup(c))
+  endCombat(loaded)
+  const hero = loaded.actors.find(a => a.id === member.id)
+  assert.equal(hero.hp, 1)
+  assert.deepEqual(hero.conditions, ['Prone'])
+  assert.equal(phase(loaded), 'crawl')
+  assert.equal(loaded.round, 42)
+  assert.equal(loaded.active, snapshot.active)
+  assert.deepEqual(
+    loaded.order,
+    snapshot.members.slice(0, -1).map(m => m.id),
+  )
+  switchRules(loaded, 'free')
+  assert.equal(phase(loaded), 'idle')
+  assert.equal(activeTurn(loaded), '')
+  advance(loaded, 1)
+  assert.equal(loaded.active, '')
+})
+test('file library folders reject cycles and deleting a folder keeps child assets', async () => {
+  const c = newCampaign()
+  const root = saveFolder(c, '', 'Winter Court', '')
+  const child = saveFolder(c, '', 'Secrets', root)
+  const grandchild = saveFolder(c, '', 'Magic', child)
+  assert.throws(() => saveFolder(c, root, 'Winter Court', grandchild))
+  assert.throws(() => saveFolder(c, '', 'winter court', ''))
+  const key = await importAsset(c, new File(['Open the gate.'], 'Warrant.md'), child)
+  label(c, key, { star: true, tags: ['clues'] })
+  assert.equal(fileFolder(c, grandchild), 'Winter Court / Secrets / Magic')
+  const copy = await readBackup(campaignBackup(c))
+  removeFolder(copy, child)
+  assert.equal(fileFolder(copy, grandchild), 'Winter Court / Magic')
+  assert.deepEqual(labels(copy, key), { folder: root, star: true, tags: ['clues'] })
+  assert.equal(copy.notes[0].title, 'Warrant')
+  assert.equal(copy.notes[0].body, 'Open the gate.')
+  c.folders[0].parent = grandchild
+  assert.throws(() => parseCampaign(JSON.stringify(c)), /folder/)
+})
+test('sheet transfers have fresh IDs, keep private notes local and validate attached media', () => {
+  const c = newCampaign()
+  const a = c.actors[0]
+  const k = 'c'.repeat(28)
+  c.files[k] = {
+    id: k,
+    name: 'Spoiler artwork',
+    audio: false,
+    aspect: 1,
+    duration: 0,
+    src: 'data:image/png;base64,AAAA',
+  }
+  a.portrait = k
+  a.notes = 'Private goals'
+  a.hidden = true
+  a.initiative = 28
+  const shared = sheetBackup(c, a, true)
+  assert.doesNotMatch(shared, /Private goals|Spoiler artwork/)
+  const player = parseSheet(shared)
+  assert.equal(player.sheet.notes, '')
+  assert.equal(player.sheet.hidden, false)
+  assert.equal(player.sheet.initiative, 0)
+  assert.equal(player.portrait.src, c.files[k].src)
+  const sheet = sheetBackup(c, a)
+  const restored = parseSheet(sheet)
+  assert.notEqual(restored.sheet.id, a.id)
+  assert.notEqual(restored.portrait.id, k)
+  assert.equal(restored.portrait.id, restored.sheet.portrait)
+  assert.equal(restored.sheet.notes, 'Private goals')
+  assert.equal(removeMedia(c, k), false)
+  a.portrait = portraits[0]
+  assert.equal(removeMedia(c, k), true)
+  const data = JSON.parse(sheet)
+  data.portrait.src = 'https://example.org/image.png'
+  assert.throws(() => parseSheet(JSON.stringify(data)), /media/)
+  assert.throws(() => parseSheet('{"__proto__": {}}'))
+  assert.throws(() => parseSheet(JSON.stringify(c)))
+})
+test('older saves still load and unsafe calibration, folders and animation settings are refused', () => {
+  const c = newCampaign()
+  delete c.phase
+  delete c.scenes[0].board.gridOpacity
+  const old = parseCampaign(JSON.stringify(c))
+  assert.equal(phase(old), 'combat')
+  old.display.table = { ...tableDefaults(), areas: true, zones: seats(old.order.slice(0, 2), 'Across') }
+  old.scenes[0].board.flicker = { enabled: true, intensity: 28, speed: 100 }
+  const roundTrip = () => parseCampaign(JSON.stringify(old))
+  assert.equal(roundTrip().display.table.zones.length, 2)
+  old.display.table.diagonal = 0
+  assert.throws(roundTrip, /display/)
+  old.display.table.diagonal = 42
+  old.scenes[0].board.flicker.speed = -2
+  assert.throws(roundTrip, /map/)
+  old.scenes[0].board.flicker.speed = 70
+  old.scenes[0].board.gridOpacity = 105
+  assert.throws(roundTrip, /map/)
+  old.scenes[0].board.gridOpacity = 0
+  old.scenes[0].tvCenter = { x: -1, y: 0 }
+  assert.throws(roundTrip, /scene/)
+  old.scenes[0].tvCenter = { x: 0.95, y: 0.25 }
+  assert.deepEqual(roundTrip().scenes[0].tvCenter, old.scenes[0].tvCenter)
+  old.catalog = { 'sheet:a': { folder: 'missing' } }
+  assert.throws(roundTrip, /library/)
+})
+
+test('prop centers snap to cells including short edges, and respect both manual fog and sight', () => {
+  const b = { ...makeBoard('', 1.5), columns: 21, snap: true }
+  const p = assetPosition(b, { x: 0.35, y: 0.4 }, false)
+  assert.deepEqual(p, { x: 7.5 / 21, y: 5.5 / 14 })
+  assert.deepEqual(assetPosition(b, { x: 0.35, y: 0.4 }, true), { x: 0.35, y: 0.4 })
+  b.columns = 20
+  assert.equal(assetPosition(b, { x: 1, y: 1 }, false).y, (13 + 20 / 1.5) / (40 / 1.5))
+  assert.equal(fogCell(b, { x: 1, y: 1 }), '19,13')
+  b.fog = ['19,13', '7,5']
+  b.assets = [
+    { ...makeAsset('prop:0', 'Covered chest', 1), x: 1, y: 1 },
+    { ...makeAsset('prop:1', 'In fog', 1), ...p },
+    { ...makeAsset('prop:2', 'In darkness', 1), x: 0.18 },
+    makeAsset('prop:3', 'GM screen', 2, 1, true),
+    makeAsset('prop:4', 'Visible fire', 3),
+  ]
+  assert.deepEqual(
+    permittedAssets(b, { canSee: a => a.x >= 0.2 }).map(a => a.name),
+    ['Visible fire'],
+  )
+})
+test('hidden map objects survive a backup, protect uploaded files and reject invalid object data', async () => {
+  const c = newCampaign()
+  const b = activeScene(c).board
+  const k = 'a'.repeat(28)
+  c.files[k] = {
+    id: k,
+    name: 'Treasure map',
+    audio: false,
+    aspect: 2,
+    duration: 0,
+    src: 'data:image/png;base64,AAAA',
+  }
+  b.assets = [
+    makeAsset(k, 'Secret path', 3, 2, true),
+    { ...makeAsset('prop:10', 'Trap', 1), locked: true, flip: true, angle: 180, opacity: 42 },
+  ]
+  b.tokens[0].hidden = true
+  assert.equal(removeMedia(c, k), false)
+  const copy = await readBackup(campaignBackup(c))
+  assert.deepEqual(activeScene(copy).board.assets, b.assets)
+  assert.equal(activeScene(copy).board.tokens[0].hidden, true)
+  for (const patch of [
+    { src: 'prop:12' },
+    { src: 'https://example.org/path' },
+    { hidden: 'false' },
+    { locked: 0 },
+    { angle: 360 },
+    { width: 81 },
+    { opacity: 0 },
+    { id: b.assets[1].id },
+  ]) {
+    const changed = structuredClone(c)
+    Object.assign(activeScene(changed).board.assets[0], patch)
+    assert.throws(() => parseCampaign(JSON.stringify(changed)), /map/)
+  }
+  activeScene(copy).board.tokens[0].hidden = 'yes'
+  assert.throws(() => parseCampaign(JSON.stringify(copy)), /map/)
+  b.assets = Array.from({ length: assetLimit + 1 }, () => makeAsset('prop:2', 'Barrel', 1))
+  assert.throws(() => parseCampaign(JSON.stringify(c)), /map/)
+  assert.equal(removeMedia(c, k), true)
+})
