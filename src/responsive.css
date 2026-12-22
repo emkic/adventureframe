@@ -426,15 +426,6 @@
   .scene-caption {
     gap: 8px;
   }
-  .stage-actions .torch,
-  .stage-actions .restore {
-    position: absolute;
-    top: 70px;
-    left: 18px;
-  }
-  .stage-actions .torch + .fill + .restore {
-    top: 116px;
-  }
   .scene-meta .note-link {
     font-size: 0;
     gap: 0;
@@ -661,13 +652,6 @@
     margin-right: 0;
     max-width: calc(100% - 12px);
   }
-  .map-stage .stage-actions .restore {
-    left: auto;
-    right: 90px;
-  }
-  .map-stage .stage-actions .torch + .fill + .restore {
-    top: 70px;
-  }
 }
 @media (max-width: 540px) {
   .modal-body > .tabs:has(> button:nth-child(5)) {
@@ -708,16 +692,6 @@
   }
   .stage-actions .glass {
     height: 35px;
-  }
-  .stage-actions .torch,
-  .stage-actions .restore {
-    position: absolute;
-    top: 48px;
-    left: 10px;
-  }
-  .stage-actions .torch + .fill + .restore {
-    top: 48px;
-    left: 124px;
   }
   .mobile-panel-link {
     font-size: 0;

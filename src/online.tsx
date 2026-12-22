@@ -799,7 +799,10 @@ export function Guest({ id }: { id: string }) {
             src={mediaSource}
             online
             controlled={a?.id}
-            move={(id, p) => void command({ type: 'move', id, p })}
+            move={(id, p) => {
+              if (!f.movementPaused)
+                void command({ type: 'move', id, p, moveStamp: f.moveStamp, map: f.boardId })
+            }}
             mark={p => void command({ type: 'pin', p })}
             pin={room.pin}
           />
@@ -892,8 +895,12 @@ export function Guest({ id }: { id: string }) {
                   />
                 </Section>
                 <small>
-                  Use the map hand tool to drag your assigned token. Shift-click to ping, or select the pin.
-                  View the character tab for checks, health and actions.
+                  Drag empty space to pan your own map. Shift-click to ping or select the pin. The GM can
+                  center your view without changing your zoom.{' '}
+                  {f.movementPaused
+                    ? 'Token movement is paused.'
+                    : 'Use the hand tool to drag your assigned token.'}{' '}
+                  Open Character for checks, health and actions.
                 </small>
               </>
             )}

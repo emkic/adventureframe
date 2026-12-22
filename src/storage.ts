@@ -533,7 +533,8 @@ export function parseCampaign(raw: string, files?: Campaign['files']): Campaign 
       isBool(c.skipDown) &&
       (c.phase === undefined || ['combat', 'idle', 'crawl'].includes(c.phase)) &&
       (c.phase !== 'crawl' || c.system === 'shadow') &&
-      (c.combatPane === undefined || isBool(c.combatPane)),
+      (c.combatPane === undefined || isBool(c.combatPane)) &&
+      (c.movementPaused === undefined || isBool(c.movementPaused)),
     'session',
   )
   for (const a of c.actors) {
@@ -697,6 +698,7 @@ export function parseCampaign(raw: string, files?: Campaign['files']): Campaign 
   requireData(
     d &&
       isBool(d.title, d.initiative, d.rolls, d.enemyHP, d.enemyOrder, d.torch, d.tokenTimers, d.blank) &&
+      (d.lockPan === undefined || isBool(d.lockPan)) &&
       range(d.zoom, 25, 400) &&
       range(d.offset?.x, -200, 200) &&
       range(d.offset?.y, -200, 200) &&

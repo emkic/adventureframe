@@ -25,10 +25,22 @@ async function see(p, locator) {
 async function checkText(loc, part) {
   await loc.filter({ hasText: part }).first().waitFor({ state: 'visible' })
 }
+// The guide embeds these six comparisons. Capture them as JPEGs as well
+// so the readable, full-screen examples keep the offline guide small.
+const guideShots = new Set([
+  'game-props',
+  'game-props-tv',
+  'token-wheel',
+  'token-conditions',
+  'player-camera',
+  'player-camera-tv',
+])
 async function snap(p, name) {
   if (!screenshots) return
   await p.waitForTimeout(280)
   await p.screenshot({ path: resolve(screenshots, name + '.png') })
+  if (guideShots.has(name))
+    await p.screenshot({ path: resolve(screenshots, name + '.jpg'), type: 'jpeg', quality: 86 })
 }
 async function listen(p) {
   p.setDefaultTimeout(6500)
@@ -2087,7 +2099,7 @@ test('end combat stops the shared turn and hiding the pane leaves the player rib
   await press(gm, 'Show combat pane')
   await press(gm, 'End combat')
   await eventually(async () => !(await tv.locator('.member').count()), 'Turn order cleared')
-  await gm.keyboard.press('Space')
+  await gm.keyboard.press('n')
   assert.equal(await gm.locator('.order-row.active').count(), 0)
   await press(gm, 'Start combat')
   await action(gm, 'Roll & start')
@@ -2916,5 +2928,533 @@ test('map asset selection, placement, hidden tokens and the asset editor fit com
     await close(gm)
   }
   assert.deepEqual(issues, [])
+  await gm.context().close()
+})
+
+async function tokenWheel(p, name = 'Lyra Ashwood') {
+  const el = btn(p, name + ' token')
+  await el.click({ button: 'right' })
+  const ring = p.getByRole('dialog', { name: name + ' token actions' })
+  await see(p, ring)
+  return ring
+}
+
+test('the GM radial token HUD changes HP, conditions, visibility and a torch without moving the token', async () => {
+  const gm = await make(1480, 945)
+  await press(gm, 'Battle map')
+  const tv = await popup(gm)
+  await close(gm)
+  const token = btn(gm, 'Lyra Ashwood token')
+  const pos = await token.boundingBox()
+  const ring = await tokenWheel(gm)
+  await snap(gm, 'token-wheel')
+  await action(gm, 'Close token actions')
+  await press(gm, 'Draw')
+  await tokenWheel(gm)
+  const hp = ring.locator('output')
+  await checkText(hp, '20 / 24 HP')
+  await action(gm, 'Damage')
+  await checkText(hp, '19 / 24 HP')
+  await named(gm, 'HP change').fill('7')
+  await action(gm, 'Heal')
+  await checkText(hp, '24 / 24 HP')
+  assert.ok(await btn(ring, 'Heal').isDisabled())
+  await named(gm, 'HP change').fill('3')
+  await action(gm, 'Damage')
+  await checkText(hp, '21 / 24 HP')
+  await checkText(tv.locator('.member.current'), '21/24')
+  await action(gm, 'Conditions')
+  await action(gm, 'Prone')
+  await action(gm, 'Stunned')
+  await named(gm, 'Custom condition').fill('Fey mark')
+  await action(gm, 'Add')
+  await snap(gm, 'token-conditions')
+  await action(gm, 'Prone')
+  await action(gm, 'Back to token actions')
+  await checkText(ring, '2 active')
+  await action(gm, 'Light torch')
+  await see(tv, tv.locator('.torch-mark'))
+  await snap(gm, 'token-wheel-lit')
+  const middle = await ring.locator('.hud-hub').boundingBox()
+  const wheel = await ring.boundingBox()
+  assert.ok(
+    Math.abs(middle.x + middle.width / 2 - wheel.x - wheel.width / 2) < 1,
+    'Rotated sectors cannot scroll the wheel off center',
+  )
+  await action(gm, 'Hide token')
+  await eventually(
+    async () => !(await btn(tv, 'Lyra Ashwood token').count()),
+    'Hiding removes the piece and its light from the TV',
+  )
+  assert.equal(await tv.locator('.torch-mark').count(), 0)
+  assert.equal(await tv.locator('.token-hud').count(), 0)
+  await action(gm, 'Reveal token')
+  await see(tv, btn(tv, 'Lyra Ashwood token'))
+  assert.match(await btn(tv, 'Lyra Ashwood token').getAttribute('title'), /Stunned, Fey mark/)
+  await action(gm, 'Extinguish')
+  await eventually(async () => !(await tv.locator('.torch-mark').count()), 'Torch extinguished')
+  await action(gm, 'Conditions')
+  await action(gm, 'Clear all')
+  await gm.keyboard.press('Escape')
+  await see(gm, btn(ring, 'Light torch'))
+  await gm.keyboard.press('Escape')
+  assert.equal(await dialog(gm).count(), 0)
+  assert.equal(await token.locator('i').count(), 0)
+  assert.equal(await btn(gm, 'Draw').getAttribute('aria-pressed'), 'true')
+  assert.deepEqual(await token.boundingBox(), pos)
+  assert.equal(await gm.locator('.board-ink polyline').count(), 0)
+  await token.press('Shift+F10')
+  await see(gm, ring)
+  await action(gm, 'Details')
+  await see(gm, gm.getByRole('dialog', { name: 'Combatant' }))
+  await close(gm)
+  await press(gm, 'Move tokens and pan')
+  await tokenWheel(gm)
+  await gm.mouse.click(100, 150)
+  assert.equal(await dialog(gm).count(), 0)
+  await gm.context().close()
+})
+test('the token wheel stays usable against screen edges, respects Shadowdark torch time and fits narrow screens', async () => {
+  const gm = await make(1220, 835)
+  await gm.getByTitle('Switch campaign').click()
+  await action(gm, 'Play The Dawn Thief')
+  await see(gm, btn(gm, 'Liv Reed token'))
+  const ring = await tokenWheel(gm, 'Liv Reed')
+  await snap(gm, 'torch-wheel')
+  await action(gm, 'Extinguish')
+  await action(gm, 'Light torch')
+  await checkText(ring.locator('.fire'), '59:')
+  await action(gm, 'Close token actions')
+  await gm.setViewportSize({ width: 320, height: 568 })
+  await gm.waitForTimeout(160)
+  await tokenWheel(gm, 'Liv Reed')
+  await snap(gm, 'compact-wheel')
+  const keepVisible = async () => {
+    const b = await ring.boundingBox()
+    const size = gm.viewportSize()
+    assert.ok(
+      b.x >= 0 && b.y >= 0 && b.x + b.width <= size.width + 0.25 && b.y + b.height <= size.height + 0.25,
+    )
+  }
+  await keepVisible()
+  await action(gm, 'Conditions')
+  await snap(gm, 'compact-wheel-conditions')
+  await keepVisible()
+  await action(gm, 'Back to token actions')
+  await gm.setViewportSize({ width: 568, height: 320 })
+  await gm.waitForTimeout(200)
+  await keepVisible()
+  await snap(gm, 'landscape-wheel')
+  await action(gm, 'Close token actions')
+  await gm.context().close()
+})
+
+test('Space pauses all token movement mid-drag on the table, in the room and across reconnects', async () => {
+  const gm = await make(1480, 945)
+  await press(gm, 'Battle map')
+  const tv = await popup(gm)
+  await close(gm)
+  const url = await asHost(gm)
+  const p = await guest(url)
+  await named(gm, 'Assign character to Ivy').selectOption({ label: 'Lyra Ashwood' })
+  await see(p, p.locator('.map-token.owned'))
+  await action(gm, 'Chat')
+  await named(gm, 'Message').pressSequentially('I open the door')
+  assert.equal(await named(gm, 'Message').inputValue(), 'I open the door')
+  await close(gm)
+  const hero = 'Lyra Ashwood',
+    token = btn(gm, hero + ' token'),
+    own = btn(p, hero + ' token')
+  assert.equal(await locationInCells(gm, hero), 9.5)
+  assert.equal(await gm.locator('.movement-notice').count(), 0)
+  await own.click({ button: 'right' })
+  assert.equal(await dialog(p).count(), 0, 'Players cannot open a GM token wheel')
+  await gm.keyboard.press('n')
+  await checkText(gm.locator('.order-row.active'), 'Theron Vale')
+  await gm.keyboard.press('Shift+n')
+  await checkText(gm.locator('.order-row.active'), hero)
+  const pull = async (page, t) => {
+    const box = await t.boundingBox()
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x - 102, y, { steps: 6 })
+    await eventually(async () => (await locationInCells(page, hero)) < 8.5, 'A move is in progress')
+  }
+  await pull(p, own)
+  await pull(gm, token)
+  await gm.keyboard.down('Space')
+  await gm.keyboard.down('Space')
+  await gm.keyboard.up('Space')
+  for (const page of [gm, p, tv]) {
+    await checkText(page.locator('.movement-notice'), 'Movement paused')
+    await eventually(async () => (await locationInCells(page, hero)) === 9.5, 'Canceled drag')
+  }
+  await p.mouse.up()
+  await gm.mouse.up()
+  await checkText(gm.locator('.order-row.active'), hero)
+  await snap(gm, 'movement-paused')
+  await snap(p, 'movement-paused-player')
+  await snap(tv, 'movement-paused-tv')
+  await boardAction(p, 9.5, 5.5, 7.5, 5.5)
+  await boardAction(gm, 9.5, 5.5, 7.5, 5.5)
+  await own.press('ArrowRight')
+  await token.press('ArrowLeft')
+  await p.keyboard.press('Space')
+  await tokenWheel(gm)
+  await action(gm, 'Damage')
+  await action(gm, 'Close token actions')
+  await checkText(p.locator('.member.current'), '19/24')
+  for (const page of [gm, p, tv]) {
+    assert.equal(await locationInCells(page, hero), 9.5, 'Drags and keys are frozen')
+    await checkText(page.locator('.movement-notice'), 'Movement paused')
+  }
+  await p.reload()
+  await see(p, p.locator('.map-token.owned'))
+  await checkText(p.locator('.movement-notice'), 'Movement paused')
+  await press(gm, 'Resume movement')
+  await eventually(async () => !(await p.locator('.movement-notice').count()), 'Resume reaches the room')
+  await own.press('ArrowLeft')
+  await eventually(async () => (await locationInCells(gm, hero)) === 8.5, 'Player can move after resume')
+  await press(gm, 'Pause token movement')
+  await gm.keyboard.press('Control+z')
+  assert.equal(await locationInCells(gm, hero), 8.5, 'Undo cannot move the token during pause')
+  await gm.keyboard.press('Space')
+  await see(gm, btn(gm, 'Pause token movement'))
+  await token.press('ArrowRight')
+  assert.equal(await locationInCells(gm, hero), 9.5)
+  await press(gm, 'Pause token movement')
+  await p.context().close()
+  await gm.reload()
+  await see(gm, btn(gm, 'Resume movement'))
+  await press(gm, 'Resume token movement')
+  await see(gm, btn(gm, 'Pause token movement'))
+  await gm.context().close()
+})
+
+async function mapCenter(p) {
+  return p.locator('.board-box').evaluate(el => {
+    const box = el.getBoundingClientRect()
+    const map = el.querySelector('.plane').getBoundingClientRect()
+    const x = (box.left + box.width / 2 - map.left) / map.width,
+      y = (box.top + box.height / 2 - map.top) / map.height
+    return getComputedStyle(el).transform === 'none' ? { x, y } : { x: 1 - x, y: 1 - y }
+  })
+}
+async function centered(p, x, y, label = 'Map centered') {
+  let actual
+  const close = async () => {
+    actual = await mapCenter(p)
+    return Math.abs(actual.x - x) < 0.003 && Math.abs(actual.y - y) < 0.003
+  }
+  try {
+    await eventually(close, label)
+  } catch {
+    assert.fail(label + ' expected ' + [x, y] + ' got ' + JSON.stringify(actual))
+  }
+}
+async function shiftMap(p, ...args) {
+  await p.keyboard.down('Shift')
+  try {
+    await boardAction(p, ...args)
+  } finally {
+    await p.keyboard.up('Shift')
+  }
+}
+
+test('Shift-click and pan player view direct two independent online cameras and the TV without moving the GM', async () => {
+  const gm = await make(1480, 945)
+  await press(gm, 'Battle map')
+  const tv = await popup(gm)
+  await tv.setViewportSize({ width: 1100, height: 800 })
+  await action(gm, 'Projector')
+  await named(gm, 'Projection scale').fill('185')
+  await close(gm)
+  const url = await asHost(gm)
+  const p = await guest(url),
+    observer = await guest(url, 'Mira', 950, 725)
+  await named(gm, 'Assign character to Ivy').selectOption({ label: 'Lyra Ashwood' })
+  await see(p, p.locator('.map-token.owned'))
+  await see(observer, observer.locator('.plane'))
+  await close(gm)
+  await press(gm, 'Draw')
+  await press(p, 'Zoom in')
+  await press(p, 'Zoom in')
+  const width = (await p.locator('.plane').boundingBox()).width
+  const initial = await gm.locator('.plane').boundingBox()
+  await shiftMap(gm, 7.5, 7.5)
+  for (const page of [p, observer, tv]) {
+    await centered(page, 7.5 / 21, 7.5 / 14, 'Shift-click sent to all screens')
+    assert.equal(await page.locator('.ping').count(), 0, 'Camera commands do not send pings')
+  }
+  assert.equal((await p.locator('.plane').boundingBox()).width, width, 'Guest keeps zoom')
+  assert.equal(await gm.locator('.board-ink polyline').count(), 0, 'Aiming did not draw')
+  assert.equal(await btn(gm, 'Draw').getAttribute('aria-pressed'), 'true')
+  await drag(p, p.locator('.board-box'), -65, 40)
+  const local = await mapCenter(p)
+  assert.ok(local.x > 7.5 / 21 + 0.04)
+  await gm.keyboard.press('Space')
+  await see(p, p.locator('.movement-notice'))
+  await centered(p, local.x, local.y, 'Updates preserve personal pan')
+  await centered(observer, 7.5 / 21, 7.5 / 14, 'Personal pan is local')
+  await shiftMap(gm, 7.5, 7.5)
+  await centered(p, 7.5 / 21, 7.5 / 14, 'Pointing at the same square again still works')
+  await press(p, 'Fit map')
+  await centered(p, 0.5, 0.5, 'Fit is local')
+  await gm.keyboard.down('Shift')
+  const x = initial.x + initial.width / 2,
+    y = initial.y + initial.height / 2
+  await gm.mouse.move(x, y)
+  await gm.mouse.down()
+  await gm.mouse.move(x - (initial.width * 3) / 21, y + (initial.height * 2) / 14, { steps: 12 })
+  await centered(tv, 10.5 / 21, 5.5 / 14, 'Live preview on display')
+  await centered(p, 0.5, 0.5, 'Final point is sent once after the drag')
+  await gm.mouse.up()
+  await gm.keyboard.up('Shift')
+  for (const page of [p, observer, tv]) await centered(page, 10.5 / 21, 5.5 / 14, 'Released camera drag')
+  await press(gm, 'Pan player view')
+  await boardAction(gm, 12.5, 7.5)
+  await see(gm, gm.locator('.camera-target span'))
+  for (const page of [p, observer, tv]) await centered(page, 12.5 / 21, 7.5 / 14, 'Toolbar camera tool')
+  await snap(gm, 'player-camera')
+  await snap(tv, 'player-camera-tv')
+  await press(gm, 'Recenter')
+  for (const page of [p, observer, tv]) await centered(page, 0.5, 0.5)
+  await boardAction(gm, 9.5, 5.5, 10.5, 6.5)
+  await centered(p, 9.5 / 21, 6 / 14, 'Camera tool drags starting on token')
+  assert.equal(await locationInCells(gm, 'Lyra Ashwood'), 9.5)
+  await press(gm, 'Finish panning')
+  assert.equal(await btn(gm, 'Move tokens and pan').getAttribute('aria-pressed'), 'true')
+  assert.deepEqual(await gm.locator('.plane').boundingBox(), initial)
+  await drag(tv, tv.locator('.board-box'), 70, -45)
+  const tvCenter = await mapCenter(tv)
+  assert.ok(tvCenter.x < 9.5 / 21 - 0.02)
+  await centered(p, 9.5 / 21, 6 / 14, 'Dragging the TV does not disturb the room')
+  await p.context().close()
+  await observer.context().close()
+  await gm.context().close()
+})
+
+test('direct display dragging respects rotation, physical calibration, the lock and active-token follow', async () => {
+  const gm = await make(1410, 900)
+  await press(gm, 'Battle map')
+  const tv = await popup(gm)
+  await tv.setViewportSize({ width: 1100, height: 750 })
+  await action(gm, 'Projector')
+  await clicks(gm, 'Auto-size grid for miniatures')
+  await action(gm, '32″')
+  await clicks(gm, 'Rotate map 180°')
+  await clicks(gm, 'Center on active token')
+  await centered(tv, 9.5 / 21, 5.5 / 14, 'Following Lyra')
+  const viewport = tv.locator('.board-box')
+  const area = () => tv.locator('.plane').boundingBox()
+  const before = await area()
+  await drag(tv, viewport, 64, 46)
+  const after = await area()
+  assert.ok(Math.abs(after.x - before.x - 64) < 1 && Math.abs(after.y - before.y - 46) < 1)
+  assert.equal(after.width, before.width)
+  await eventually(
+    async () => (await named(gm, 'Center on active token').getAttribute('aria-checked')) === 'false',
+    'Moving the display stops auto-follow',
+  )
+  await close(gm)
+  await press(gm, 'Next turn')
+  await checkText(tv.locator('.member.current'), 'Theron Vale')
+  assert.deepEqual(await area(), after)
+  await press(gm, 'Player display')
+  await action(gm, 'Projector')
+  await clicks(gm, 'Lock display dragging')
+  await eventually(async () => !(await tv.locator('[data-drag-screen=true]').count()), 'TV lock')
+  await drag(tv, viewport, -57, 67)
+  assert.deepEqual(await area(), after)
+  await close(gm)
+  await shiftMap(gm, 8.5, 8.5)
+  await centered(tv, 8.5 / 21, 8.5 / 14, 'The GM still directs a locked screen')
+  assert.equal((await area()).width, before.width)
+  await press(gm, 'Pan player view')
+  const box = await gm.locator('.plane').boundingBox()
+  await gm.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await gm.mouse.down()
+  await gm.mouse.move(box.x + box.width * 0.63, box.y + box.height * 0.63, { steps: 9 })
+  await centered(tv, 8.5 / 21 - 0.13, 8.5 / 14 - 0.13, 'Live preview')
+  await gm.keyboard.press('Escape')
+  await gm.mouse.up()
+  await centered(tv, 8.5 / 21, 8.5 / 14, 'Escape cancels an in-progress pan')
+  assert.equal((await area()).width, before.width)
+  await gm.context().close()
+})
+
+test('long press opens token actions on touch and the mobile pause and pan controls stay reachable', async () => {
+  const ctx = await browser.newContext({
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: 320, height: 568 },
+  })
+  const p = await ctx.newPage()
+  await listen(p)
+  await p.goto(root)
+  const tap = name => btn(p, name).first().tap()
+  await tap('Battle map')
+  const touch = await ctx.newCDPSession(p)
+  const token = btn(p, 'Lyra Ashwood token')
+  const box = await token.boundingBox()
+  const pos = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pos] })
+  await see(p, p.locator('.token-hud'))
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await tap('Damage')
+  await checkText(dialog(p), '19 / 24 HP')
+  await tap('Close token actions')
+  assert.deepEqual(await token.boundingBox(), box)
+  await tap('Pause token movement')
+  await tap('Pan player view')
+  await see(p, btn(p, 'Recenter'))
+  await snap(p, 'compact-camera')
+  await p.touchscreen.tap(pos.x, pos.y)
+  await see(p, p.locator('.camera-target svg'))
+  await tap('Recenter')
+  await tap('Finish panning')
+  await tap('Resume movement')
+  await see(p, btn(p, 'Pause token movement'))
+  await p.setViewportSize({ width: 568, height: 320 })
+  await tap('Pause token movement')
+  await tap('Pan player view')
+  await snap(p, 'compact-camera-landscape')
+  await tap('Finish panning')
+  await tap('Resume movement')
+  await ctx.close()
+})
+
+test('torch clocks, camera cues and pause stay usable in the Shadowdark and OSR layouts', async () => {
+  const gm = await make(1420, 890)
+  await gm.getByTitle('Switch campaign').click()
+  await action(gm, 'Play The Dawn Thief')
+  await see(gm, btn(gm, 'Liv Reed token'))
+  await press(gm, 'Settings')
+  await action(gm, 'OSR Ink')
+  await close(gm)
+  await gm.keyboard.press('Space')
+  const wheel = await tokenWheel(gm, 'Liv Reed')
+  await snap(gm, 'osr-wheel')
+  await action(gm, 'Extinguish')
+  await action(gm, 'Light torch')
+  await checkText(wheel.locator('.fire'), '59:')
+  await action(gm, 'Close token actions')
+  await press(gm, 'Pan player view')
+  const assess = async (p, kind, selector) => {
+    const overlaps = await p.evaluate(selector => {
+      const nodes = [...document.querySelectorAll(selector)].filter(e => e.offsetWidth && e.offsetHeight)
+      const notice = document.querySelector('.movement-notice').getBoundingClientRect()
+      return nodes
+        .filter(e => {
+          const r = e.getBoundingClientRect()
+          return (
+            Math.min(notice.right, r.right) - Math.max(notice.left, r.left) > 1 &&
+            Math.min(notice.bottom, r.bottom) - Math.max(notice.top, r.top) > 1
+          )
+        })
+        .map(e => e.className)
+    }, selector)
+    return overlaps.map(label => [kind, p.viewportSize(), label])
+  }
+  const violations = []
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [568, 320],
+    [768, 860],
+    [850, 630],
+    [915, 570],
+    [1024, 628],
+    [1280, 720],
+  ]) {
+    await gm.setViewportSize({ width, height })
+    await gm.waitForTimeout(100)
+    violations.push(
+      ...(await assess(
+        gm,
+        'GM',
+        '.stage-actions .torch,.stage-buttons,.views,.mobile-panel-link,.board-zoom,.map-tools',
+      )),
+    )
+    if (width === 320 || height === 320) await snap(gm, 'paused-osr-' + width)
+  }
+  await press(gm, 'Finish panning')
+  const tv = await popup(gm)
+  await close(gm)
+  const player = await guest(await asHost(gm), 'Ivy')
+  await close(gm)
+  await press(player, 'Close panel')
+  await see(player, player.locator('.movement-notice'))
+  for (const page of [tv, player]) {
+    for (const [width, height] of [
+      [320, 568],
+      [390, 844],
+      [568, 320],
+      [768, 860],
+      [1024, 628],
+    ]) {
+      await page.setViewportSize({ width, height })
+      await page.waitForTimeout(85)
+      violations.push(
+        ...(await assess(
+          page,
+          page === tv ? 'TV' : 'Player',
+          '.stage-title,.board-zoom,.map-tools,.projection .torch,.fullscreen-btn',
+        )),
+      )
+      if (width === 320) await snap(page, 'paused-osr-' + (page === tv ? 'tv' : 'player'))
+    }
+  }
+  await player.context().close()
+  await gm.context().close()
+  assert.deepEqual(violations, [])
+})
+test('a GM camera jump cancels an in-flight player drag, keeps blackout intact and leaves the whole map reachable', async () => {
+  const gm = await make()
+  await press(gm, 'Battle map')
+  const p = await guest(await asHost(gm))
+  await named(gm, 'Assign character to Ivy').selectOption({ label: 'Lyra Ashwood' })
+  await close(gm)
+  const own = p.locator('.map-token.owned')
+  await see(p, own)
+  const box = await own.boundingBox()
+  const x = box.x + box.width / 2,
+    y = box.y + box.height / 2
+  await p.mouse.move(x, y)
+  await p.mouse.down()
+  await p.mouse.move(x + 104, y + 32, { steps: 4 })
+  await eventually(
+    async () => (await locationInCells(p, 'Lyra Ashwood')) > 10,
+    'Dragged before camera jump',
+  )
+  await shiftMap(gm, 16.5, 8.5)
+  await centered(p, 16.5 / 21, 8.5 / 14)
+  await p.mouse.up()
+  await gm.keyboard.press('b')
+  await see(p, p.locator('.blackout'))
+  await shiftMap(gm, 2.5, 4.5)
+  await see(gm, gm.locator('.camera-target svg'))
+  assert.equal(await p.locator('.plane').count(), 0)
+  await gm.keyboard.press('b')
+  await see(p, p.locator('.plane'))
+  await centered(p, 2.5 / 21, 4.5 / 14, 'The chosen viewpoint appears on reveal')
+  assert.equal(await locationInCells(p, 'Lyra Ashwood'), 9.5, 'Camera move canceled the unfinished drag')
+  assert.equal(await locationInCells(gm, 'Lyra Ashwood'), 9.5)
+  await press(p, 'Zoom in')
+  await press(p, 'Zoom in')
+  const map = await p.locator('.plane').boundingBox()
+  await drag(p, p.locator('.board-box'), -map.width * 0.9, 0)
+  assert.ok((await mapCenter(p)).x > 0.99, 'Can reach the opposite edge with a personal pan')
+  await press(p, 'Fit map')
+  await centered(p, 0.5, 0.5)
+  await shiftMap(p, 8, 9)
+  await checkText(gm.locator('.ping span'), 'Ivy')
+  await centered(p, 0.5, 0.5, 'A player Shift-click remains a ping')
+  await press(gm, 'Ping the map')
+  await boardAction(gm, 12, 8)
+  await checkText(p.locator('.ping span'), 'Game Master')
+  await p.context().close()
   await gm.context().close()
 })

@@ -190,6 +190,14 @@ function action(room, m, b) {
       const view = room.views?.[m.id] || room.frame
       ensure(!host && person && person.id === a.id, 'The GM must assign you this character.', 403)
       if (a.type === 'move') {
+        ensure(!room.frame?.movementPaused && !view?.movementPaused, 'Token movement is paused.', 403)
+        // Do not replay a drag queued before the GM paused, resumed or changed maps.
+        if (room.frame?.moveStamp)
+          ensure(
+            a.moveStamp === room.frame.moveStamp && a.map === room.frame.boardId,
+            'The map changed. Try your move again.',
+            403,
+          )
         const map = view?.board
         const token = map?.tokens?.find(t => t.id === person.id)
         ensure(map && view.kind === 'board' && token && point(a.p), 'This token is not on the current map.')
@@ -204,6 +212,7 @@ function action(room, m, b) {
           p: { x: a.p.x, y: a.p.y },
           by: m.id,
           map: room.frame.boardId,
+          moveStamp: room.frame.moveStamp,
         })
       } else if (a.type === 'hp') {
         ensure(

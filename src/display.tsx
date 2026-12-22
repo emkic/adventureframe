@@ -33,6 +33,8 @@ import {
 import { clamp, uid, type Point } from './model'
 import {
   back,
+  aimCamera,
+  hooks,
   change,
   game,
   imageSrc,
@@ -60,6 +62,11 @@ let channel = '',
   generation = 0
 let sent = new Set<string>()
 export function initDisplay() {
+  hooks.panTV = p => {
+    if (external && !external.closed && net.display) {
+      external.postMessage({ type: 'pan', channel, boardId: game.scene, center: p }, origin)
+    }
+  }
   window.addEventListener('message', e => {
     if (
       e.source !== external ||
@@ -68,6 +75,21 @@ export function initDisplay() {
       (origin !== '*' && e.origin !== origin)
     )
       return
+    if (e.data.type === 'pan') {
+      const p = e.data.center
+      if (
+        !game.display.lockPan &&
+        game.view === 'board' &&
+        !game.display.blank &&
+        !inHandout() &&
+        e.data.boardId === game.scene &&
+        Number.isFinite(p?.x) &&
+        Number.isFinite(p?.y)
+      ) {
+        aimCamera({ x: p.x, y: p.y }, false)
+      }
+      return
+    }
     if (e.data.type === 'metrics') {
       reportDisplay(e.data.screen)
       refresh()
@@ -404,6 +426,7 @@ export function DisplayMenu() {
                 icon={RotateCcw}
                 click={() => {
                   delete scene().tvCenter
+                  d.follow = false
                   d.zoom = 100
                   d.offset = { x: 0, y: 0 }
                   change()
@@ -418,6 +441,15 @@ export function DisplayMenu() {
               value={d.minis}
               set={v => {
                 d.minis = v
+                change()
+              }}
+            />
+            <CheckLine
+              label="Lock display dragging"
+              hint="Prevent accidental drags on a tabletop TV. You can still pan from the GM map with Shift."
+              value={!!d.lockPan}
+              set={v => {
+                d.lockPan = v
                 change()
               }}
             />
@@ -504,6 +536,8 @@ type StageProps = {
   src: (s: string) => string
   online?: boolean
   showRibbon?: boolean
+  previewCenter?: Point | null
+  panDisplay?: (p: Point) => void
   controlled?: string
   move?: (id: string, p: Point) => void
   mark?: (p: Point) => void
@@ -518,6 +552,8 @@ export function PlayerStage({
   mark,
   pin,
   showRibbon = true,
+  previewCenter,
+  panDisplay,
 }: StageProps) {
   const ribbon = showRibbon && !!f.order.length && f.table?.ribbon !== false
   const reserveRibbon = f.fixed?.ribbon || ribbon
@@ -546,8 +582,13 @@ export function PlayerStage({
     >
       {f.kind === 'board' && f.board ? (
         <MapSurface
+          key={f.boardId}
           b={f.board}
           people={f.people}
+          paused={f.movementPaused}
+          moveStamp={f.moveStamp}
+          camera={f.camera}
+          panDisplay={!f.lockPan ? panDisplay : undefined}
           turn={f.active}
           mode={online ? 'player' : 'screen'}
           src={src}
@@ -563,10 +604,10 @@ export function PlayerStage({
               : undefined
           }
           cellPx={f.table?.actualSize ? physicalCell(f.table, screenReport(false)) : 0}
-          offset={f.offset}
-          center={f.tvCenter}
+          offset={previewCenter ? undefined : f.offset}
+          center={previewCenter || f.tvCenter}
           rotate={f.rotate}
-          follow={f.follow}
+          follow={!previewCenter && f.follow}
           calibrate={f.calibrate}
         />
       ) : (
@@ -590,6 +631,7 @@ export function PlayerStage({
   )
 }
 export function Display({ id }: { id: string }) {
+  const [preview, previewAt] = useState<{ id: string; p: Point } | null>(null)
   const [frame, show] = useState<Frame | null>(null),
     [lost, setLost] = useState(false),
     [hud, reveal] = useState(true)
@@ -609,13 +651,13 @@ export function Display({ id }: { id: string }) {
       return
     }
     const message = (e: MessageEvent) => {
-      if (
-        e.source !== host ||
-        e.data?.channel !== id ||
-        e.data.type !== 'frame' ||
-        (origin !== '*' && e.origin !== origin)
-      )
+      if (e.source !== host || e.data?.channel !== id || (origin !== '*' && e.origin !== origin)) return
+      if (e.data.type === 'pan') {
+        previewAt(e.data.center ? { id: e.data.boardId, p: e.data.center } : null)
         return
+      }
+      if (e.data.type !== 'frame') return
+      previewAt(null)
       const data = e.data.frame as Frame
       Object.assign(files.current, e.data.media)
       for (const k of Object.keys(files.current)) if (!data.ids.includes(k)) delete files.current[k]
@@ -700,7 +742,18 @@ export function Display({ id }: { id: string }) {
           <p>{lost ? orphaned : 'Connecting to the table…'}</p>
         </div>
       ) : (
-        <PlayerStage frame={frame} src={k => files.current[k] || builtIn(k)} />
+        <PlayerStage
+          frame={frame}
+          src={k => files.current[k] || builtIn(k)}
+          previewCenter={preview?.id === frame.boardId ? preview.p : null}
+          panDisplay={p => {
+            previewAt({ id: frame.boardId, p })
+            window.opener?.postMessage(
+              { type: 'pan', channel: id, boardId: frame.boardId, center: p },
+              origin,
+            )
+          }}
+        />
       )}
       {frame?.kind !== 'blank' && (
         <button

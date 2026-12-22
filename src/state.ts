@@ -11,6 +11,7 @@ import {
   type Board,
   type MapAsset,
   type Token,
+  type Point,
   type Campaign,
   type Entry,
 } from './model'
@@ -82,6 +83,9 @@ export const ui = {
   sidebarHidden: false,
   calibrate: false,
   ignoreWalls: false,
+  // Moves are valid only for one uninterrupted period of play.
+  moveStamp: uid(),
+  camera: null as (Point & { key: string; map: string }) | null,
   libraryFolder: '',
   librarySelection: '',
   eyes: '',
@@ -109,11 +113,14 @@ export const hooks = {
   cue: () => {},
   switch: () => {},
   close: () => {},
+  panTV: (_center: Point | null) => {},
 }
 let timer = 0,
   announcer = 0,
   rollTimer = 0
-let revision = 0
+// A GM edit may change a token or a barrier in place. The map uses this
+// revision to keep visibility current without tracing walls on camera pans.
+export let revision = 0
 export function toast(s: string, err = false) {
   ui.toast = s
   ui.error = err
@@ -220,6 +227,8 @@ export async function switchGame(target: Campaign | string) {
     await writeGame(c)
     hooks.switch()
     game = c
+    ui.moveStamp = uid()
+    ui.camera = null
     ui.temporary = volatile
     c.display.blank = false
     c.display.image = c.display.caption = c.display.body = ''
@@ -259,6 +268,10 @@ export function chooseScene(
     return
   }
   if (!game.scenes.some(s => s.id === id)) return
+  if (game.scene !== id) {
+    ui.camera = null
+    ui.moveStamp = uid()
+  }
   game.scene = id
   game.view = view
   game.display.image = game.display.body = game.display.caption = ''
@@ -272,6 +285,28 @@ export function chooseScene(
 export function selectScene(delta: number) {
   const i = game.scenes.indexOf(scene())
   chooseScene(game.scenes[(i + delta + game.scenes.length) % game.scenes.length].id)
+}
+export function toggleMovement() {
+  game.movementPaused = !game.movementPaused
+  ui.moveStamp = uid()
+  if (game.movementPaused) {
+    ui.ignoreWalls = false
+    if (board().tokens.some(t => t.id === ui.placement)) ui.placement = ''
+  }
+  change()
+}
+export function aimCamera(p: Point, everyone = true) {
+  const center = { x: Math.max(0, Math.min(1, p.x)), y: Math.max(0, Math.min(1, p.y)) }
+  scene().tvCenter = center
+  game.display.follow = false
+  game.display.offset = { x: 0, y: 0 }
+  // A new instruction supersedes personal panning exactly once. Ordinary
+  // status updates must never pull a guest back to the GM's previous location.
+  // A blackout or handout withholds the camera until the map returns.
+  if (everyone) {
+    ui.camera = { ...center, map: game.scene, key: uid() }
+  }
+  change()
 }
 export function toggleToken(t: Token) {
   checkpoint()
@@ -293,6 +328,8 @@ export function addMapToken(id: string) {
   return true
 }
 export function placeOnMap(id: string) {
+  if (id && game.movementPaused && board().tokens.some(t => t.id === id))
+    return toast('Resume token movement to reposition a token.')
   ui.assetDraft = null
   ui.placement = id
   ui.eyes = ''
@@ -363,8 +400,16 @@ export function checkpoint() {
 export function undo(redo = false) {
   const from = redo ? history.redo : history.undo,
     to = redo ? history.undo : history.redo
-  const b = from.pop()
+  const b = from.at(-1)
   if (!b) return
+  if (
+    game.movementPaused &&
+    board().tokens.some(t => b.tokens.some(v => v.id === t.id && (t.x !== v.x || t.y !== v.y)))
+  ) {
+    toast('Resume token movement to undo or redo a move.')
+    return
+  }
+  from.pop()
   to.push(board())
   scene().board = b
   change()

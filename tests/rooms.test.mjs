@@ -231,3 +231,31 @@ test('private barrier data and alternate frames are never in a seat response, in
   assert.deepEqual(Object.keys(former.media), [media[0]])
   await assert.rejects(act(one, { type: 'move', id: 't1', p: { x: 0.25, y: 0.5 } }), denied(403))
 })
+
+test('movement pause blocks online moves and stale requests, including after a fast resume', async t => {
+  const { one, host, sync, act, publish } = await table(t)
+  const controls = { [one.id]: figure('t1') }
+  const send = (moveStamp, map = 'scene') =>
+    act(one, { type: 'move', id: 't1', p: { x: 0.22, y: 0.4 }, map, moveStamp })
+  await publish({ ...stage, moveStamp: 'opening' }, controls)
+  await send('opening')
+  await publish({ ...stage, moveStamp: 'paused', movementPaused: true }, controls)
+  assert.equal((await sync(one)).frame.movementPaused, true)
+  await assert.rejects(send('paused'), denied(403))
+  await assert.rejects(send('opening'), denied(403))
+  await act(one, { type: 'hp', id: 't1', delta: -1 })
+  await publish({ ...stage, moveStamp: 'resumed', movementPaused: false }, controls)
+  await assert.rejects(send('paused'), denied(403))
+  await assert.rejects(send('opening'), denied(403))
+  await assert.rejects(send(undefined), denied(403))
+  await assert.rejects(send('resumed', 'different'), denied(403))
+  await send('resumed')
+  assert.deepEqual(
+    (await sync(host)).events.map(v => [v.type, v.moveStamp]),
+    [
+      ['move', 'opening'],
+      ['hp', undefined],
+      ['move', 'resumed'],
+    ],
+  )
+})

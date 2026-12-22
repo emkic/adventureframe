@@ -11,7 +11,7 @@ if (!process.argv.includes('--captured')) {
     process.execPath,
     [
       '--test',
-      '--test-name-pattern=The Dawn Thief hybrid handoff|map props can be placed',
+      '--test-name-pattern=The Dawn Thief hybrid handoff|map props can be placed|the GM radial token HUD|Shift-click and pan player view',
       'tests/browser.mjs',
     ],
     {
@@ -86,8 +86,8 @@ for (const [index, source] of sections.entries()) {
       '" class="play" href="' +
       data('examples/' + file, 'application/json') +
       '"><span aria-hidden="true">⇩</span> Download The Dawn Thief</a>'
-  if (id === 'map') {
-    const pair = [
+  const pair = {
+    map: [
       [
         'game-props',
         'GM view',
@@ -98,7 +98,33 @@ for (const [index, source] of sections.entries()) {
         'Player display',
         'The goblin and the left chest are hidden. The barrels, table, campfire, tree and right chest are still visible.',
       ],
-    ]
+    ],
+    turns: [
+      [
+        'token-wheel',
+        'Token wheel',
+        'Right-click Lyra to change HP, light a torch, hide her token or manage conditions.',
+      ],
+      [
+        'token-conditions',
+        'Conditions',
+        'Prone and Stunned are selected. The GM has also added a custom condition called Fey mark.',
+      ],
+    ],
+    tv: [
+      [
+        'player-camera',
+        'GM camera',
+        'The gold frame marks the part of the map visible on the TV. Movement is paused while the GM pans.',
+      ],
+      [
+        'player-camera-tv',
+        'TV camera',
+        'The players see the bridge at their display scale. The GM’s frame and controls stay private.',
+      ],
+    ],
+  }[id]
+  if (pair) {
     html +=
       '<div class="compare">' +
       pair
@@ -109,7 +135,7 @@ for (const [index, source] of sections.entries()) {
             '"><img loading="lazy" alt="' +
             caption +
             '" src="' +
-            data(resolve(folder, file + '.png')) +
+            data(resolve(folder, file + '.jpg'), 'image/jpeg') +
             '"><strong>' +
             title +
             ' ↗</strong><span>' +

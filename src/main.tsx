@@ -22,6 +22,7 @@ import {
   sheet,
   subscribe,
   toggleBlackout,
+  toggleMovement,
   toast,
   ui,
   undo,
@@ -151,10 +152,15 @@ function onKey(e: KeyboardEvent) {
   const el = e.target
   if (
     e.defaultPrevented ||
-    e.repeat ||
-    (el instanceof HTMLElement && el.matches('input,textarea,select,[contenteditable]'))
+    document.querySelector('.token-hud[open]') ||
+    (el instanceof Element && el.closest('input,textarea,select,[contenteditable]'))
   )
     return
+  if (e.repeat) {
+    if (e.key === ' ' && !sheet() && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey)
+      e.preventDefault()
+    return
+  }
   if (sheet()) {
     if (document.querySelector('.sound-pads') && /^[1-9]$/.test(e.key) && !e.metaKey && !e.ctrlKey)
       effect(sounds[Number(e.key) - 1])
@@ -190,7 +196,10 @@ function onKey(e: KeyboardEvent) {
       refresh()
       break
     case ' ':
-      if (el instanceof HTMLButtonElement && el.matches(':focus-visible')) return
+      if (e.shiftKey) return
+      toggleMovement()
+      break
+    case 'n':
       setTurn(e.shiftKey ? -1 : 1)
       break
     case 'arrowleft':

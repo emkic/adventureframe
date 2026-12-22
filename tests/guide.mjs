@@ -63,7 +63,14 @@ try {
   await p.keyboard.press('Escape')
   await p.locator('dialog[open]').waitFor({ state: 'hidden' })
   await p.locator('a[href="#map"]').first().click()
-  for (const label of ['GM view', 'Player display']) {
+  for (const label of [
+    'GM view',
+    'Player display',
+    'GM camera',
+    'TV camera',
+    'Token wheel',
+    'Conditions',
+  ]) {
     await p.locator('[data-expand="' + label + '"]').click()
     assert.equal(await p.locator('#imageTitle').textContent(), label)
     assert.ok(
@@ -82,9 +89,13 @@ try {
   const file = await readFile(await download.path())
   assert.ok(file.equals(await readFile('examples/The-Dawn-Thief.adventure.json')))
   assert.ok((await p.locator('body').innerText()).includes('Total range'))
+  const guideText = await p.locator('body').innerText()
+  for (const control of ['Shift + F10', 'Shift + N', 'Lock display dragging', 'freeze all token movement'])
+    assert.ok(guideText.includes(control))
+  assert.ok(!guideText.includes('Shift + Space'))
   assert.deepEqual(errs, [])
   console.log(
-    'Guide OK, all 16 lighting views, hidden object comparison, zoom, chapter list, table, offline fonts and backup download verified',
+    'Guide OK, all 16 lighting views, tokens, player camera, hidden object comparisons, zoom, chapter list, table, offline fonts and backup download verified',
   )
 } finally {
   await b.close()

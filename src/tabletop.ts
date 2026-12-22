@@ -1,4 +1,4 @@
-import { clamp, type TableSettings, type Zone } from './model'
+import { clamp, type TableSettings, type Zone, type Board, type Point, type DisplaySettings } from './model'
 
 export type ScreenReport = {
   width: number
@@ -92,4 +92,36 @@ export function edgeZone(z: Zone): Zone {
 export function occupiedEdges(t: TableSettings) {
   const sides = new Set(t.areas && t.reserve ? t.zones.map(z => z.angle) : [])
   return { top: sides.has(180), right: sides.has(270), bottom: sides.has(0), left: sides.has(90) }
+}
+
+// Camera coordinates are fractions of the map, independent of either screen's
+// resolution, grid calibration and local browser zoom.
+export function viewportOnMap(
+  b: Board,
+  d: DisplaySettings,
+  monitor: ScreenReport | null,
+  center: Point = { x: 0.5, y: 0.5 },
+) {
+  const width = monitor?.boardWidth || 0,
+    height = monitor?.boardHeight || 0
+  const actual = monitor && d.table?.actualSize ? b.columns * physicalCell(d.table, monitor) : 0
+  const mapWidth = actual || (Math.min(width, height * b.aspect) * d.zoom) / 100
+  const w = mapWidth ? width / mapWidth : 0,
+    h = mapWidth ? (height * b.aspect) / mapWidth : 0
+  const sign = d.rotate ? -1 : 1
+  return { w, h, x: center.x - (d.offset.x / 100) * sign * w, y: center.y - (d.offset.y / 100) * sign * h }
+}
+export function dragCenter(
+  start: Point,
+  dx: number,
+  dy: number,
+  width: number,
+  height: number,
+  rotated = false,
+): Point {
+  const direction = rotated ? -1 : 1
+  return {
+    x: clamp(start.x - (direction * dx) / Math.max(1, width), 0, 1),
+    y: clamp(start.y - (direction * dy) / Math.max(1, height), 0, 1),
+  }
 }

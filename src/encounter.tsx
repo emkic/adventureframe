@@ -406,7 +406,12 @@ export function Quick({ a }: { a: Actor }) {
               cls="light-link"
               click={() => open('tokenLight', a.id)}
             />
-            <Button label="Reposition" icon={MapPin} click={() => placeOnMap(a.id)} />
+            <Button
+              label="Reposition"
+              icon={MapPin}
+              disabled={!!game.movementPaused}
+              click={() => placeOnMap(a.id)}
+            />
           </div>
           <small>
             {a.hidden

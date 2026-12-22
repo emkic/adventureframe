@@ -2,9 +2,9 @@
 
 A browser tabletop for in-person, online and mixed groups. Start with a blank system-neutral campaign or run **The Shattered Crown** or **The Dawn Thief**. Draw rooms, move by torchlight, run a fight and share a map on a horizontal TV. All bundled art, fonts and music work offline.
 
-[**Download for offline play**](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.2.0/Adventure-Frame-Offline.zip) · [**Download the multiplayer host**](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.2.0/Adventure-Frame.zip) · [Quick guide](docs/GUIDE.md) · [All downloads and checksums](https://github.com/emkic/adventureframe/tree/downloads/v1.2.0)
+[**Download for offline play**](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.3.0/Adventure-Frame-Offline.zip) · [**Download the multiplayer host**](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.3.0/Adventure-Frame.zip) · [Quick guide](docs/GUIDE.md) · [All downloads and checksums](https://github.com/emkic/adventureframe/tree/downloads/v1.3.0)
 
-![The GM table at Emberfall Keep, with scene thumbnails, initiative and sound controls](https://raw.githubusercontent.com/emkic/adventureframe/downloads/v1.2.0/Adventure-Frame.png)
+![The GM table at Emberfall Keep, with scene thumbnails, initiative and sound controls](https://raw.githubusercontent.com/emkic/adventureframe/downloads/v1.3.0/Adventure-Frame.png)
 
 ## Choose a way to play
 
@@ -12,7 +12,7 @@ A browser tabletop for in-person, online and mixed groups. Start with a blank sy
 | --- | --- |
 | **Single-file offline edition** | Extract **Adventure-Frame-Offline.zip** and open **Adventure-Frame.html** in a current desktop browser. The file includes art, music, rules and GM tools. Allow pop-ups for a second screen. |
 | **Prebuilt host ZIP** | Extract the archive and run `node server/index.mjs` with [Node.js](https://nodejs.org/) 20 or newer. Open the printed address, normally [http://localhost:3000/](http://localhost:3000/). Windows users can double-click **Start.cmd**. macOS and Linux users can run `sh start.sh`. |
-| **[Source project](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.2.0/Adventure-Frame-Source.zip)** | Run `npm ci` and `npm start`. The build bundles the browser client, then starts the same host. |
+| **[Source project](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.3.0/Adventure-Frame-Source.zip)** | Run `npm ci` and `npm start`. The build bundles the browser client, then starts the same host. |
 
 Only the host needs Node.js. No subscription, login or game account is required. If a browser blocks local files, use the host on localhost. For a LAN or Internet game, read the [hosting guide](docs/HOSTING.md).
 
@@ -20,10 +20,20 @@ Only the host needs Node.js. No subscription, login or game account is required.
 
 1. Open **Scene notes** at Emberfall Keep. The goblin scout has a signet ring and a reason to bargain. The players can follow the courier’s scarf or question the ferryman.
 2. Press **K** for the score. In **Audio → Music → Scene sound cues**, switch on **Follow scene changes** if you want music and layers to follow the journey. Select a weather or time label on the scene to change the atmosphere.
-3. Choose **Battle map** to put the party on the bridge. Use the hand to drag a token, the cloud to cover or reveal squares and the ruler to measure distance. Shift-click to point out the scout.
+3. Choose **Battle map** to put the party on the bridge. Use the hand to drag a token, the cloud to cover or reveal squares and the ruler to measure distance. Shift-click the bridge to center the player maps there.
 4. Select a name in **Initiative** to adjust HP or conditions. The three dots next to a figure open its sheet. **Next turn** advances the highlighted combatant and counts rounds. Open **Initiative options → Saved encounters** to save or load a lineup.
 5. If the group meets the ferryman in **The Gilded Stag**, open **Journal → A letter from the abbey** and choose **Show to players**. This shares the entire entry. Click **End handout** to return to the scene.
 6. Click the campaign title and choose **Export current** to keep a portable copy before closing. For your own game, open the same menu and enter a campaign name. Leave the starter adventure switch off for a blank roster.
+
+## Run a turn from the map
+
+**Right-click a token** to open the GM action wheel. On touchscreens, hold a token with the hand tool. Set the amount in the center and choose **Damage** or **Heal**. The other wedges toggle the torch, hide or reveal this token, open conditions and show details. The wheel stays open for consecutive changes. Press Escape or click outside to close it.
+
+![Lyra’s token wheel with health, torch, visibility and condition controls](https://raw.githubusercontent.com/emkic/adventureframe/downloads/v1.3.0/Adventure-Frame-Token-HUD.png)
+
+**Press Space** to pause or resume all token movement. The GM and players can still pan, change HP and take turns. Real-time torches continue burning. Use **N** and **Shift + N** for the next and previous turns.
+
+**Shift-click** to center the player view or **Shift-drag** to pan it without moving your GM map. The **Pan player view** tool on the left also works by touch. The TV follows the drag live. Online players receive the final center on release, keep their zoom and can still pan independently. These controls preserve fog and sight rules.
 
 ## Draw a map and light the dungeon
 
@@ -43,7 +53,7 @@ Choose **Battle map → Map assets** on the left. Select one of 12 props, find a
 
 Click a token and choose **Hide token** to hide it in this scene. Use **Manage tokens → Place new tokens hidden** to set up an ambush. Use **Party** for campaign-wide character visibility. Hidden tokens contribute no light or sight and leave player controls, initiative and TV cards. The GM can see and reveal them. Visible assets respect fog and line of sight. Players get the map pixels, with the source image kept in the GM’s files. A player may retain anything previously shared.
 
-![The GM sees a hidden scout and a concealed chest among the props on the bridge map](https://raw.githubusercontent.com/emkic/adventureframe/downloads/v1.2.0/Adventure-Frame-Assets.png)
+![The GM sees a hidden scout and a concealed chest among the props on the bridge map](https://raw.githubusercontent.com/emkic/adventureframe/downloads/v1.3.0/Adventure-Frame-Assets.png)
 
 ## In person
 
@@ -51,9 +61,9 @@ Set the computer to extend its desktop. Choose **Player display → Open display
 
 **Player display → Show artwork** can show an illustration, an uploaded image, a character portrait or a journal handout. For a tabletop TV, go to **Projector**. Show the battle map and enable **Auto-size grid for miniatures**. Enter the panel diagonal in inches or measure the three reference squares and use **Calibrate**. Browsers report pixels but need a real-world measurement. A 25.4 mm base should give three inches across the three squares. The scale follows the resolution of the external display.
 
-**Map position** lets you select the part of an oversized dungeon to show. **Use physical miniatures** hides digital pieces and keeps the map steady when combat ends. For digital play you can **Center on active token**. **Areas → Seat party** distributes cards around a horizontal display. Drag, rotate, resize or reserve space for them at the edges. Visible cards follow HP, conditions and turns. See the [TV setup and troubleshooting guide](docs/TABLETOP.md).
+Drag the player display itself to pan just the TV. Enable **Projector → Lock display dragging** to prevent accidental movement under miniatures. The GM can still adjust the view. **Map position** lets you select the part of an oversized dungeon to show. **Use physical miniatures** hides digital pieces and keeps the map steady when combat ends. For digital play you can **Center on active token**. **Areas → Seat party** distributes cards around a horizontal display. Drag, rotate, resize or reserve space for them at the edges. Visible cards follow HP, conditions and turns. See the [TV setup and troubleshooting guide](docs/TABLETOP.md).
 
-![A horizontal tabletop with four rotated player cards and the acting player highlighted](https://raw.githubusercontent.com/emkic/adventureframe/downloads/v1.2.0/Adventure-Frame-TV.png)
+![A horizontal tabletop with four rotated player cards and the acting player highlighted](https://raw.githubusercontent.com/emkic/adventureframe/downloads/v1.3.0/Adventure-Frame-TV.png)
 
 For physical dice, enter results under **Initiative options**, select **Sort by score** and click a name to set the first turn. For digital rolls use **Roll & start**. Shadowdark tracks clockwise **Crawling** cycles separately from combat rounds. **End combat** returns to the paused exploration turn. In other systems it stops the turn order while retaining the roster. **Hide pane** only collapses the GM tracker.
 
@@ -78,7 +88,8 @@ Players can chat, whisper to the GM, roll dice, listen at their own volume, meas
 
 | Shortcut | Action |
 | --- | --- |
-| Space / Shift + Space | Next / previous turn |
+| Space | Pause or resume token movement for everyone |
+| N / Shift + N | Next / previous turn |
 | Left / right arrows | Previous / next scene |
 | M | Switch scene art and battle map |
 | B | Black out or reveal the player view |
@@ -87,12 +98,16 @@ Players can chat, whisper to the GM, roll dice, listen at their own volume, meas
 | K / S | Play or pause music / open soundboard |
 | 1–9 in the soundboard | Trigger an effect |
 | Ctrl/Cmd + Z / Ctrl/Cmd + Shift + Z | Undo / redo a map edit |
-| Shift-click the map | Ping a location |
+| Right-click a token or Shift + F10 on a focused token | Open the GM action wheel |
+| Shift + left click as GM | Center the TV and online player maps |
+| Shift + left drag as GM | Pan the player view |
+| Drag empty space with the hand | Pan your own map |
+| Pin tool or player Shift-click | Ping a location |
 | Arrow keys with a token focused | Move the token one square |
 | Up / down with a map tool focused | Move through tools and read their hints |
 | Alt while drawing walls, placing or dragging props | Ignore grid snapping |
 | H with an unlocked prop focused | Hide or reveal that prop |
-| Right-click the map | Return to the hand tool |
+| Right-click empty map space | Return to the hand tool |
 | Escape / ? | Go back / open help |
 
 On phones, the crossed-swords control over the scene opens the turn and sound panel. Portrait and landscape layouts support touch, pan and pinch zoom.

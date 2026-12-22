@@ -409,7 +409,7 @@
 }
 .board-viewport:not(.mode-screen) {
   --tool-gap: clamp(6px, 1.2vw, 19px);
-  --btn-size: clamp(26px, calc((100dvh - var(--head) - 204px) / 16), 39px);
+  --btn-size: clamp(26px, calc((100dvh - var(--head) - 208px) / 18), 39px);
   --tool-width: calc(var(--btn-size) + 12px);
   --tool-top: 78px;
   --tool-bottom: 71px;

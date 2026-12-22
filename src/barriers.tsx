@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'preact/hooks'
+import { useLayoutEffect, useRef, useMemo } from 'preact/hooks'
 import {
   BrickWall,
   DoorClosed,
@@ -85,7 +85,7 @@ export function Barriers({
 }) {
   const element = useRef<HTMLCanvasElement>(null)
   const renderer = useRef<LightingRenderer | null>(null)
-  const stamp = visionKey(b, sight)
+  const stamp = useMemo(() => visionKey(b, sight), [b, sight])
   const motion = useRef<HTMLCanvasElement>(null)
   const animate = !!(
     dynamic(b) &&

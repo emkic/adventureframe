@@ -25,6 +25,9 @@ The map’s **Units per cell** controls in-game distance. A five-foot square can
 
 A 55-inch widescreen TV is about 48 × 27 inches before reserving space for cards. A 60-column dungeon will crop when you use one-inch bases. The TV keeps the physical scale.
 
+- **Shift + left click** on the GM map centers both the display and online players. **Shift + drag** moves the player map as you drag, then sends the final center to online players. Your GM map stays still. The **Pan player view** tool on the left does the same with mouse or touch. The rectangle shows the visible part of the TV. Escape cancels a drag.
+- Drag the player display itself to pan just the TV. This also works with a 180° rotation and a calibrated grid. Moving the camera stops **Center on active token**. You can switch it back on under **Projector**.
+- Before putting down miniatures, switch on **Projector → Lock display dragging**. It disables dragging on the TV itself. GM commands still move the map beneath real pieces. Pause token movement with **Space** if you want the digital figures to stay put as well.
 - Under **Projector → Map position**, click or drag the preview to center an area on the TV. Use arrow keys while the preview has focus to move by one square. The rectangle shows the visible footprint, including the effect of reserved space. This overview is for the GM and can show private map art.
 - The center belongs to this scene. Numeric offsets fine-tune alignment in the current view and reset when changing scenes. **Reset** restores centered positioning and 100% manual zoom. Selecting a center stops automatic following.
 - **Rotate map 180°** turns the TV map. The GM preview stays oriented toward the GM. When using only digital pieces, **Center on active token** can follow a visible turn.

@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact'
-import { useMemo, useRef, useState, useEffect } from 'preact/hooks'
+import { useMemo, useRef, useState, useEffect, useLayoutEffect } from 'preact/hooks'
 import { movementBlocked } from '../server/geometry.mjs'
 import {
   buildWalls,
@@ -22,11 +22,18 @@ import { assetPosition } from './props'
 import { GridOpacity, torchStyle } from './scene-controls'
 import { steady } from './performance'
 import { AddVault, preview } from './lights'
+import { monitor } from './television'
+import { dragCenter, viewportOnMap } from './tabletop'
+import { TokenHUD } from './token-hud'
 import { Barriers, Construction, WallPalette, toggleDoor } from './barriers'
 import {
   BrickWall,
   Check,
   CloudFog,
+  MonitorUp,
+  Crosshair,
+  Pause,
+  Play,
   Eye,
   EyeOff,
   Flame,
@@ -72,6 +79,11 @@ import {
 } from './model'
 import {
   addMapToken,
+  revision,
+  aimCamera,
+  actor,
+  hooks,
+  toggleMovement,
   back,
   board,
   change,
@@ -94,7 +106,18 @@ import {
 } from './state'
 import { Button, CheckLine, Field, FileBtn, IconBtn, Modal, Num, Section, TorchTime, useSize } from './bits'
 
-type Tool = 'move' | 'draw' | 'erase' | 'measure' | 'hide' | 'reveal' | 'ping' | 'walls' | 'place' | 'asset'
+type Tool =
+  | 'move'
+  | 'draw'
+  | 'erase'
+  | 'measure'
+  | 'hide'
+  | 'reveal'
+  | 'ping'
+  | 'walls'
+  | 'place'
+  | 'asset'
+  | 'camera'
 const tools: [Tool, LucideIcon, string][] = [
   ['move', Hand, 'Move tokens and pan'],
   ['measure', Ruler, 'Measure distance'],
@@ -108,12 +131,15 @@ export type Pin = Point & { at: number; label: string }
 export const pins = { current: null as Pin | null, send: (_p: Pin) => {} }
 let pingTimer = 0
 const toolTips: Record<string, string> = {
-  'Move tokens and pan': 'Drag a piece, pan empty space or open a door.',
+  'Move tokens and pan': 'Drag a piece, right-click a token for actions, or pan empty space.',
   'Measure distance': 'Drag between two points on the map.',
   Draw: 'Choose a color and draw freehand.',
   'Erase a drawing': 'Touch a stroke to erase it.',
   'Fog of war': 'Cover or reveal the map, one area at a time.',
-  'Ping the map': 'Click to signal a location. Shift-click works with any tool.',
+  'Ping the map': 'Click to signal a location without changing the view.',
+  'Pan player view': 'Shift-click to center the TV and online maps. Shift-drag to pan.',
+  'Pause token movement': 'Space · Lock all tokens. Leave the camera and timers running.',
+  'Resume token movement': 'Space · Allow the table to move tokens again.',
   Walls: 'Draw rooms and barriers. Add doors or windows.',
   Lighting: 'Set visibility, torch ranges, timers and flicker.',
   'Map assets': 'Place props and artwork, reveal secrets or edit layers.',
@@ -127,7 +153,7 @@ const toolTips: Record<string, string> = {
 }
 // Keep hover and keyboard feedback local to the toolbar, without
 // recalculating map geometry when the pointer crosses a button.
-function MapTools({ children }: { children: ComponentChildren }) {
+function MapTools({ children, host }: { children: ComponentChildren; host: boolean }) {
   const [hint, show] = useState<{ name: string; top: number } | null>(null)
   function explain(target: EventTarget | null, keyboard = false) {
     const button = target instanceof Element ? target.closest('button') : null
@@ -174,7 +200,11 @@ function MapTools({ children }: { children: ComponentChildren }) {
       {hint && (
         <div aria-hidden="true" class="tool-tip" style={{ top: hint.top + 'px' }}>
           <strong>{hint.name}</strong>
-          <small>{toolTips[hint.name]}</small>
+          <small>
+            {!host && hint.name === 'Move tokens and pan'
+              ? 'Drag your assigned token or pan empty space. Shift-click to ping.'
+              : toolTips[hint.name]}
+          </small>
         </div>
       )}
     </>
@@ -211,6 +241,10 @@ type MapProps = {
   calibrate?: boolean
   rotate?: boolean
   follow?: boolean
+  paused?: boolean
+  moveStamp?: string
+  camera?: Point & { key: string }
+  panDisplay?: (p: Point) => void
 }
 function drawCoords(p: Point, columns: number, rows: number) {
   return p.x * columns + ',' + p.y * rows
@@ -235,7 +269,7 @@ function tokenTarget(b: Board, p: Point, size: number, free: boolean) {
 export function moveToken(id: string, p: Point, player = false) {
   const b = board(),
     token = b.tokens.find(t => t.id === id)
-  if (!token || (player && token.hidden)) return
+  if (!token || game.movementPaused || (player && token.hidden)) return
   const free = !player && ui.ignoreWalls
   const target = tokenTarget(b, p, token.size, free)
   if (!free && movementBlocked(b, token, target)) {
@@ -277,10 +311,23 @@ export function MapSurface({
   calibrate = false,
   rotate = false,
   follow = false,
+  paused = false,
+  moveStamp = '',
+  camera,
+  panDisplay,
 }: MapProps) {
   const host = mode === 'gm',
     screen = mode === 'screen'
-  const free = host && ui.ignoreWalls
+  const free = host && !paused && ui.ignoreWalls
+  const [hud, showHUD] = useState<{ id: string; x: number; y: number } | null>(null)
+  const [cameraDrag, moveCamera] = useState<Point | null>(null)
+  const [focusMark, focusAt] = useState<Point | null>(null)
+  const focusTimer = useRef(0)
+  const [ignored, ignoreCamera] = useState('')
+  const holdTimer = useRef(0)
+  const lastPreview = useRef(0)
+  const hudToken = hud && host && b.tokens.find(t => t.id === hud.id)
+  const hudActor = hudToken && actor(hudToken.id)
   const [box, size] = useSize<HTMLDivElement>()
   const plane = useRef<HTMLDivElement>(null)
   const viewing = host && !!ui.eyes
@@ -307,6 +354,7 @@ export function MapSurface({
     origin: Point
     mode: Tool
     token?: Token
+    moveStamp: string
     asset?: MapAsset
     wallStart: Point
     path: Path
@@ -323,10 +371,64 @@ export function MapSurface({
         ? cols * cellPx
         : (Math.min(size.width, size.height * b.aspect) * zoom * scale) / 100,
     h = w / b.aspect
-  const target = screen && follow ? b.tokens.find(t => t.id === turn) || center : center
+  const sentCenter = camera && ignored !== camera.key ? camera : undefined
+  const target = screen ? (follow ? b.tokens.find(t => t.id === turn) || center : center) : sentCenter
   const direction = rotate ? -1 : 1
-  const dx = pan.x + (offset.x / 100) * size.width * direction + (target ? (0.5 - target.x) * w : 0)
-  const dy = pan.y + (offset.y / 100) * size.height * direction + (target ? (0.5 - target.y) * h : 0)
+  const dx =
+    screen && cameraDrag
+      ? (0.5 - cameraDrag.x) * w
+      : pan.x + (offset.x / 100) * size.width * direction + (target ? (0.5 - target.x) * w : 0)
+  const dy =
+    screen && cameraDrag
+      ? (0.5 - cameraDrag.y) * h
+      : pan.y + (offset.y / 100) * size.height * direction + (target ? (0.5 - target.y) * h : 0)
+  const tvView = host ? viewportOnMap(b, game.display, monitor, scene().tvCenter) : null
+  function directCamera(p: Point) {
+    aimCamera(p)
+    focusAt(p)
+    clearTimeout(focusTimer.current)
+    focusTimer.current = window.setTimeout(() => focusAt(null), 1450)
+  }
+  function cameraStart() {
+    if (screen) return { x: 0.5 - dx / (w || 1), y: 0.5 - dy / (h || 1) }
+    const active =
+      game.display.follow &&
+      !game.display.minis &&
+      game.display.initiative &&
+      b.tokens.find(
+        t =>
+          t.id === turn &&
+          sight.visible.has(t.id) &&
+          (game.display.enemyOrder || actor(t.id)?.kind !== 'Enemy'),
+      )
+    const view = active ? viewportOnMap(b, game.display, monitor, active) : tvView!
+    return { x: view.x, y: view.y }
+  }
+  useLayoutEffect(() => {
+    if (!camera) return
+    // A camera jump changes the map coordinate under a held pointer. Release
+    // the draft so a player's mouse-up cannot send an unintended token move.
+    gesture.current = null
+    contacts.current.clear()
+    setGhost(null)
+    measure([])
+    setPan({ x: 0, y: 0 })
+  }, [camera?.key])
+  useLayoutEffect(() => {
+    if (gesture.current?.token && gesture.current.mode === 'move') {
+      gesture.current = null
+      clearTimeout(holdTimer.current)
+      setGhost(null)
+    }
+  }, [paused, moveStamp])
+  useEffect(
+    () => () => {
+      clearTimeout(focusTimer.current)
+      clearTimeout(holdTimer.current)
+      if (host && gesture.current?.mode === 'camera') hooks.panTV(null)
+    },
+    [],
+  )
   const zoomTo = (v: number, focal?: Point) => {
     const point = focal || { x: size.width / 2, y: size.height / 2 }
     const z = clamp(v, 0.4, 6),
@@ -338,6 +440,7 @@ export function MapSurface({
     })
   }
   function fit() {
+    if (camera) ignoreCamera(camera.key)
     zoomSet(1)
     setPan({ x: 0, y: 0 })
   }
@@ -360,6 +463,20 @@ export function MapSurface({
   useEffect(() => {
     if (!host) return
     const cancel = (e: KeyboardEvent) => {
+      if (hud) return
+      if (
+        e.key === 'Escape' &&
+        !ui.stack.length &&
+        (tool === 'camera' || gesture.current?.mode === 'camera')
+      ) {
+        e.preventDefault()
+        gesture.current = null
+        moveCamera(null)
+        hooks.panTV(null)
+        focusAt(null)
+        if (tool === 'camera') pick('move')
+        return
+      }
       if (e.key === 'Escape' && !ui.stack.length && ui.assetDraft) {
         e.preventDefault()
         gesture.current = null
@@ -374,7 +491,7 @@ export function MapSurface({
     }
     window.addEventListener('keydown', cancel, true)
     return () => window.removeEventListener('keydown', cancel, true)
-  }, [host, tool, anchor, viewing])
+  }, [host, tool, anchor, viewing, hud])
   useEffect(() => {
     if (!host) return
     ui.wallEditor = ''
@@ -386,6 +503,7 @@ export function MapSurface({
   function positionHere(p: Point) {
     if (!placing) return
     const token = b.tokens.find(t => t.id === placing.id)
+    if (token && game.movementPaused) return
     const size = token?.size || 1
     const target = tokenTarget(b, p, size, free)
     if (!free && !clearsBarriers(b, target, size)) {
@@ -474,13 +592,16 @@ export function MapSurface({
     return Math.hypot(z.x - a.x, z.y - a.y)
   }
   function start(e: PointerEvent & { currentTarget: HTMLDivElement }) {
-    if (screen || e.button > 1) return
+    if ((screen && !panDisplay) || e.button > 1 || hud) return
     e.preventDefault()
     const p = local(e)
     const first = { x: e.clientX, y: e.clientY }
     contacts.current.set(e.pointerId, first)
     e.currentTarget.setPointerCapture(e.pointerId)
     if (contacts.current.size >= 2) {
+      clearTimeout(holdTimer.current)
+      if (host && gesture.current?.mode === 'camera') hooks.panTV(null)
+      moveCamera(null)
       pinch.current = { d: distance() || 1, z: zoom }
       gesture.current = null
       pick(placing || placingAsset ? 'move' : tool)
@@ -488,30 +609,49 @@ export function MapSurface({
     }
     const el = (e.target as Element).closest<HTMLElement>('[data-token]')
     const token =
-      !viewing && !placing && el && (host || el.dataset.token === controlled)
+      !screen && !viewing && !placing && e.button === 0 && el && (host || el.dataset.token === controlled)
         ? b.tokens.find(t => t.id === el.dataset.token)
         : undefined
-    const mode = e.shiftKey && !viewing ? 'ping' : e.button === 1 ? 'move' : tool
+    const mode: Tool = screen
+      ? 'camera'
+      : e.button === 1
+        ? 'move'
+        : e.shiftKey && !viewing
+          ? host
+            ? 'camera'
+            : 'ping'
+          : tool
     const prop = (e.target as Element).closest<HTMLElement>('[data-asset]')
     const asset =
-      mode === 'move' && host && !viewing && prop && !token
+      mode === 'move' && e.button === 0 && host && !viewing && prop && !token
         ? b.assets?.find(a => !a.locked && a.id === prop.dataset.asset)
         : undefined
+    if (mode === 'camera') focusAt(null)
     if (mode === 'asset') pointAsset(assetPosition(b, p, free || e.altKey))
     const g = {
       id: e.pointerId,
       asset,
       start: first,
-      origin: pan,
+      origin: mode === 'camera' ? cameraStart() : pan,
+      moveStamp,
       mode,
       token,
       wallStart: mode === 'walls' ? beginPoint(p, e.altKey) : p,
       path: { color, points: [p] },
-      fog: new Set(b.fog),
+      fog: new Set(mode === 'hide' || mode === 'reveal' ? b.fog : []),
       last: p,
       moved: false,
     }
     gesture.current = g
+    if (host && token && e.pointerType === 'touch' && mode === 'move') {
+      clearTimeout(holdTimer.current)
+      holdTimer.current = window.setTimeout(() => {
+        if (gesture.current !== g || g.moved) return
+        gesture.current = null
+        contacts.current.clear()
+        showHUD({ id: token.id, ...first })
+      }, 490)
+    }
     if (mode === 'measure') measure([p, p])
     if (mode === 'draw') sketch(g.path)
     if (mode === 'hide' || mode === 'reveal') {
@@ -527,6 +667,7 @@ export function MapSurface({
     }
     contacts.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     if (contacts.current.size === 2) {
+      if (screen) return
       zoomTo((pinch.current.z * distance()) / pinch.current.d)
       return
     }
@@ -537,19 +678,36 @@ export function MapSurface({
       dy = e.clientY - g.start.y
     if (!g.moved && Math.hypot(dx, dy) < 4) return
     g.moved = true
-    if (g.mode === 'asset') pointAsset(assetPosition(b, p, free || e.altKey))
+    clearTimeout(holdTimer.current)
+    if (g.mode === 'camera') {
+      const point = dragCenter(g.origin, dx, dy, w, h, rotate)
+      moveCamera(point)
+      // During a drag only the TV needs live point updates. Share one
+      // full frame with the room on release, even on slow laptops.
+      if (host && performance.now() - lastPreview.current > 15) {
+        hooks.panTV(point)
+        lastPreview.current = performance.now()
+      }
+    } else if (g.mode === 'asset') pointAsset(assetPosition(b, p, free || e.altKey))
     else if (g.mode === 'move') {
       if (g.asset)
         dragAsset({
           ...g.asset,
           ...assetPosition(b, { x: g.asset.x + dx / w, y: g.asset.y + dy / h }, free || e.altKey),
         })
-      else if (g.token) setGhost({ ...g.token, ...tokenTarget(b, p, g.token.size, free) })
-      else
+      else if (g.token) {
+        if (!paused && g.moveStamp === moveStamp)
+          setGhost({ ...g.token, ...tokenTarget(b, p, g.token.size, free) })
+      } else {
+        // Pan limits belong to the map edges, even after a GM picks an
+        // off-center starting point for a zoomed-in player.
+        const x0 = (sentCenter?.x ?? 0.5) * w
+        const y0 = (sentCenter?.y ?? 0.5) * h
         setPan({
-          x: clamp(g.origin.x + dx, -w / 2 - size.width * 0.32, w / 2 + size.width * 0.32),
-          y: clamp(g.origin.y + dy, -h / 2 - size.height * 0.32, h / 2 + size.height * 0.32),
+          x: clamp(g.origin.x + dx, x0 - w - size.width * 0.32, x0 + size.width * 0.32),
+          y: clamp(g.origin.y + dy, y0 - h - size.height * 0.32, y0 + size.height * 0.32),
         })
+      }
     } else if (g.mode === 'walls') {
       drawWalls(construction(g.wallStart, anchor || g.path.points[0], p, e.altKey))
     } else if (g.mode === 'draw' && g.path.points.length < 1500) {
@@ -570,10 +728,21 @@ export function MapSurface({
   }
   function end(e: PointerEvent & { currentTarget: HTMLDivElement }) {
     contacts.current.delete(e.pointerId)
+    clearTimeout(holdTimer.current)
     const g = gesture.current
     if (!g || e.pointerId !== g.id) return
     const p = local(e)
-    if (e.type === 'pointerup') {
+    if (g.mode === 'camera') {
+      moveCamera(null)
+      if (e.type === 'pointerup') {
+        const point = g.moved
+          ? dragCenter(g.origin, e.clientX - g.start.x, e.clientY - g.start.y, w, h, rotate)
+          : p
+        if (screen) {
+          if (g.moved) panDisplay?.(point)
+        } else if (host) directCamera(point)
+      } else if (host) hooks.panTV(null)
+    } else if (e.type === 'pointerup') {
       if (g.mode === 'asset' && host && ui.assetDraft) {
         commitAsset(assetPosition(b, p, free || e.altKey))
         if (!ui.assetDraft) pick('move')
@@ -593,8 +762,9 @@ export function MapSurface({
           )
         else open('asset', g.asset.id)
       } else if (g.mode === 'move' && g.token) {
-        if (g.moved) move?.(g.token.id, p)
-        else if (host) open('quick', g.token.id)
+        if (g.moved) {
+          if (!paused && g.moveStamp === moveStamp) move?.(g.token.id, p)
+        } else if (host) open('quick', g.token.id)
       } else if (g.mode === 'move' && host && !viewing && !g.moved) {
         const hit = hitWall(b, p)
         if (hit?.kind === 'door') toggleDoor(hit)
@@ -653,12 +823,19 @@ export function MapSurface({
   const blocked =
     !free && origin && ghost && movementBlocked(b, origin, ghost) ? { from: origin, to: ghost } : null
   const trace = ghost && !blocked ? { ...b, tokens: b.tokens.map(t => (t.id === ghost.id ? ghost : t)) } : b
-  const sight = visibility(trace, people, viewing && ui.eyes !== '*' ? ui.eyes : '')
-  const eyes = people.filter(
-    a =>
-      !a.hidden &&
-      b.tokens.some(t => t.id === a.id && !t.hidden && (t.sight ?? a.kind !== 'Enemy') && !fogged(b, t)),
-  )
+  // Local camera motion changes only the projection. GM mutations increment
+  // revision, token previews change the trace, and guests receive fresh boards.
+  const viewer = viewing && ui.eyes !== '*' ? ui.eyes : ''
+  const sight = useMemo(() => visibility(trace, people, viewer), [trace, people, viewer, revision])
+  const eyes = !viewing
+    ? []
+    : people.filter(
+        a =>
+          !a.hidden &&
+          b.tokens.some(
+            t => t.id === a.id && !t.hidden && (t.sight ?? a.kind !== 'Enemy') && !fogged(b, t),
+          ),
+      )
   const showTimers = !viewing || game.display.tokenTimers
   const smallClocks =
     showTimers && tool === 'move'
@@ -668,11 +845,14 @@ export function MapSurface({
             t => t.flame.timer && (0.9 * t.size * w) / cols < 28 && (!viewing || sight.visible.has(t.id)),
           )
       : []
+  const targetMark = host && (cameraDrag || focusMark || (tool === 'camera' ? cameraStart() : null))
   const cursor = wallTool === 'adjust' ? undefined : walls[0]?.b
   const wallLen = walls.length && cursor ? distanceInCells(b, walls[0].a, cursor) * b.scale : 0
   return (
     <div
       style={margins}
+      data-paused={paused ? 'true' : undefined}
+      data-drag-screen={screen && panDisplay ? 'true' : undefined}
       class={'board-viewport mode-' + mode + ' tool-' + tool + (viewing ? ' previewing' : '')}
     >
       <div
@@ -689,6 +869,15 @@ export function MapSurface({
         }}
         onContextMenu={e => {
           e.preventDefault()
+          const token = (e.target as Element).closest<HTMLElement>('[data-token]')
+          if (host && !viewing && token?.dataset.token) {
+            clearTimeout(holdTimer.current)
+            gesture.current = null
+            contacts.current.clear()
+            setGhost(null)
+            showHUD({ id: token.dataset.token, x: e.clientX, y: e.clientY })
+            return
+          }
           if (placingAsset) finishAssets()
           if (placing) placeOnMap('')
           if (!screen) pick(making && anchor ? 'walls' : 'move')
@@ -841,7 +1030,13 @@ export function MapSurface({
                 type="button"
                 tabIndex={!viewing && (host || controlled === t.id) ? 0 : -1}
                 aria-label={a.name + ' token'}
-                title={a.name + (a.conditions.length ? ' · ' + a.conditions.join(', ') : '')}
+                title={
+                  a.name +
+                  (a.conditions.length ? ' · ' + a.conditions.join(', ') : '') +
+                  (host && !viewing ? ' · Right-click for actions' : '')
+                }
+                aria-haspopup={host && !viewing ? 'dialog' : undefined}
+                aria-keyshortcuts={host && !viewing ? 'Shift+F10' : undefined}
                 class={classes}
                 data-concealed={host && (a.hidden || t.hidden) ? 'true' : undefined}
                 style={{
@@ -853,6 +1048,13 @@ export function MapSurface({
                 }}
                 onKeyDown={e => {
                   if (viewing || (!host && controlled !== t.id)) return
+                  if (host && (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey))) {
+                    e.preventDefault()
+                    e.stopPropagation()
+                    const r = e.currentTarget.getBoundingClientRect()
+                    showHUD({ id: t.id, x: r.x + r.width / 2, y: r.y + r.height / 2 })
+                    return
+                  }
                   if (e.key === 'Enter' && host) {
                     open('quick', t.id)
                     return
@@ -866,7 +1068,7 @@ export function MapSurface({
                   if (d[e.key]) {
                     e.preventDefault()
                     e.stopPropagation()
-                    move?.(t.id, { x: t.x + d[e.key][0] / cols, y: t.y + d[e.key][1] / rows })
+                    if (!paused) move?.(t.id, { x: t.x + d[e.key][0] / cols, y: t.y + d[e.key][1] / rows })
                   }
                 }}
               >
@@ -897,6 +1099,19 @@ export function MapSurface({
               {+(pointsDistance(line[0], line[1], cols, rows) * b.scale).toFixed(1)} {b.unit}
             </div>
           )}
+          {targetMark && tvView && (
+            <div
+              class="camera-target"
+              style={{ left: targetMark.x * 100 + '%', top: targetMark.y * 100 + '%' }}
+              aria-hidden="true"
+            >
+              {tvView.w > 0 && tvView.h > 0 && (
+                <span style={{ width: tvView.w * w + 'px', height: tvView.h * h + 'px' }} />
+              )}
+              <Crosshair size={31} />
+              <b>Player view</b>
+            </div>
+          )}
           {pin && (
             <div key={pin.at} class="ping" style={{ top: pin.y * 100 + '%', left: pin.x * 100 + '%' }}>
               <span>{pin.label}</span>
@@ -904,6 +1119,14 @@ export function MapSurface({
           )}
         </div>
       </div>
+      {hud && hudActor && hudToken && !viewing && host && (
+        <TokenHUD a={hudActor} token={hudToken} point={hud} dismiss={() => showHUD(null)} />
+      )}
+      {!host && paused && (
+        <div class="movement-notice" role="status">
+          <Pause size={14} fill="currentColor" /> Movement paused
+        </div>
+      )}
       {!!smallClocks.length && (
         <div class="map-clocks glass" aria-label="Token timers">
           {smallClocks.map(t => {
@@ -990,6 +1213,17 @@ export function MapSurface({
             </div>
           ) : (
             <div class="tools-wrap">
+              {tool === 'camera' && host && (
+                <div class="tool-extra glass camera-tool">
+                  <MonitorUp size={16} />
+                  <strong>Player view</strong>
+                  <small>Click to center · Drag to pan</small>
+                  <button onClick={() => directCamera({ x: 0.5, y: 0.5 })}>Recenter</button>
+                  <button aria-label="Finish panning" title="Finish panning" onClick={() => pick('move')}>
+                    <X size={16} />
+                  </button>
+                </div>
+              )}
               {making && (
                 <WallPalette
                   tool={wallTool}
@@ -1045,7 +1279,7 @@ export function MapSurface({
                   </button>
                 </div>
               )}
-              <MapTools>
+              <MapTools host={host}>
                 {tools
                   .filter(([k]) => host || ['move', 'measure', 'ping'].includes(k))
                   .map(([k, Icon, title]) => (
@@ -1060,6 +1294,20 @@ export function MapSurface({
                   ))}
                 {host && (
                   <>
+                    <IconBtn
+                      label="Pan player view"
+                      icon={MonitorUp}
+                      active={tool === 'camera'}
+                      pressed={tool === 'camera'}
+                      onClick={() => pick(tool === 'camera' ? 'move' : 'camera')}
+                    />
+                    <IconBtn
+                      label={paused ? 'Resume token movement' : 'Pause token movement'}
+                      icon={paused ? Play : Pause}
+                      active={paused}
+                      pressed={paused}
+                      onClick={toggleMovement}
+                    />
                     <span class="vline" />
                     <button
                       class={'build-tool' + (making ? ' active' : '')}
@@ -1085,6 +1333,7 @@ export function MapSurface({
                     <IconBtn label="Manage tokens" icon={UsersRound} onClick={() => open('tokens')} />
                     <IconBtn
                       label="GM free move"
+                      disabled={paused}
                       pressed={free}
                       active={free}
                       icon={Ghost}
@@ -1131,6 +1380,8 @@ export function BattleMap() {
     <MapSurface
       b={board()}
       mode="gm"
+      paused={!!game.movementPaused}
+      moveStamp={ui.moveStamp}
       people={game.actors}
       src={imageSrc}
       turn={activeTurn(game)}
@@ -1218,7 +1469,12 @@ export function BoardSettings() {
         />
         <CheckLine
           label="Ignore walls and snapping"
-          hint="GM only. Drag pieces through barriers or place them off grid. Resets when you change scenes."
+          disabled={!!game.movementPaused}
+          hint={
+            game.movementPaused
+              ? 'Resume movement to use GM free move.'
+              : 'GM only. Drag pieces through barriers or place them off grid. Resets when you change scenes.'
+          }
           value={ui.ignoreWalls}
           set={toggleFreedom}
         />
@@ -1270,8 +1526,8 @@ export function BoardSettings() {
           </label>
         </div>
         <small>
-          Scroll to zoom. Hold Shift for finer changes. Shift-click to ping. Right-click to return to the
-          hand tool.
+          Scroll to zoom. Hold Shift for finer changes. Shift-click to center the player view or Shift-drag
+          to pan it. Right-click a token for actions or empty space to return to the hand tool.
         </small>
       </Section>
       <Button label="Lighting & vision" icon={Flame} click={() => open('lighting')} />
@@ -1359,6 +1615,7 @@ export function TokenManager() {
                 <select
                   value={String(t.size)}
                   aria-label={'Size of ' + a.name}
+                  disabled={!!game.movementPaused}
                   onChange={e => {
                     const size = +e.currentTarget.value
                     const next = tokenTarget(b, t, size, ui.ignoreWalls)

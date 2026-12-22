@@ -31,6 +31,12 @@ A browser tabletop for fantasy adventures
 Try Scene notes to begin The Shattered Crown. Press ? for shortcuts.
 For rules, go to Systems. For music, press K. Press B to black out the player view.
 
+Right-click a token for HP, torches, visibility and conditions.
+Space pauses or resumes all token movement. N advances the turn.
+Shift+N goes back. Shift-click to center player maps or Shift-drag to pan.
+Drag the TV map itself to pan just that screen. Lock display dragging under
+Player display > Projector before you put physical pieces on the TV.
+
 Open Battle map > Lighting > Try a torchlit dungeon for a walled example.
 Map assets lets you place props or images. Use Place hidden for secrets.
 Select a token > Hide token to hide it in this scene. Use Manage tokens

@@ -209,6 +209,7 @@ export type DisplaySettings = {
   zoom: number
   offset: Point
   minis: boolean
+  lockPan?: boolean
   rotate: boolean
   follow: boolean
   image: string
@@ -242,6 +243,7 @@ export type Campaign = {
   phase?: PlayPhase
   crawl?: Encounter
   combatPane?: boolean
+  movementPaused?: boolean
   folders?: Folder[]
   catalog?: Record<string, FileLabel>
   notes: Note[]

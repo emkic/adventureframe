@@ -79,6 +79,7 @@ import {
   setTurn,
   showHandout,
   toggleBlackout,
+  toggleMovement,
   ui,
 } from './state'
 import {
@@ -241,12 +242,54 @@ function TopActions() {
           Battle map
         </button>
       </div>
-      {game.system === 'shadow' && (
-        <button class="glass torch" title="Party torch timer" onClick={() => open('timer')}>
-          <Flame size={17} />
-          {torchStarted(game.torch) ? <TorchTime timer={game.torch} /> : <span>Party torch</span>}
-        </button>
-      )}
+      <div class="stage-status">
+        {game.system === 'shadow' && (
+          <button
+            class="glass torch"
+            title="Party torch timer"
+            aria-label="Party torch timer"
+            onClick={() => open('timer')}
+          >
+            <Flame size={17} />
+            {torchStarted(game.torch) ? (
+              <TorchTime timer={game.torch} />
+            ) : (
+              <span class="torch-label">Party torch</span>
+            )}
+          </button>
+        )}
+        {game.movementPaused && (
+          <button
+            class="movement-notice"
+            aria-label="Resume movement"
+            onClick={toggleMovement}
+            title="Resume token movement (Space)"
+          >
+            <Pause size={14} fill="currentColor" />
+            <strong>
+              <span>Movement </span>paused
+            </strong>
+            <span>Resume</span>
+            <kbd>Space</kbd>
+          </button>
+        )}
+        {game.display.blank ? (
+          <button class="glass restore" aria-label="Reveal" title="Reveal" onClick={toggleBlackout}>
+            <EyeOff size={16} />
+            <span>Reveal</span>
+          </button>
+        ) : inHandout() ? (
+          <button
+            class="glass restore"
+            aria-label="End handout"
+            title="End handout"
+            onClick={() => showHandout('')}
+          >
+            <X size={16} />
+            <span>End handout</span>
+          </button>
+        ) : null}
+      </div>
       <div class="fill stage-center">
         {game.view === 'board' && (location.mapFirst || mode) && (
           <button class="map-identity" title="Map lighting settings" onClick={() => open('lighting')}>
@@ -264,17 +307,6 @@ function TopActions() {
           </button>
         )}
       </div>
-      {game.display.blank ? (
-        <button class="glass restore" onClick={toggleBlackout}>
-          <EyeOff size={16} />
-          Reveal
-        </button>
-      ) : inHandout() ? (
-        <button class="glass restore" onClick={() => showHandout('')}>
-          <X size={16} />
-          End handout
-        </button>
-      ) : null}
       <div class="glass stage-buttons">
         <IconBtn
           label="Scene settings"

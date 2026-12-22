@@ -1,6 +1,6 @@
 import { useRef, useState } from 'preact/hooks'
 import { Crosshair, LayoutGrid, Plus, RotateCw, Ruler, Trash2 } from 'lucide-preact'
-import { actor, board, change, game, imageSrc, net, toast, ui, scene } from './state'
+import { actor, board, change, game, imageSrc, net, toast, ui, scene, aimCamera } from './state'
 import { type TableSettings, type Point, type Zone, clamp } from './model'
 import type { Frame } from './frame'
 import { Button, CheckLine, IconBtn, Num, Picker, Section, Slider, useSize } from './bits'
@@ -13,6 +13,7 @@ import {
   seats,
   tableDefaults,
   zoneStyle,
+  viewportOnMap,
   type ScreenReport,
   type Seating,
 } from './tabletop'
@@ -413,23 +414,13 @@ export function SeatCards({ f, src }: { f: Frame; src: (key: string) => string }
 /** GM-only navigator. Its background is never included in a player frame. */
 export function MapPosition() {
   const d = game.display
-  const t = d.table || tableDefaults()
   const b = board()
   const location = scene()
   const [drag, preview] = useState<Point | null>(null)
   const pointer = useRef<number | null>(null)
-  const center = drag || location.tvCenter || { x: 0.5, y: 0.5 }
-  const width = monitor?.boardWidth || 0,
-    height = monitor?.boardHeight || 0
-  const mapWidth =
-    monitor && t.actualSize
-      ? b.columns * physicalCell(t, monitor)
-      : (Math.min(width, height * b.aspect) * d.zoom) / 100
-  const w = mapWidth ? width / mapWidth : 0
-  const h = mapWidth ? (height * b.aspect) / mapWidth : 0
-  const sign = d.rotate ? -1 : 1
-  const x = center.x - (drag ? 0 : d.offset.x / 100) * sign * w
-  const y = center.y - (drag ? 0 : d.offset.y / 100) * sign * h
+  const view = viewportOnMap(b, d, monitor, location.tvCenter)
+  const { w, h } = view
+  const { x, y } = drag || view
   const follow = !d.minis && d.follow
   function point(el: HTMLElement, clientX: number, clientY: number) {
     const rect = el.getBoundingClientRect()
@@ -439,10 +430,7 @@ export function MapPosition() {
     }
   }
   function place(p: Point) {
-    d.follow = false
-    d.offset = { x: 0, y: 0 }
-    location.tvCenter = p
-    change()
+    aimCamera(p, false)
   }
   return (
     <>

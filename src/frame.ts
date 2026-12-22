@@ -55,6 +55,10 @@ export type Frame = {
   title: string
   theme: Theme
   boardId: string
+  movementPaused: boolean
+  moveStamp: string
+  camera?: { key: string; x: number; y: number }
+  lockPan?: boolean
   rollsEnabled: boolean
   kind: 'blank' | 'art' | 'board' | 'handout'
   people: VisibleActor[]
@@ -320,6 +324,13 @@ async function renderView(
     kind,
     rollsEnabled: d.rolls,
     boardId: selected ? s.id : '',
+    movementPaused: !!c.movementPaused,
+    moveStamp: ui.moveStamp,
+    camera:
+      online && selected && ui.camera?.map === s.id
+        ? { key: ui.camera.key, x: ui.camera.x, y: ui.camera.y }
+        : undefined,
+    lockPan: !online && !!d.lockPan,
     order,
     people,
     active: order.includes(c.active) ? c.active : '',

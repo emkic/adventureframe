@@ -1515,11 +1515,33 @@ export function Help() {
       <Section title="Map controls">
         <p>
           Drag a token or pan empty space. Zoom with the wheel or pinch. Use the cloud to paint fog and the
-          ruler to measure. Shift-click to ping. Right-click exits a tool. Undo works on movement, walls,
-          lights, assets, drawings and fog. Changing a map during live play covers the replacement. Use{' '}
-          <strong>Fog of war → Reveal</strong> to uncover it. Anything you already revealed may have been
-          saved by the players. <strong>GM free move</strong> ignores walls and grid snapping until you
-          switch scenes or click the badge. Players still follow movement rules.
+          ruler to measure. Select the pin to ping. Right-click empty space to leave a tool. Undo works on
+          movement, walls, lights, assets, drawings and fog. Changing a map during live play covers the
+          replacement. Use <strong>Fog of war → Reveal</strong> to uncover it. Anything you already revealed
+          may have been saved by the players. <strong>GM free move</strong> ignores walls and grid snapping
+          until you switch scenes or click the badge. Players still follow movement rules.
+        </p>
+      </Section>
+      <Section title="Token actions and player view">
+        <p>
+          Right-click a token or hold it with the hand tool on a touchscreen. Choose an HP amount in the
+          center, then <strong>Damage</strong> or <strong>Heal</strong>. Use the other wedges for a torch,
+          visibility and conditions. Open <strong>Details</strong> to adjust the light or edit the
+          character.
+        </p>
+        <p>
+          Press <strong>Space</strong> to pause token movement for everyone, including the GM. Press it
+          again to resume. You can still adjust HP, run turns and pan. Torch clocks keep ticking.
+        </p>
+        <p>
+          <strong>Shift-click</strong> to center player maps on a point. <strong>Shift-drag</strong> to pan
+          the TV live and send the final view to online players. You can also choose{' '}
+          <strong>Pan player view</strong> on the left. The frame shows the connected TV’s view.
+        </p>
+        <p>
+          Drag on the display itself to pan just the TV. To prevent accidental movement under minis, use{' '}
+          <strong>Player display → Projector → Lock display dragging</strong>. Moving the camera turns off
+          active-token follow.
         </p>
       </Section>
       <Section title="Map assets and secret pieces">
@@ -1564,7 +1586,11 @@ export function Help() {
       </Section>
       <Section title="Keyboard shortcuts">
         {[
-          ['Next / previous turn', 'Space · Shift + Space'],
+          ['Pause / resume movement', 'Space'],
+          ['Next / previous turn', 'N · Shift + N'],
+          ['Token actions', 'Shift + F10'],
+          ['Center player view', 'Shift + click'],
+          ['Pan player view', 'Shift + drag'],
           ['Previous / next scene', '← · →'],
           ['Scene or battle map', 'M'],
           ['Open dice / journal', 'D · J'],

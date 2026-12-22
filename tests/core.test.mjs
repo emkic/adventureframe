@@ -35,6 +35,8 @@ const {
   tableDefaults,
   physicalCell,
   calibratedDiagonal,
+  dragCenter,
+  viewportOnMap,
   seats,
   edgeZone,
   rotateZone,
@@ -692,4 +694,34 @@ test('hidden map objects survive a backup, protect uploaded files and reject inv
   b.assets = Array.from({ length: assetLimit + 1 }, () => makeAsset('prop:2', 'Barrel', 1))
   assert.throws(() => parseCampaign(JSON.stringify(c)), /map/)
   assert.equal(removeMedia(c, k), true)
+})
+
+test('camera coordinates match projection scale, rotation, margins and an actual-size grid', () => {
+  const monitor = { width: 1600, height: 1200, boardWidth: 1024, boardHeight: 512 }
+  const b = { aspect: 2, columns: 32 }
+  const d = { zoom: 200, offset: { x: 25, y: -25 } }
+  assert.deepEqual(viewportOnMap(b, d, null), { x: 0.5, y: 0.5, w: 0, h: 0 })
+  assert.deepEqual(viewportOnMap(b, d, monitor), { x: 0.375, y: 0.625, w: 0.5, h: 0.5 })
+  d.rotate = true
+  assert.deepEqual(viewportOnMap(b, d, monitor), { x: 0.625, y: 0.375, w: 0.5, h: 0.5 })
+  d.table = { ...tableDefaults(), actualSize: true, diagonal: 62.5 }
+  assert.deepEqual(viewportOnMap(b, d, monitor), { x: 0.75, y: 0.25, w: 1, h: 1 })
+  const start = { x: 0.5, y: 0.5 }
+  assert.deepEqual(dragCenter(start, 128, -64, 1024, 512), { x: 0.375, y: 0.625 })
+  assert.deepEqual(dragCenter(start, 128, -64, 1024, 512, true), { x: 0.625, y: 0.375 })
+  assert.deepEqual(dragCenter(start, -3000, 2100, 1024, 512), { x: 1, y: 0 })
+})
+test('the movement pause and display drag lock are independent campaign settings', () => {
+  const c = newCampaign()
+  const restore = () => parseCampaign(JSON.stringify(c))
+  assert.ok(!restore().movementPaused && !restore().display.lockPan)
+  c.movementPaused = true
+  c.display.lockPan = false
+  assert.equal(restore().movementPaused, true)
+  assert.equal(restore().display.lockPan, false)
+  c.movementPaused = 0
+  assert.throws(restore)
+  c.movementPaused = false
+  c.display.lockPan = 'false'
+  assert.throws(restore)
 })

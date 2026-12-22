@@ -39,11 +39,19 @@ Hold **Alt** to draw off grid. Use **Ctrl/Cmd + Z** to undo. Under **Manage toke
 
 **Edit a prop.** Drag with the hand to move it. Click for size, rotation, flip, opacity, duplication, layer order, locking and visibility. **Map assets → On map** lists even locked, overlapping and hidden items. Hide and reveal act immediately. Use Undo to reverse a change. Props are scenery. Add walls separately to block movement or sight.
 
+**Open the action wheel.** Right-click any token on the GM map. With the hand selected, you can also hold a token on a touchscreen. From the keyboard, focus a token and press **Shift + F10**. Arrow keys move between actions and Enter activates one.
+
+**Change HP.** Set the amount in the center with the plus and minus buttons or type a number. Choose **Damage** to subtract it or **Heal** to add it. The wheel shows current and maximum HP. You can repeat either action.
+
+**Change conditions.** Select **Conditions** and toggle an effect, type a custom one or choose **Clear all**. Escape returns to the wheel. Press Escape again or click outside to close it. **Details** opens the full combatant controls.
+
 **Hide a token.** Select the token, then **Hide token**. This affects only this scene. To add opponents privately, turn on **Manage tokens → Place new tokens hidden** before placing them. Use the eye in that list to reveal them. The separate character visibility control in **Party** applies across scenes.
 
 The ghost button, **GM free move**, lets the GM move pieces through walls and off grid within the board. Click the badge to return to normal movement. Changing scenes resets this option. Players continue to follow movement rules.
 
 ## Light a token
+
+Right-click the token and choose **Light torch**. The first use adds the active system’s default torch. If map lighting is off, this also enables Darkness. In Daylight the map stays bright. **Extinguish** saves the remaining time. Lighting a spent torch starts a fresh timer.
 
 Click a token with the hand tool and choose **Light & vision**. **Bright light** is the inner radius. **Total range** runs from the token center to the outermost edge, including the dim area. Both use the map’s distance units.
 
@@ -83,9 +91,15 @@ On the right, open **Scenes → Scene settings**. Changes to the form take effec
 4. Large maps keep their scale and may extend beyond the screen. Under **Map position**, drag the preview to center the TV on a room or use the arrow keys to pan one square. **Use physical miniatures** hides digital pieces, stops automatic following and holds the layout steady through turn changes. Set up the layout before placing pieces.
 5. In **Areas**, choose a seating layout and click **Seat party**. Drag cards or use arrow keys. Rotate each toward its player. **Reserve space for cards** keeps cards at their edges and leaves the map clear. Use **Visibility** to control turn details.
 
+**Direct the group.** On the GM map, hold Shift and left-click to center the TV and online maps on a spot. Hold Shift and drag to pan while your map stays still. The TV follows live. Online players see the new center when you release and keep their own zoom. Choose **Pan player view** on the left for the same controls without a keyboard. Its outline shows the visible area on a connected TV. Choose **Recenter** to return to the middle of the map.
+
+**Move one view.** Drag the TV map itself to adjust only the display. This preserves the grid scale and stops following the active character. Under **Projector**, choose **Lock display dragging** to prevent bumps on a touch table. The GM can still move the view. Online players can drag empty space with the hand or choose **Fit map** to reset their own view.
+
 ## Run the turn order
 
-Shadowdark starts in **Crawling**. Use **Initiative options** to arrange explorers clockwise and choose the first seat. Each pass around the group advances the cycle. Press **Space** for the next turn and **Shift + Space** to go back.
+Press **Space** on the GM table to freeze all token movement, including drags already in progress. Press it again or click **Resume** to unlock the pieces. The left toolbar also has a pause button. The pause survives a reload. Turns, HP, conditions, light timers, music and camera controls still work.
+
+Shadowdark starts in **Crawling**. Use **Initiative options** to arrange explorers clockwise and choose the first seat. Each pass around the group advances the cycle. Press **N** for the next turn and **Shift + N** to go back.
 
 Choose **Start combat**, check the participants and use **Roll & start** or **Start in listed order**. In Shadowdark the highest result starts and play continues clockwise. The GM rolls once for the enemies. Combat uses rounds and saves the current crawl.
 

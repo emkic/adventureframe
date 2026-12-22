@@ -24,6 +24,7 @@ import {
   refresh,
   scene,
   toast,
+  ui,
 } from './state'
 import { moveToken, ping, pins, type Pin } from './map'
 import { closeDisplay, initDisplay, sendDisplay } from './display'
@@ -47,6 +48,7 @@ type FeedEvent = {
   id: string
   by: string
   map: string
+  moveStamp?: string
   pin: Pin
   p: Point
   delta: number
@@ -328,7 +330,13 @@ function onEvent(s: Seat, e: FeedEvent, sync: Sync) {
       scene().board.tokens.some(t => t.id === e.id && t.hidden)
     )
       return
-    if (e.type === 'move' && scene().id === e.map && game.view === 'board') {
+    if (
+      e.type === 'move' &&
+      !game.movementPaused &&
+      e.moveStamp === ui.moveStamp &&
+      scene().id === e.map &&
+      game.view === 'board'
+    ) {
       const token = scene().board.tokens.find(t => t.id === e.id)
       if (token && !fogged(scene().board, token)) moveToken(a.id, e.p, true)
     }

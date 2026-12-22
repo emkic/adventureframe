@@ -100,6 +100,14 @@ function pauseTimer(f: TokenLight) {
     if (!timer.remaining) f.lit = false
   } else setBurning(f, true)
 }
+export function toggleTorch(t: Token, b: Board) {
+  const lit = isLit(t)
+  mutate(() => {
+    t.flame ??= torchPreset(game.system, b.scale, b.unit)
+    setBurning(t.flame, !lit)
+    if (!lit && !dynamic(b)) b.vision = 'dark'
+  })
+}
 function LightRow({ t, b }: { t: Token; b: Board }) {
   const a = actor(t.id)
   if (!a) return null
@@ -141,12 +149,7 @@ function LightRow({ t, b }: { t: Token; b: Board }) {
           label={(lit ? 'Extinguish ' : 'Relight ') + a.name + '’s torch'}
           active={lit}
           icon={Flame}
-          onClick={() =>
-            mutate(() => {
-              setBurning(f, !lit)
-              if (!lit && !dynamic(b)) b.vision = 'dark'
-            })
-          }
+          onClick={() => toggleTorch(t, b)}
         />
       )}
       <IconBtn

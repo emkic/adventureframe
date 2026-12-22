@@ -26,7 +26,7 @@ Choose **Create map** to open the wall tools. For an existing location, use **Ba
 
 Drag a door or window along a slanted wall to cut an opening at the same angle. The preview shows the width along the wall. Switch off grid snapping for a precise width.
 
-Wall snapping uses grid intersections. Nearby endpoints join together so light cannot slip through a tiny gap. Turn off **Snap walls to grid** to trace an illustration. Hold **Alt** for a free point. Use **Escape** to cancel a pending endpoint, or right-click to leave the tool. Zoom with the wheel or a pinch. Pan with the hand or middle mouse button. Undo and redo include barriers, lights, movement, fog and ink.
+Wall snapping uses grid intersections. Nearby endpoints join together so light cannot slip through a tiny gap. Turn off **Snap walls to grid** to trace an illustration. Hold **Alt** for a free point. Use **Escape** to cancel a pending endpoint, or right-click empty space to leave the tool. Zoom with the wheel or a pinch. Pan with the hand or middle mouse button. Undo and redo include barriers, lights, movement, fog and ink.
 
 Under **Manage tokens**, **Place** looks for a free spot near the center, clear of barriers and other figures. The pin beside it lets you choose its starting square. To place an existing piece across a closed wall during setup, select it with the hand and choose **Reposition**. This is a GM action. Normal movement checks the full path of the token, including its width. Move in short legs to turn corners. A two-square creature needs a wider opening than a one-square hero.
 
@@ -60,6 +60,8 @@ Heroes and allies provide sight by default. Enemies can carry light without givi
 - **Individual sight online** gives each assigned player their own view in Daylight or Darkness. An unassigned seat sees no map terrain until assigned. With this option off, the group shares sight. A TV or projector always uses party sight. With physical miniatures, move the corresponding tokens on the GM map to update vision.
 
 ## Light a torch
+
+Right-click a token to open the GM action wheel. **Light torch** adds a default torch if needed. It activates Darkness when lighting was off and keeps Daylight if already selected. **Extinguish** saves the remaining burn time. Relighting a spent torch starts a fresh timer with the existing duration. Pressing **Space** locks movement and leaves burning torches running. Use the clock in **Lighting** to pause an individual timer.
 
 Click a token with the hand, then **Light & vision**. Alternatively, open **Lighting** and use the plus beside the character. Lights and sight settings belong to that token on that map.
 
