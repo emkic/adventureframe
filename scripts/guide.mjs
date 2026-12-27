@@ -11,7 +11,7 @@ if (!process.argv.includes('--captured')) {
     process.execPath,
     [
       '--test',
-      '--test-name-pattern=The Dawn Thief hybrid handoff|map props can be placed|the GM radial token HUD|Shift-click and pan player view',
+      '--test-name-pattern=The Dawn Thief hybrid handoff|map props can be placed|the GM radial token HUD|Shift-click and pan player view|imported grid traces|miniature seats|hard table lock|offline Digital Table',
       'tests/browser.mjs',
     ],
     {
@@ -98,6 +98,11 @@ for (const [index, source] of sections.entries()) {
         'Player display',
         'The goblin and the left chest are hidden. The barrels, table, campfire, tree and right chest are still visible.',
       ],
+      [
+        'trace-in-progress',
+        'Trace the printed grid',
+        'The highlighted block spans three printed squares in each direction. The brown border stays on the map.',
+      ],
     ],
     turns: [
       [
@@ -110,6 +115,11 @@ for (const [index, source] of sections.entries()) {
         'Conditions',
         'Prone and Stunned are selected. The GM has also added a custom condition called Fey mark.',
       ],
+      [
+        'digital-crawl',
+        'Crawling by torchlight',
+        'Liv’s seat shows her countdown and condition. Tor is up next. The physical pieces go on the lit map.',
+      ],
     ],
     tv: [
       [
@@ -121,6 +131,16 @@ for (const [index, source] of sections.entries()) {
         'player-camera-tv',
         'TV camera',
         'The players see the bridge at their display scale. The GM’s frame and controls stay private.',
+      ],
+      [
+        'seating-plan',
+        'Choose a miniature',
+        'Select Theron on the left or press 2 on the GM keyboard. Tap his destination on the map.',
+      ],
+      [
+        'replace-minis',
+        'Place the pieces',
+        'After the move, each visible piece returns to the same number in the new view. Keep the map locked.',
       ],
     ],
   }[id]

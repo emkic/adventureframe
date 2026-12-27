@@ -6,6 +6,7 @@ import {
   newCampaign,
   removeFromEncounters,
   removeInitiative,
+  sameGrid,
   uid,
   type Actor,
   type Board,
@@ -30,6 +31,7 @@ import {
 import { rollDice } from '../server/dice.mjs'
 import { recordExploration } from './lighting'
 import { tokenStart } from './vision'
+import { lockTable, placementPieces, type Reposition } from './tabletop'
 
 export let game: Campaign
 export type Menu =
@@ -55,6 +57,7 @@ export type Menu =
   | 'initiative'
   | 'add'
   | 'display'
+  | 'reposition'
   | 'room'
   | 'atmosphere'
   | 'boardSettings'
@@ -82,6 +85,7 @@ export const ui = {
   mobile: false,
   sidebarHidden: false,
   calibrate: false,
+  reposition: null as Reposition | null,
   ignoreWalls: false,
   // Moves are valid only for one uninterrupted period of play.
   moveStamp: uid(),
@@ -114,6 +118,7 @@ export const hooks = {
   switch: () => {},
   close: () => {},
   panTV: (_center: Point | null) => {},
+  updateTV: () => {},
 }
 let timer = 0,
   announcer = 0,
@@ -203,8 +208,11 @@ export async function flush() {
   }
 }
 export function change() {
-  if (game.view === 'board' && !game.display.blank && !inHandout() && board().remember)
-    recordExploration(board(), game.actors)
+  if (game.view === 'board' && !game.display.blank && !inHandout() && board().remember) {
+    const shared = game.display.minis && board().tracking === 'party'
+    recordExploration(board(), game.actors, shared)
+    if (shared && net.room) recordExploration(board(), game.actors)
+  }
   ui.saving = true
   revision++
   refresh()
@@ -220,6 +228,7 @@ export function exportGame() {
   toast('Campaign backup downloaded')
 }
 export async function switchGame(target: Campaign | string) {
+  if (tableProtected()) return
   try {
     if (!(await flush())) return
     const c = typeof target === 'string' ? await loadGame(target) : target
@@ -268,6 +277,7 @@ export function chooseScene(
     return
   }
   if (!game.scenes.some(s => s.id === id)) return
+  if (tableProtected()) return
   if (game.scene !== id) {
     ui.camera = null
     ui.moveStamp = uid()
@@ -287,6 +297,7 @@ export function selectScene(delta: number) {
   chooseScene(game.scenes[(i + delta + game.scenes.length) % game.scenes.length].id)
 }
 export function toggleMovement() {
+  if (ui.reposition) return
   game.movementPaused = !game.movementPaused
   ui.moveStamp = uid()
   if (game.movementPaused) {
@@ -295,11 +306,50 @@ export function toggleMovement() {
   }
   change()
 }
+export const movementPaused = () => !!game.movementPaused || !!ui.reposition
+export function tableProtected() {
+  if (!game.display.tableLock) return false
+  toast('Table locked. Unlock in Player display → Projector before changing the map.')
+  return true
+}
+export function setTableLock(locked: boolean) {
+  if (ui.reposition) return
+  if (locked) {
+    if (game.view !== 'board' || inHandout() || game.display.blank)
+      return toast('Show the battle map before locking the table.')
+    hooks.panTV(null)
+    ui.calibrate = false
+    lockTable(game)
+  } else delete game.display.tableLock
+  change()
+}
+export function startReposition() {
+  if (!game.display.tableLock || !net.display || game.view !== 'board' || inHandout() || game.display.blank)
+    return toast('Open the player display and show the locked battle map first.')
+  ui.reposition = { step: 'lift', pieces: placementPieces(game) }
+  ui.moveStamp = uid()
+  open('reposition')
+  hooks.share()
+}
+export function endReposition(save: boolean) {
+  const guide = ui.reposition
+  if (!guide) return
+  if (save && guide.center) {
+    scene().tvCenter = guide.center
+    game.display.offset = { x: 0, y: 0 }
+  }
+  ui.reposition = null
+  ui.moveStamp = uid()
+  close()
+  change()
+}
 export function aimCamera(p: Point, everyone = true) {
   const center = { x: Math.max(0, Math.min(1, p.x)), y: Math.max(0, Math.min(1, p.y)) }
-  scene().tvCenter = center
-  game.display.follow = false
-  game.display.offset = { x: 0, y: 0 }
+  if (!game.display.tableLock) {
+    scene().tvCenter = center
+    game.display.follow = false
+    game.display.offset = { x: 0, y: 0 }
+  } else if (!everyone || !net.room) return
   // A new instruction supersedes personal panning exactly once. Ordinary
   // status updates must never pull a guest back to the GM's previous location.
   // A blackout or handout withholds the camera until the map returns.
@@ -402,6 +452,16 @@ export function undo(redo = false) {
     to = redo ? history.undo : history.redo
   const b = from.at(-1)
   if (!b) return
+  const current = board()
+  if (
+    game.movementPaused &&
+    current.partyMarker &&
+    b.partyMarker &&
+    (current.partyMarker.x !== b.partyMarker.x || current.partyMarker.y !== b.partyMarker.y)
+  ) {
+    return toast('Resume token movement to undo or redo a move.')
+  }
+  if ((current.image !== b.image || !sameGrid(current, b)) && tableProtected()) return
   if (
     game.movementPaused &&
     board().tokens.some(t => b.tokens.some(v => v.id === t.id && (t.x !== v.x || t.y !== v.y)))

@@ -20,6 +20,7 @@ import {
   failure,
   game,
   hooks,
+  movementPaused,
   net,
   refresh,
   scene,
@@ -332,7 +333,7 @@ function onEvent(s: Seat, e: FeedEvent, sync: Sync) {
       return
     if (
       e.type === 'move' &&
-      !game.movementPaused &&
+      !movementPaused() &&
       e.moveStamp === ui.moveStamp &&
       scene().id === e.map &&
       game.view === 'board'

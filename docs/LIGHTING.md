@@ -57,7 +57,8 @@ Heroes and allies provide sight by default. Enemies can carry light without givi
 - **Fog of war → Cover** hides squares even inside a light radius. **Reveal** removes that cover. **Reveal all** leaves lighting and walls in effect. If the view looks empty, check blackout, painted fog, observers and active lights in that order.
 - **Remember explored ground** keeps a dim view of terrain each token previously saw. The map records committed positions. Creatures and fresh GM drawings stay hidden beyond sight. **Reset exploration** forgets earlier terrain. A replacement background clears exploration.
 - **Draw barriers for players** controls the outlines. Turn it off when a map already illustrates its walls. Collision and sight still work.
-- **Individual sight online** gives each assigned player their own view in Daylight or Darkness. An unassigned seat sees no map terrain until assigned. With this option off, the group shares sight. A TV or projector always uses party sight. With physical miniatures, move the corresponding tokens on the GM map to update vision.
+- **Individual sight online** gives each assigned player their own view in Daylight or Darkness. An unassigned seat sees no map terrain until assigned. With this option off, the group shares sight. A TV or projector uses party sight.
+- With **Use physical miniatures** enabled, **Track miniatures → Individual** updates the corresponding tokens for the TV and online players. **Party marker** gives the TV a single viewpoint and moves the party’s eligible lights together. It records its own explored ground, leaves individual tokens and timers in place, and never moves online viewpoints. **Manual fog** paints cover over the current lighting. To rely only on painted fog, cover any secrets before selecting **Lighting → Manual**. See [Tabletop TV](TABLETOP.md).
 
 ## Light a torch
 

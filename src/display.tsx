@@ -7,7 +7,7 @@ import {
   reportDisplay,
   screenReport,
 } from './television'
-import { physicalCell } from './tabletop'
+import { physicalCell, type ScreenReport } from './tabletop'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import {
   ArrowDown,
@@ -18,6 +18,8 @@ import {
   EyeOff,
   Flame,
   Image,
+  LockKeyhole,
+  Move,
   Maximize,
   Minus,
   Monitor,
@@ -45,6 +47,9 @@ import {
   scene,
   ui,
   showHandout,
+  setTableLock,
+  startReposition,
+  endReposition,
   toast,
   toggleBlackout,
 } from './state'
@@ -62,8 +67,9 @@ let channel = '',
   generation = 0
 let sent = new Set<string>()
 export function initDisplay() {
+  hooks.updateTV = () => void sendDisplay()
   hooks.panTV = p => {
-    if (external && !external.closed && net.display) {
+    if ((!p || !game.display.tableLock) && external && !external.closed && net.display) {
       external.postMessage({ type: 'pan', channel, boardId: game.scene, center: p }, origin)
     }
   }
@@ -79,6 +85,7 @@ export function initDisplay() {
       const p = e.data.center
       if (
         !game.display.lockPan &&
+        !game.display.tableLock &&
         game.view === 'board' &&
         !game.display.blank &&
         !inHandout() &&
@@ -115,6 +122,8 @@ export function closeDisplay() {
   if (external && !external.closed) external.close()
   external = null
   net.display = false
+  // Preserve a view where pieces may already have been put back.
+  if (ui.reposition) endReposition(ui.reposition.step !== 'move')
   reportDisplay(null)
   ui.calibrate = false
   sent.clear()
@@ -241,7 +250,7 @@ export function AudienceControls() {
   )
 }
 export function DisplayMenu() {
-  const [tab, pick] = useState('Display')
+  const [tab, pick] = useState(ui.stack.at(-1)?.id || 'Display')
   const d = game.display
   function nudge(x: number, y: number) {
     d.offset = { x: clamp(d.offset.x + x, -150, 150), y: clamp(d.offset.y + y, -150, 150) }
@@ -311,17 +320,31 @@ export function DisplayMenu() {
             <Button label="Show artwork" icon={Image} click={() => open('handouts')} />
             {live && <Button label="End handout" click={() => showHandout('')} />}
           </div>
+          {d.tableLock && (
+            <Button
+              label="Table locked · Projector settings"
+              icon={LockKeyhole}
+              click={() => pick('Projector')}
+            />
+          )}
           <div class="hint">
             <Tv size={18} />
             <div>
               <strong>Using a TV or second monitor</strong>
               <br />
-              Choose extended desktop mode. Open the player display, drag it to your other screen and
-              double-click for full screen. Sound plays only on this device.
+              {d.tableLock
+                ? 'Lift the pieces and unlock the table before moving the display or entering full screen.'
+                : 'Choose extended desktop mode. Open the player display, drag it to your other screen and double-click for full screen.'}{' '}
+              Sound plays only on this device.
             </div>
           </div>
           {net.display && 'getScreenDetails' in window && (
-            <Button label="Move to second screen" icon={ScreenShare} click={() => void placeWindow()} />
+            <Button
+              label="Move to second screen"
+              icon={ScreenShare}
+              disabled={!!d.tableLock}
+              click={() => void placeWindow()}
+            />
           )}
           <small>
             What players see also applies to an online room. Individual sheets, unrevealed characters and GM
@@ -333,9 +356,44 @@ export function DisplayMenu() {
       {tab === 'Areas' && <AreaControls />}
       {tab === 'Projector' && (
         <>
-          <p>
-            Set the size of the external battle map. Your GM view and online players keep their own zoom.
-          </p>
+          <div class={'lock-panel' + (d.tableLock ? ' locked' : '')}>
+            <CheckLine
+              label="Lock table"
+              hint={
+                d.tableLock
+                  ? 'TV position, rotation and scale are fixed. Your map and online players can still pan.'
+                  : 'Protect the map under physical pieces from TV drags and GM camera commands.'
+              }
+              value={!!d.tableLock}
+              disabled={!d.tableLock && (game.view !== 'board' || live || d.blank)}
+              set={setTableLock}
+            />
+            {d.tableLock && (
+              <div class="wrap">
+                <Button
+                  primary
+                  label="Reposition miniatures"
+                  icon={Move}
+                  disabled={!net.display || game.view !== 'board' || live || d.blank}
+                  click={startReposition}
+                />
+                <Button
+                  label={d.blank ? 'Reveal screen' : 'Black out'}
+                  icon={d.blank ? Eye : EyeOff}
+                  click={toggleBlackout}
+                />
+              </div>
+            )}
+          </div>
+          <CheckLine
+            label="Use physical miniatures"
+            hint="Hide TV tokens and keep the board steady when combat ends or a character is hidden."
+            value={d.minis}
+            set={v => {
+              d.minis = v
+              change()
+            }}
+          />
           {game.view !== 'board' || live || d.blank ? (
             <Button
               label="Show battle map"
@@ -349,6 +407,7 @@ export function DisplayMenu() {
           ) : (
             <CheckLine
               label="Show reference squares"
+              disabled={!!d.tableLock}
               hint="The guide disappears when you leave this panel."
               value={ui.calibrate}
               set={v => {
@@ -358,121 +417,114 @@ export function DisplayMenu() {
               }}
             />
           )}
-          <ScaleControls />
-          {!d.table?.actualSize && (
-            <Section title={'Map scale · ' + zoom + '%'}>
+          <fieldset class="geometry-controls" disabled={!!d.tableLock}>
+            <ScaleControls />
+            {!d.table?.actualSize && (
+              <Section title={'Map scale · ' + zoom + '%'}>
+                <div class="line">
+                  <IconBtn
+                    label="Reduce scale by 1%"
+                    icon={Minus}
+                    onClick={() => {
+                      d.zoom = Math.max(25, zoom - 1)
+                      change()
+                    }}
+                  />
+                  <Slider
+                    label="Projection scale"
+                    min={25}
+                    max={400}
+                    step={1}
+                    value={zoom}
+                    set={n => {
+                      d.zoom = n
+                      change()
+                    }}
+                  />
+                  <IconBtn
+                    label="Increase scale by 1%"
+                    icon={Plus}
+                    onClick={() => {
+                      d.zoom = Math.min(400, zoom + 1)
+                      change()
+                    }}
+                  />
+                </div>
+              </Section>
+            )}
+            <Section title="Map position">
+              <MapPosition />
               <div class="line">
-                <IconBtn
-                  label="Reduce scale by 1%"
-                  icon={Minus}
-                  onClick={() => {
-                    d.zoom = Math.max(25, zoom - 1)
+                <Num
+                  label="Horizontal %"
+                  value={d.offset.x}
+                  min={-150}
+                  max={150}
+                  set={v => {
+                    d.offset.x = v
                     change()
                   }}
                 />
-                <Slider
-                  label="Projection scale"
-                  min={25}
-                  max={400}
-                  step={1}
-                  value={zoom}
-                  set={n => {
-                    d.zoom = n
+                <Num
+                  label="Vertical %"
+                  value={d.offset.y}
+                  min={-150}
+                  max={150}
+                  set={v => {
+                    d.offset.y = v
                     change()
                   }}
                 />
-                <IconBtn
-                  label="Increase scale by 1%"
-                  icon={Plus}
-                  onClick={() => {
-                    d.zoom = Math.min(400, zoom + 1)
+              </div>
+              <div class="wrap">
+                <IconBtn label="Nudge left" class="btn" icon={ArrowLeft} onClick={() => nudge(-1, 0)} />
+                <IconBtn label="Nudge up" class="btn" icon={ArrowUp} onClick={() => nudge(0, -1)} />
+                <IconBtn label="Nudge down" class="btn" icon={ArrowDown} onClick={() => nudge(0, 1)} />
+                <IconBtn label="Nudge right" class="btn" icon={ArrowRight} onClick={() => nudge(1, 0)} />
+                <Button
+                  label="Reset"
+                  icon={RotateCcw}
+                  click={() => {
+                    delete scene().tvCenter
+                    d.follow = false
+                    d.zoom = 100
+                    d.offset = { x: 0, y: 0 }
                     change()
                   }}
                 />
               </div>
             </Section>
-          )}
-          <Section title="Map position">
-            <MapPosition />
-            <div class="line">
-              <Num
-                label="Horizontal %"
-                value={d.offset.x}
-                min={-150}
-                max={150}
+            <Section title="At the physical table">
+              <CheckLine
+                label="Lock display dragging"
+                hint="Prevent accidental drags on a tabletop TV. You can still pan from the GM map with Shift."
+                value={!!d.lockPan}
                 set={v => {
-                  d.offset.x = v
+                  d.lockPan = v
                   change()
                 }}
               />
-              <Num
-                label="Vertical %"
-                value={d.offset.y}
-                min={-150}
-                max={150}
+              <CheckLine
+                label="Rotate map 180°"
+                hint="Face the map toward players sitting opposite you."
+                value={d.rotate}
                 set={v => {
-                  d.offset.y = v
+                  d.rotate = v
                   change()
                 }}
               />
-            </div>
-            <div class="wrap">
-              <IconBtn label="Nudge left" class="btn" icon={ArrowLeft} onClick={() => nudge(-1, 0)} />
-              <IconBtn label="Nudge up" class="btn" icon={ArrowUp} onClick={() => nudge(0, -1)} />
-              <IconBtn label="Nudge down" class="btn" icon={ArrowDown} onClick={() => nudge(0, 1)} />
-              <IconBtn label="Nudge right" class="btn" icon={ArrowRight} onClick={() => nudge(1, 0)} />
-              <Button
-                label="Reset"
-                icon={RotateCcw}
-                click={() => {
-                  delete scene().tvCenter
-                  d.follow = false
-                  d.zoom = 100
-                  d.offset = { x: 0, y: 0 }
+              <CheckLine
+                label="Center on active token"
+                hint="Follow visible turns while initiative is shown."
+                disabled={d.minis}
+                value={!d.minis && d.follow}
+                set={v => {
+                  d.follow = v
                   change()
                 }}
               />
-            </div>
-          </Section>
-          <Section title="At the physical table">
-            <CheckLine
-              label="Use physical miniatures"
-              hint="Hide tokens and keep the board in place when combat ends or a character is hidden."
-              value={d.minis}
-              set={v => {
-                d.minis = v
-                change()
-              }}
-            />
-            <CheckLine
-              label="Lock display dragging"
-              hint="Prevent accidental drags on a tabletop TV. You can still pan from the GM map with Shift."
-              value={!!d.lockPan}
-              set={v => {
-                d.lockPan = v
-                change()
-              }}
-            />
-            <CheckLine
-              label="Rotate map 180°"
-              hint="Face the map toward players sitting opposite you."
-              value={d.rotate}
-              set={v => {
-                d.rotate = v
-                change()
-              }}
-            />
-            <CheckLine
-              label="Center on active token"
-              hint="Follow visible turns while initiative is shown."
-              disabled={d.minis}
-              value={!d.minis && d.follow}
-              set={v => {
-                d.follow = v
-                change()
-              }}
-            />
-          </Section>
+            </Section>
+          </fieldset>
           <Button
             label="Set grid size and units"
             icon={SlidersHorizontal}
@@ -555,8 +607,14 @@ export function PlayerStage({
   previewCenter,
   panDisplay,
 }: StageProps) {
+  // Keep the same CSS-pixel viewport across resizes, blackout and handouts.
+  // Unlocking deliberately resumes normal responsive layout on the new screen.
+  const locked = useRef<ScreenReport | null>(null)
+  if (!f.tableLocked) locked.current = null
+  else if (!locked.current && f.kind === 'board') locked.current = screenReport(false)
+  const screen = locked.current
   const ribbon = showRibbon && !!f.order.length && f.table?.ribbon !== false
-  const reserveRibbon = f.fixed?.ribbon || ribbon
+  const reserveRibbon = f.fixed?.ribbon ?? ribbon
   if (f.kind === 'blank') return <div class="blackout" aria-label="Screen blacked out" />
   if (f.kind === 'handout')
     return (
@@ -572,6 +630,15 @@ export function PlayerStage({
     )
   return (
     <div
+      style={
+        screen
+          ? {
+              width: screen.viewportWidth + 'px',
+              height: screen.viewportHeight + 'px',
+              '--strip': clamp(screen.viewportHeight * 0.106, 90, 140) + 'px',
+            }
+          : undefined
+      }
       class={
         'projection ' +
         (reserveRibbon ? 'with-turns ' : '') +
@@ -585,7 +652,8 @@ export function PlayerStage({
           key={f.boardId}
           b={f.board}
           people={f.people}
-          paused={f.movementPaused}
+          paused={f.movementPaused && !f.reposition}
+          guides={f.reposition?.step !== 'move' ? f.reposition?.guides : undefined}
           moveStamp={f.moveStamp}
           camera={f.camera}
           panDisplay={!f.lockPan ? panDisplay : undefined}
@@ -599,13 +667,13 @@ export function PlayerStage({
           scale={f.zoom}
           glow={f.glow}
           margins={
-            f.table?.reserve && f.table.areas
-              ? areaInsets(f.table, reserveRibbon, f.fixed?.edges)
+            f.table && ((f.table.reserve && f.table.areas) || f.tableLocked)
+              ? areaInsets(f.table, reserveRibbon, f.fixed?.edges, screen, f.fixed?.cardScale)
               : undefined
           }
-          cellPx={f.table?.actualSize ? physicalCell(f.table, screenReport(false)) : 0}
-          offset={previewCenter ? undefined : f.offset}
-          center={previewCenter || f.tvCenter}
+          cellPx={f.table?.actualSize ? physicalCell(f.table, screen || screenReport(false)) : 0}
+          offset={previewCenter && !f.tableLocked ? undefined : f.offset}
+          center={(!f.tableLocked && previewCenter) || f.tvCenter}
           rotate={f.rotate}
           follow={!previewCenter && f.follow}
           calibrate={f.calibrate}
@@ -613,20 +681,28 @@ export function PlayerStage({
       ) : (
         <Backdrop art={src(f.image)} name={f.scene} sky={f.sky} light={f.light} />
       )}
-      {f.showTitle && f.scene && (
+      {f.reposition && f.reposition.step !== 'place' && (
+        <div class="lift-notice" role="status">
+          <Move size={23} />
+          {f.reposition.step === 'lift'
+            ? 'Lift your miniatures'
+            : 'Moving the map · Keep pieces off the table'}
+        </div>
+      )}
+      {!f.reposition && f.showTitle && f.scene && (
         <div class="stage-title">
           <h1>{f.scene}</h1>
         </div>
       )}
-      {f.torch && (
+      {!f.reposition && f.torch && (
         <div class="glass torch" title="Party torch timer">
           <Flame size={19} />
           <TorchTime timer={f.torch} />
         </div>
       )}
-      {f.table?.areas && !f.calibrate && <SeatCards f={f} src={src} />}
-      {ribbon && <TurnRibbon frame={f} src={src} small={online} />}
-      {f.roll && !online && <RollToast entry={f.roll} />}
+      {!f.reposition && f.table?.areas && !f.calibrate && <SeatCards f={f} src={src} />}
+      {!f.reposition && ribbon && <TurnRibbon frame={f} src={src} small={online} />}
+      {!f.reposition && f.roll && !online && <RollToast entry={f.roll} />}
     </div>
   )
 }
@@ -715,11 +791,12 @@ export function Display({ id }: { id: string }) {
   // change each second without affecting the projector calibration.
   useEffect(() => {
     const resize = new ResizeObserver(() => schedule.current())
-    for (const el of document.querySelectorAll('.board-box, .ruler-guide')) resize.observe(el)
+    for (const el of document.querySelectorAll('.board-box, .ruler-guide, .plane')) resize.observe(el)
     schedule.current()
     return () => resize.disconnect()
   }, [frame?.kind, frame?.calibrate, frame?.boardId])
   async function fullscreen() {
+    if (frame?.tableLocked) return
     try {
       if (document.fullscreenElement) await document.exitFullscreen()
       else await document.documentElement.requestFullscreen()
@@ -755,7 +832,7 @@ export function Display({ id }: { id: string }) {
           }}
         />
       )}
-      {frame?.kind !== 'blank' && (
+      {frame?.kind !== 'blank' && !frame?.tableLocked && (
         <button
           class="fullscreen-btn glass"
           aria-label="Toggle full screen"

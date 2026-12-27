@@ -17,6 +17,7 @@ import {
   EyeOff,
   Feather,
   Gauge,
+  Grid3X3,
   Image,
   Images,
   Library,
@@ -39,6 +40,7 @@ import {
   X,
 } from 'lucide-preact'
 import { GridOpacity, TorchEffects } from './scene-controls'
+import { GridAlignment } from './alignment'
 import {
   activeSystem,
   ambiences,
@@ -52,6 +54,7 @@ import {
   uid,
   getTracks,
   remapFog,
+  sameGrid,
   coveredGrid,
   type Board,
   type Scene,
@@ -63,6 +66,7 @@ import {
   back,
   change,
   chooseScene,
+  tableProtected,
   checkpoint,
   clearHistory,
   close,
@@ -288,7 +292,7 @@ export function ScenesMenu() {
               <div class="scene-card-meta fill">
                 <strong>{s.name}</strong>
                 <small>
-                  {s.mapFirst ? 'Map' : 'Art'} · {s.board.columns} columns ·{' '}
+                  {s.mapFirst ? 'Map' : 'Art'} · {+s.board.columns.toFixed(2)} columns ·{' '}
                   {s.board.vision === 'dark'
                     ? 'Darkness'
                     : s.board.vision === 'day'
@@ -333,10 +337,12 @@ export function EditScene({ id }: { id: string }) {
   )
   const [position, move] = useState(s ? game.scenes.indexOf(s) : game.scenes.length)
   const [pickedMap, chooseMap] = useState(false)
+  const [aligning, align] = useState(false)
   const b = draft.board
   const update = (p: Partial<Scene>) => set(prev => ({ ...prev, ...p }))
   const grid = (p: Partial<Board>) => set(prev => ({ ...prev, board: { ...prev.board, ...p } }))
   const protect = !!(net.room || net.display || s?.board.fog.length)
+  const locked = s === scene() && !!game.display.tableLock
   const changedMap = b.image !== s?.board.image
   function edit(image: string) {
     chooseMap(true)
@@ -345,7 +351,14 @@ export function EditScene({ id }: { id: string }) {
       blank && s && (!s.board.image || s.board.image === 'paper')
         ? s.board.aspect
         : game.files[image]?.aspect || 1.5
-    grid({ image, aspect })
+    if (image === b.image) return
+    const previous = s?.board.image === image ? s.board : undefined
+    grid({
+      image,
+      aspect,
+      gridOrigin: previous?.gridOrigin,
+      columns: previous?.columns ?? Math.round(b.columns),
+    })
   }
   function prepare(): Scene {
     const current = s?.board
@@ -356,9 +369,11 @@ export function EditScene({ id }: { id: string }) {
       next.tokens = current.tokens
       next.walls = current.walls
       next.paths = current.paths
-      next.fog = remapFog(current, b.columns)
+      next.fog = remapFog(current, b)
     }
     if (changedMap) {
+      delete next.tracking
+      delete next.partyMarker
       next.fog = protect ? coveredGrid(next) : []
       next.tokens = next.tokens.map(t => ({ ...t, explored: undefined }))
     }
@@ -366,6 +381,7 @@ export function EditScene({ id }: { id: string }) {
   }
   function apply() {
     if (!draft.name.trim()) return
+    if ((!s || (s === scene() && (changedMap || !sameGrid(b, s.board)))) && tableProtected()) return
     const item = prepare()
     if (s) {
       if (s === scene()) checkpoint()
@@ -383,6 +399,7 @@ export function EditScene({ id }: { id: string }) {
   }
   function remove() {
     if (!s) return
+    if (s === scene() && tableProtected()) return
     confirm(
       'Remove scene?',
       s.name + ' and its map and notes will be removed from this campaign.',
@@ -405,6 +422,18 @@ export function EditScene({ id }: { id: string }) {
       .filter(f => !f.audio && !f.pdf)
       .map(f => [f.name, f.id]),
   ]
+  if (aligning)
+    return (
+      <GridAlignment
+        b={b}
+        cancel={() => align(false)}
+        apply={value => {
+          chooseMap(true)
+          grid(value)
+          align(false)
+        }}
+      />
+    )
   return (
     <Modal
       cls="scene-settings"
@@ -531,17 +560,37 @@ export function EditScene({ id }: { id: string }) {
             }}
           >
             {b.image && b.image !== 'paper' && <img src={imageSrc(b.image)} alt="Map preview" />}
-            {b.grid && <i style={{ opacity: (b.gridOpacity ?? 40) / 100 }} />}
+            {b.grid && (
+              <i
+                style={{
+                  opacity: (b.gridOpacity ?? 40) / 100,
+                  backgroundPosition: b.gridOrigin
+                    ? (100 * b.gridOrigin.x) / b.columns +
+                      'cqw ' +
+                      (100 * b.gridOrigin.y) / b.columns +
+                      'cqw'
+                    : undefined,
+                }}
+              />
+            )}
             <span class="pill">
-              {b.columns} × {+(b.columns / b.aspect).toFixed(1)} cells · {b.scale} {b.unit}
+              {+b.columns.toFixed(2)} × {+(b.columns / b.aspect).toFixed(1)} cells · {b.scale} {b.unit}
             </span>
           </div>
+          {b.image && b.image !== 'paper' && (
+            <Button label="Align printed grid" icon={Grid3X3} disabled={locked} click={() => align(true)} />
+          )}
+          {locked && (
+            <small>Unlock the table in Projector to change the background or grid dimensions.</small>
+          )}
           <CheckLine label="Show grid" value={b.grid} set={v => grid({ grid: v })} />
           <GridOpacity b={b} set={gridOpacity => grid({ gridOpacity })} />
           <div class="line">
             <Num
               label="Columns"
-              value={b.columns}
+              value={+b.columns.toFixed(3)}
+              step={b.gridOrigin ? 0.01 : 1}
+              disabled={locked}
               min={4}
               max={80}
               set={columns => {
@@ -562,13 +611,16 @@ export function EditScene({ id }: { id: string }) {
           <CheckLine label="Snap tokens to cells" value={b.snap} set={snap => grid({ snap })} />
           <Section
             title="Map background"
-            action={<FileBtn label="Upload map" cls="small" onFile={f => upload(f, edit)} />}
+            action={
+              <FileBtn label="Upload map" cls="small" disabled={locked} onFile={f => upload(f, edit)} />
+            }
           >
             <div class="map-library">
               {choices.map(([name, key]) => (
                 <button
                   class={'map-choice ' + (key === b.image ? 'chosen' : '')}
                   aria-pressed={key === b.image}
+                  disabled={locked}
                   onClick={() => edit(key)}
                 >
                   {key && key !== 'paper' ? (
@@ -1539,9 +1591,30 @@ export function Help() {
           <strong>Pan player view</strong> on the left. The frame shows the connected TV’s view.
         </p>
         <p>
-          Drag on the display itself to pan just the TV. To prevent accidental movement under minis, use{' '}
-          <strong>Player display → Projector → Lock display dragging</strong>. Moving the camera turns off
-          active-token follow.
+          Drag an unlocked TV to pan just that view. <strong>Lock display dragging</strong> stops TV drags.{' '}
+          <strong>Lock table</strong> also protects the TV from GM camera commands.
+        </p>
+      </Section>
+      <Section title="Physical miniatures">
+        <p>
+          For a printed grid, use <strong>Map settings → Align printed grid</strong>. Trace three squares
+          across and three down. Check the far edge and apply.
+        </p>
+        <p>
+          Open the TV in full screen. Under <strong>Player display → Projector</strong>, turn on miniature
+          sizing. At one inch per square the three reference squares should measure 76.2 mm. Choose{' '}
+          <strong>Areas → Seat party</strong> to set out the cards.
+        </p>
+        <p>
+          Choose <strong>Use physical miniatures</strong>, position the view, then{' '}
+          <strong>Lock table</strong>. On the left, choose <strong>Track miniatures</strong>. In Individual
+          mode select a seat or press <strong>1–9</strong> and tap a destination. You can also move one
+          party marker or paint manual fog. Doors, walls and movement pause still apply.
+        </p>
+        <p>
+          Use <strong>Reposition miniatures</strong> to move the locked map. Lift pieces before moving,
+          replace them on their numbered rings, then choose <strong>Finish &amp; lock</strong>. Keep track
+          of unmarked pieces by hand.
         </p>
       </Section>
       <Section title="Map assets and secret pieces">

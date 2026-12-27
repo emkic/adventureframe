@@ -34,8 +34,9 @@ For rules, go to Systems. For music, press K. Press B to black out the player vi
 Right-click a token for HP, torches, visibility and conditions.
 Space pauses or resumes all token movement. N advances the turn.
 Shift+N goes back. Shift-click to center player maps or Shift-drag to pan.
-Drag the TV map itself to pan just that screen. Lock display dragging under
-Player display > Projector before you put physical pieces on the TV.
+Drag an unlocked TV map to pan just that screen. Choose Player display >
+Projector > Use physical miniatures, then Lock table before placing pieces.
+Use Reposition miniatures to move the map safely during play.
 
 Open Battle map > Lighting > Try a torchlit dungeon for a walled example.
 Map assets lets you place props or images. Use Place hidden for secrets.
@@ -48,7 +49,10 @@ Press J to read Embers Beneath the Sea. See docs/GUIDE.md for the first scene.
 
 For one-inch grid squares, go to Player display > Projector. Enable auto-sizing
 and enter the TV diagonal or use the ruler calibration. Under Areas, choose
-Seat party for player cards. See docs/TABLETOP.md for the complete setup.
+Seat party for player cards. For artwork with printed squares, trace a 3 x 3
+block in Map settings > Align printed grid. Choose Track miniatures on the
+left. In Individual mode, press 1-9 and tap the destination to move a hero.
+See docs/TABLETOP.md for the complete setup.
 
 Open Files on the right for artwork, handouts, sheets and folders.
 On a slower laptop choose Settings > Performance > Battery.

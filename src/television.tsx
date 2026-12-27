@@ -1,11 +1,40 @@
 import { useRef, useState } from 'preact/hooks'
-import { Crosshair, LayoutGrid, Plus, RotateCw, Ruler, Trash2 } from 'lucide-preact'
-import { actor, board, change, game, imageSrc, net, toast, ui, scene, aimCamera } from './state'
-import { type TableSettings, type Point, type Zone, clamp } from './model'
+import {
+  Check,
+  Crosshair,
+  Eye,
+  EyeOff,
+  Flame,
+  LayoutGrid,
+  LockKeyhole,
+  Move,
+  Plus,
+  RotateCw,
+  Ruler,
+  Trash2,
+} from 'lucide-preact'
+import {
+  actor,
+  board,
+  change,
+  game,
+  imageSrc,
+  net,
+  toast,
+  ui,
+  scene,
+  aimCamera,
+  hooks,
+  refresh,
+  endReposition,
+  toggleBlackout,
+} from './state'
+import { type CardSettings, type TableSettings, type Point, type Zone, clamp } from './model'
 import type { Frame } from './frame'
-import { Button, CheckLine, IconBtn, Num, Picker, Section, Slider, useSize } from './bits'
+import { Button, CheckLine, IconBtn, Modal, Num, Picker, Section, Slider, TorchTime, useSize } from './bits'
 import {
   calibratedDiagonal,
+  cardDefaults,
   edgeZone,
   occupiedEdges,
   physicalCell,
@@ -33,6 +62,7 @@ export function screenReport(layout = true): ScreenReport {
     viewportHeight: window.innerHeight,
     boardWidth: box?.clientWidth,
     boardHeight: box?.clientHeight,
+    mapWidth: box?.querySelector('.plane')?.getBoundingClientRect().width,
     guidePx: layout ? document.querySelector('.ruler-guide')?.getBoundingClientRect().width || 0 : 0,
   }
 }
@@ -145,6 +175,10 @@ function sizeFor(width: number, height: number, scale: number, preview = false) 
 export function AreaControls() {
   const table = game.display.table ?? tableDefaults()
   const { zones } = table
+  const cards = table.cards ?? cardDefaults
+  function setCards(patch: Partial<CardSettings>) {
+    update({ cards: { ...cards, ...patch } })
+  }
   const [selected, pick] = useState('')
   const [layout, orient] = useState<Seating>('Around')
   const [preview, size] = useSize<HTMLDivElement>()
@@ -185,7 +219,11 @@ export function AreaControls() {
       />
       <CheckLine
         label="Reserve space for cards"
-        hint="Keep cards at their facing edge and clear of the map. Turn off to place them freely."
+        hint={
+          game.display.tableLock
+            ? 'Table locked. Changes to card size or seating can cover the map. Unlock to update the margins.'
+            : 'Keep cards at their facing edge and clear of the map. Turn off to place them freely.'
+        }
         value={!!table.reserve}
         set={reserve => update({ reserve })}
       />
@@ -268,7 +306,7 @@ export function AreaControls() {
       </div>
       <small>
         Drag a card or use its arrow keys. Seat party resets positions and hides the TV ribbon. Only visible
-        heroes and allies appear. Cards follow turn, HP and conditions even with physical minis.
+        heroes and allies appear.
       </small>
       {current && (
         <div class="zone-edit">
@@ -349,6 +387,52 @@ export function AreaControls() {
           change()
         }}
       />
+      <Section title="Seat cards">
+        <Picker
+          label="Card layout"
+          value={cards.layout}
+          items={[
+            ['auto', 'Follow play'],
+            ['exploration', 'Exploration'],
+            ['combat', 'Combat'],
+          ]}
+          set={layout => setCards({ layout: layout as CardSettings['layout'] })}
+        />
+        <small>
+          Follow play puts light and resources first during exploration, then HP and initiative in combat.
+          Cards keep their size.
+        </small>
+        <CheckLine label="Show HP on cards" value={cards.hp} set={hp => setCards({ hp })} />
+        <CheckLine
+          label="Show conditions on cards"
+          value={cards.conditions}
+          set={conditions => setCards({ conditions })}
+        />
+        <CheckLine
+          label="Show current turn"
+          hint="Includes each seat’s initiative or crawl position."
+          value={cards.turns}
+          set={turns => setCards({ turns })}
+        />
+        <CheckLine
+          label="Show next turn"
+          hint="Follows the public turn order. Turn indicators require Show initiative in Visibility."
+          value={cards.next}
+          set={next => setCards({ next })}
+        />
+        <CheckLine
+          label="Show light timers on cards"
+          hint="Requires Show torch countdowns in Visibility."
+          value={cards.timers}
+          set={timers => setCards({ timers })}
+        />
+        <CheckLine
+          label="Show system resources"
+          hint="Show Shadowdark luck or remaining 5e spell slots to everyone at the TV."
+          value={cards.resources}
+          set={resources => setCards({ resources })}
+        />
+      </Section>
       <small>
         Player areas are for the TV battle map only. Showing a handout or blacking out the screen hides the
         areas.
@@ -357,9 +441,17 @@ export function AreaControls() {
   )
 }
 
-export function areaInsets(t: TableSettings, ribbon: boolean, edges = occupiedEdges(t)) {
-  const sideHeight = ribbon ? clamp(innerHeight * 0.106, 90, 140) : 0
-  const { h } = sizeFor(innerWidth, innerHeight - sideHeight, t.cardScale)
+export function areaInsets(
+  t: TableSettings,
+  ribbon: boolean,
+  edges = occupiedEdges(t),
+  screen?: ScreenReport | null,
+  scale = t.cardScale,
+) {
+  const width = screen?.viewportWidth || innerWidth,
+    height = screen?.viewportHeight || innerHeight
+  const sideHeight = ribbon ? clamp(height * 0.106, 90, 140) : 0
+  const { h } = sizeFor(width, height - sideHeight, scale)
   const reserve = Math.ceil(h + 10)
   return {
     left: (edges.left ? reserve : 0) + 'px',
@@ -373,37 +465,56 @@ export function SeatCards({ f, src }: { f: Frame; src: (key: string) => string }
   const [ref, size] = useSize<HTMLDivElement>()
   const t = f.table!
   const card = sizeFor(size.width, size.height, t.cardScale)
+  const options = t.cards ?? cardDefaults
+  const combat = options.layout === 'auto' ? f.phase === 'combat' : options.layout === 'combat'
   return (
-    <div class="seat-overlay" ref={ref} aria-label="Player areas">
+    <div class={'seat-overlay ' + (combat ? 'combat' : 'exploration')} ref={ref} aria-label="Player areas">
       {t.zones.map(z => {
         const a = f.people.find(a => a.id === z.id)
         if (!a) return null
         const position = f.order.indexOf(z.id)
-        const active = z.id === f.active
+        const active = options.turns && z.id === f.active
+        const next = options.next && a.upNext
         const slot =
-          position < 0 ? '' : f.phase === 'crawl' ? 'Crawl ' + (position + 1) : 'Init ' + a.initiative
+          !options.turns || position < 0
+            ? ''
+            : f.phase === 'crawl'
+              ? 'Crawl ' + (position + 1)
+              : 'Init ' + a.initiative
+        const hp = options.hp && a.hp !== null && a.max !== null
+        const stats = [hp && a.hp + '/' + a.max + ' HP', slot].filter(Boolean).join(' · ')
+        const conditions = options.conditions && a.conditions.join(' · ')
         return (
           <div
             key={z.id}
-            class={'table-seat ' + (active ? 'acting' : '')}
+            class={'table-seat ' + (active ? 'acting' : next ? 'upcoming' : '')}
             style={{
               ...zoneStyle(t.reserve ? edgeZone(z) : z, card.w, card.h),
               fontSize: card.w / 13.45 + 'px',
             }}
           >
-            <img class="portrait" alt="" src={src(a.portrait)} />
-            <div>
-              <b>{a.name}</b>
-              <span>
-                {a.hp}/{a.max} HP {slot && ' · ' + slot}
-              </span>
-              <small>
-                {(active ? 'Your turn' : '') +
-                  (active && a.conditions.length ? ' · ' : '') +
-                  a.conditions.join(' · ') || 'Ready'}
-              </small>
+            <div class="seat-person">
+              <img class="portrait" alt="" src={src(a.portrait)} />
+              {(active || next) && <strong>{active ? 'Your turn' : 'Up next'}</strong>}
             </div>
-            <i style={{ width: (100 * (a.hp || 0)) / (a.max || 1) + '%' }} />
+            <div class="seat-details">
+              <b>{a.name}</b>
+              {stats && <span class="seat-stats">{stats}</span>}
+              {(a.cardTimer || a.cardResource) && (
+                <span class="seat-resources">
+                  {a.cardTimer && (
+                    <>
+                      <Flame size="1em" />
+                      <TorchTime timer={a.cardTimer} />
+                    </>
+                  )}
+                  {a.cardTimer && a.cardResource && ' · '}
+                  {a.cardResource}
+                </span>
+              )}
+              {conditions && <small>{conditions}</small>}
+            </div>
+            {hp && <i style={{ width: clamp((100 * (a.hp || 0)) / (a.max || 1), 0, 100) + '%' }} />}
           </div>
         )
       })}
@@ -416,9 +527,15 @@ export function MapPosition() {
   const d = game.display
   const b = board()
   const location = scene()
+  const guide = ui.reposition
   const [drag, preview] = useState<Point | null>(null)
   const pointer = useRef<number | null>(null)
-  const view = viewportOnMap(b, d, monitor, location.tvCenter)
+  const view = viewportOnMap(
+    b,
+    guide?.center ? { ...d, offset: { x: 0, y: 0 } } : d,
+    monitor,
+    guide?.center || location.tvCenter,
+  )
   const { w, h } = view
   const { x, y } = drag || view
   const follow = !d.minis && d.follow
@@ -430,6 +547,14 @@ export function MapPosition() {
     }
   }
   function place(p: Point) {
+    if (guide) {
+      if (guide.step === 'move') {
+        guide.center = p
+        refresh()
+        hooks.updateTV()
+      }
+      return
+    }
     aimCamera(p, false)
   }
   return (
@@ -437,6 +562,7 @@ export function MapPosition() {
       <button
         class={'tv-navigator ' + (b.image === 'paper' ? 'paper' : '')}
         type="button"
+        disabled={!!d.tableLock && guide?.step !== 'move'}
         aria-label="Choose TV map center"
         aria-describedby="tv-navigator-help"
         style={{ aspectRatio: b.aspect + '', width: 'min(100%,' + b.aspect * 205 + 'px)' }}
@@ -509,12 +635,129 @@ export function MapPosition() {
             <Crosshair size={19} style={{ left: x * 100 + '%', top: y * 100 + '%' }} />
           </>
         )}
+        {guide?.pieces.map(piece => (
+          <b class="placement-number" style={{ left: piece.x * 100 + '%', top: piece.y * 100 + '%' }}>
+            {piece.number}
+          </b>
+        ))}
       </button>
       <small id="tv-navigator-help">
-        {follow ? 'Following the active character. Choose a point to stop following. ' : ''}Click or drag to
-        center this scene on the TV. Arrow keys move one cell. The preview faces the GM. Fine-tune using the
-        offsets below.
+        {guide
+          ? 'Click or drag to center the TV. Arrow keys move one square. The outline shows the TV area.'
+          : d.tableLock
+            ? 'Position locked. Use Reposition miniatures to move the TV.'
+            : (follow ? 'Following the active character. Choose a point to stop following. ' : '') +
+              'Click or drag to center this scene on the TV. Arrow keys move one cell. The preview faces the GM. Fine-tune using the offsets below.'}
       </small>
     </>
+  )
+}
+
+export function RepositionMenu() {
+  const guide = ui.reposition!
+  const { step, pieces, center } = guide
+  const d = game.display,
+    b = board()
+  const view = viewportOnMap(
+    b,
+    center ? { ...d, offset: { x: 0, y: 0 } } : d,
+    monitor,
+    center || scene().tvCenter,
+  )
+  const lifting = step === 'lift',
+    placing = step === 'place'
+  const number = lifting ? 1 : placing ? 3 : 2
+  const text = lifting
+    ? 'Match each miniature to its number on the TV. Wait for everyone to lift their pieces before moving the map.'
+    : placing
+      ? 'Put each piece back on its numbered ring. Leave off-screen pieces aside. Finish when everyone is ready.'
+      : 'Choose the new view. Keep all miniatures off the TV until the placement rings return.'
+  function update(next: typeof step, p = guide.center) {
+    guide.step = next
+    guide.center = p
+    refresh()
+    hooks.updateTV()
+  }
+  function dismiss() {
+    if (lifting) endReposition(!!guide.center)
+    else if (placing) toast('Finish to keep this position, or lift all pieces again before moving.')
+    else {
+      delete guide.center
+      update('place')
+    }
+  }
+  return (
+    <Modal
+      title="Reposition miniatures"
+      icon={Move}
+      dismiss={dismiss}
+      footer={
+        <>
+          <Button
+            label={
+              lifting
+                ? center
+                  ? 'Keep this view'
+                  : 'Cancel'
+                : placing
+                  ? 'Lift again'
+                  : 'Original position'
+            }
+            click={() => (placing ? update('lift') : dismiss())}
+          />
+          <div class="fill" />
+          <Button
+            primary
+            label={lifting ? 'Pieces lifted' : placing ? 'Finish & lock' : 'Place pieces'}
+            icon={placing ? LockKeyhole : Check}
+            disabled={d.blank}
+            click={() => (placing ? endReposition(true) : update(lifting ? 'move' : 'place'))}
+          />
+        </>
+      }
+    >
+      <ol class="lift-steps">
+        {['Lift', 'Move map', 'Place'].map((label, i) => (
+          <li aria-current={number === i + 1 ? 'step' : undefined}>
+            {i + 1} · {label}
+          </li>
+        ))}
+      </ol>
+      <p>{text}</p>
+      {step === 'move' && <MapPosition />}
+      {!!pieces.length && (
+        <div class="piece-list" aria-label="Recorded positions">
+          {pieces.map(piece => {
+            const outside =
+              !d.blank &&
+              view.w > 0 &&
+              view.h > 0 &&
+              (Math.abs(piece.x - view.x) + piece.size / (2 * b.columns) > view.w / 2 + 1e-5 ||
+                Math.abs(piece.y - view.y) + (piece.size * b.aspect) / (2 * b.columns) > view.h / 2 + 1e-5)
+            return (
+              <button
+                disabled={step !== 'move'}
+                key={piece.number}
+                title={step === 'move' ? 'Center on this piece' : undefined}
+                onClick={() => update('move', { x: piece.x, y: piece.y })}
+              >
+                <b class="placement-number">{piece.number}</b>
+                <span>{piece.id ? actor(piece.id)?.name : 'Party marker'}</span>
+                {outside && <small>Off screen</small>}
+              </button>
+            )
+          })}
+        </div>
+      )}
+      {!pieces.length && <small>No visible tokens to number. Keep track of unmarked pieces by hand.</small>}
+      <div class="wrap">
+        <Button
+          label={d.blank ? 'Reveal screen' : 'Black out'}
+          icon={d.blank ? Eye : EyeOff}
+          click={toggleBlackout}
+        />
+        <small>Movement paused · Clocks keep running</small>
+      </div>
+    </Modal>
   )
 }

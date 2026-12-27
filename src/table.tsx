@@ -23,6 +23,7 @@ import {
   Maximize,
   Minimize,
   Monitor,
+  LockKeyhole,
   Moon,
   Sun,
   NotebookPen,
@@ -142,8 +143,13 @@ export function Header() {
             <b>{net.unread || net.people}</b>
           </button>
         ) : (
-          <button class="display-link" onClick={() => open('display')} aria-label="Player display">
-            <Monitor size={18} />
+          <button
+            class="display-link"
+            onClick={() => open('display')}
+            aria-label="Player display"
+            title={game.display.tableLock ? 'Table locked · Player display' : undefined}
+          >
+            {game.display.tableLock ? <LockKeyhole class="gold" size={18} /> : <Monitor size={18} />}
             <span>Player display</span>
             {net.display && <i class="state-light connected" />}
           </button>

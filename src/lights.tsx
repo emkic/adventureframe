@@ -29,11 +29,21 @@ import {
   confirm,
   game,
   open,
+  tableProtected,
   toast,
   ui,
 } from './state'
 import { fogged, torchLeft, type Board, type Token, type TokenLight, type VisionMode } from './model'
-import { dynamic, flameColors, hasSight, isLit, setBurning, torchPreset, visibility } from './vision'
+import {
+  dynamic,
+  flameColors,
+  hasSight,
+  isLit,
+  partySight,
+  setBurning,
+  torchPreset,
+  visibility,
+} from './vision'
 import { TorchEffects } from './scene-controls'
 import { torchlitVault } from './vault'
 
@@ -55,6 +65,7 @@ export function preview(id = '*') {
 export function AddVault() {
   const newHero = !game.actors.some(a => !a.hidden && a.kind !== 'Enemy')
   function add() {
+    if (tableProtected()) return
     if (game.scenes.length >= 300 || (newHero && game.actors.length >= 600)) {
       toast('This campaign is full. Make room for a scene and a hero first.', true)
       return
@@ -164,7 +175,7 @@ function LightRow({ t, b }: { t: Token; b: Board }) {
 export function Lighting() {
   const b = board()
   const mode = b.vision || 'off'
-  const sight = visibility(b, game.actors)
+  const sight = game.display.minis ? partySight(b, game.actors) : visibility(b, game.actors)
   const count = b.walls?.length || 0
   const newToLight = !b.vision && !count && !b.tokens.some(t => t.flame)
   const timed = b.tokens.filter(isLit).filter(t => t.flame.timer)
@@ -255,7 +266,7 @@ export function Lighting() {
           }
           hint="Keep dim terrain where a token has been. Creatures and drawings disappear when sight is lost."
         />
-        {b.tokens.some(t => t.explored) && (
+        {(b.partyMarker?.explored || b.tokens.some(t => t.explored)) && (
           <Button
             label="Reset exploration"
             icon={RotateCcw}
@@ -268,6 +279,7 @@ export function Lighting() {
                 () =>
                   mutate(() => {
                     for (const t of b.tokens) delete t.explored
+                    if (b.partyMarker) delete b.partyMarker.explored
                   }),
               )
             }

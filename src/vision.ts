@@ -66,12 +66,40 @@ export function visibility(b: Board, people: Figure[], viewer = '') {
 }
 export type Sight = ReturnType<typeof visibility>
 
+// The marker belongs only to the local tabletop. Project the participating
+// lamps onto it and trace a single observer. The source positions, personal
+// exploration trails and burn timers remain owned by their original tokens.
+export function partySight(b: Board, people: Figure[]) {
+  const marker = b.partyMarker
+  if (b.tracking !== 'party' || !marker) return visibility(b, people)
+  const members = new Map(people.filter(a => !a.hidden && a.kind !== 'Enemy').map(a => [a.id, a]))
+  const fog = new Set(b.fog)
+  const group = b.tokens.filter(t => members.has(t.id) && !t.hidden && !fog.has(fogCell(b, t)))
+  const eyes = group.filter(t => hasSight(t, members.get(t.id)!))
+  const tokens: Token[] = b.tokens.filter(t => !members.has(t.id)).map(t => ({ ...t, sight: false }))
+  const darkvision = Math.max(0, ...eyes.map(t => t.darkvision || 0))
+  for (const t of group) {
+    tokens.push({
+      ...t,
+      x: marker.x,
+      y: marker.y,
+      sight: t === eyes[0],
+      darkvision,
+      explored: marker.explored,
+    })
+  }
+  const sight = visibility({ ...b, tokens }, people)
+  if (!fog.has(fogCell(b, marker))) for (const t of eyes) sight.visible.add(t.id)
+  return sight
+}
+
 // Repaint only when a light, observer or barrier actually changes. Countdown
 // text updates independently of the expensive map pixels.
 export function visionKey(b: Board, sight: Sight, includeHistory = true) {
   return JSON.stringify([
     b.vision,
     b.columns,
+    b.gridOrigin,
     b.aspect,
     b.scale,
     b.drawWalls,
@@ -157,10 +185,12 @@ export function wallPoint(b: Board, p: Point, snap: boolean): Point {
     rows = c / b.aspect
   const nearby = corner(b, p, snap ? 0.22 : 0.13)
   if (!snap) return nearby || p
+  const { x, y } = b.gridOrigin || { x: 0, y: 0 }
   return (
     nearby || {
-      x: clamp(Math.round(p.x * c) / c, 0, 1),
-      y: p.y * rows > rows - 0.2 ? 1 : clamp(Math.round(p.y * rows) / rows, 0, 1),
+      x: clamp((Math.round(p.x * c - x) + x) / c, 0, 1),
+      y:
+        !b.gridOrigin && p.y * rows > rows - 0.2 ? 1 : clamp((Math.round(p.y * rows - y) + y) / rows, 0, 1),
     }
   )
 }
@@ -200,7 +230,7 @@ export function tokenStart(b: Board): Point | undefined {
   const columns = b.columns,
     rows = columns / b.aspect
   for (let r = 0; r <= Math.ceil(Math.max(columns, rows) / 2); r++) {
-    const width = Math.min(r, columns),
+    const width = Math.min(r, Math.ceil(columns)),
       height = Math.min(r, Math.ceil(rows))
     for (let dy = -height; dy <= height; dy++) {
       const y = origin.y + dy / rows

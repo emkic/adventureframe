@@ -2,7 +2,9 @@
 
 A browser tabletop for in-person, online and mixed groups. Start with a blank system-neutral campaign or run **The Shattered Crown** or **The Dawn Thief**. Draw rooms, move by torchlight, run a fight and share a map on a horizontal TV. All bundled art, fonts and music work offline.
 
-[**Download for offline play**](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.3.0/Adventure-Frame-Offline.zip) · [**Download the multiplayer host**](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.3.0/Adventure-Frame.zip) · [Quick guide](docs/GUIDE.md) · [All downloads and checksums](https://github.com/emkic/adventureframe/tree/downloads/v1.3.0)
+**1.4 · The Digital Table** adds [miniature tracking, a table lock and printed grid alignment](docs/TABLETOP.md). To build this version from source, run `npm ci` and `npm run portable`. Open `release/Adventure Frame.html` to play offline. Export your existing campaign before changing files or browser profiles.
+
+Published v1.3.0 downloads · [Offline edition](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.3.0/Adventure-Frame-Offline.zip) · [Multiplayer host](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.3.0/Adventure-Frame.zip) · [All downloads and checksums](https://github.com/emkic/adventureframe/tree/downloads/v1.3.0)
 
 ![The GM table at Emberfall Keep, with scene thumbnails, initiative and sound controls](https://raw.githubusercontent.com/emkic/adventureframe/downloads/v1.3.0/Adventure-Frame.png)
 
@@ -12,7 +14,7 @@ A browser tabletop for in-person, online and mixed groups. Start with a blank sy
 | --- | --- |
 | **Single-file offline edition** | Extract **Adventure-Frame-Offline.zip** and open **Adventure-Frame.html** in a current desktop browser. The file includes art, music, rules and GM tools. Allow pop-ups for a second screen. |
 | **Prebuilt host ZIP** | Extract the archive and run `node server/index.mjs` with [Node.js](https://nodejs.org/) 20 or newer. Open the printed address, normally [http://localhost:3000/](http://localhost:3000/). Windows users can double-click **Start.cmd**. macOS and Linux users can run `sh start.sh`. |
-| **[Source project](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.3.0/Adventure-Frame-Source.zip)** | Run `npm ci` and `npm start`. The build bundles the browser client, then starts the same host. |
+| **Source project** | Run `npm ci` and `npm start`. The build bundles the browser client, then starts the same host. |
 
 Only the host needs Node.js. No subscription, login or game account is required. If a browser blocks local files, use the host on localhost. For a LAN or Internet game, read the [hosting guide](docs/HOSTING.md).
 
@@ -33,7 +35,7 @@ Only the host needs Node.js. No subscription, login or game account is required.
 
 **Press Space** to pause or resume all token movement. The GM and players can still pan, change HP and take turns. Real-time torches continue burning. Use **N** and **Shift + N** for the next and previous turns.
 
-**Shift-click** to center the player view or **Shift-drag** to pan it without moving your GM map. The **Pan player view** tool on the left also works by touch. The TV follows the drag live. Online players receive the final center on release, keep their zoom and can still pan independently. These controls preserve fog and sight rules.
+**Shift-click** to center the player view or **Shift-drag** to pan it without moving your GM map. The **Pan player view** tool on the left also works by touch. An unlocked TV follows the drag live. Online players receive the final center on release, keep their zoom and can still pan independently. These controls preserve fog and sight rules.
 
 ## Draw a map and light the dungeon
 
@@ -61,7 +63,15 @@ Set the computer to extend its desktop. Choose **Player display → Open display
 
 **Player display → Show artwork** can show an illustration, an uploaded image, a character portrait or a journal handout. For a tabletop TV, go to **Projector**. Show the battle map and enable **Auto-size grid for miniatures**. Enter the panel diagonal in inches or measure the three reference squares and use **Calibrate**. Browsers report pixels but need a real-world measurement. A 25.4 mm base should give three inches across the three squares. The scale follows the resolution of the external display.
 
-Drag the player display itself to pan just the TV. Enable **Projector → Lock display dragging** to prevent accidental movement under miniatures. The GM can still adjust the view. **Map position** lets you select the part of an oversized dungeon to show. **Use physical miniatures** hides digital pieces and keeps the map steady when combat ends. For digital play you can **Center on active token**. **Areas → Seat party** distributes cards around a horizontal display. Drag, rotate, resize or reserve space for them at the edges. Visible cards follow HP, conditions and turns. See the [TV setup and troubleshooting guide](docs/TABLETOP.md).
+### Put miniatures on a horizontal TV
+
+1. For a map with a printed square grid, choose **Map settings → Align printed grid**. Drag across three squares each way. Fine-tune the lines and apply. TV calibration stays separate.
+2. Choose **Areas → Seat party**. Rotate the cards toward the players. **Follow play** switches between exploration and combat. Choose what to show, including HP, conditions, turn indicators, countdowns and optional system resources.
+3. Switch on **Projector → Use physical miniatures**. Position the TV map, then enable **Lock table** before setting down pieces. The lock holds the map under the miniatures even when the GM directs online players. **Lock display dragging** alone only blocks drags on the TV.
+4. Choose **Track miniatures** on the left. Pick **Individual** to select a seat or press **1–9** and tap the new position. **Party marker** moves the group’s shared sight and light. **Manual fog** lets you paint cover and reveal squares.
+5. To pan mid-session, use **Reposition miniatures**. Lift the pieces, change the view, then put each visible piece on its numbered ring and select **Finish & lock**.
+
+See the [TV setup and troubleshooting guide](docs/TABLETOP.md) and [illustrated guide chapters](docs/GUIDE.md) for a practice encounter and mixed online play.
 
 ![A horizontal tabletop with four rotated player cards and the acting player highlighted](https://raw.githubusercontent.com/emkic/adventureframe/downloads/v1.3.0/Adventure-Frame-TV.png)
 
@@ -97,6 +107,7 @@ Players can chat, whisper to the GM, roll dice, listen at their own volume, meas
 | D / J | Dice / journal |
 | K / S | Play or pause music / open soundboard |
 | 1–9 in the soundboard | Trigger an effect |
+| 1–9 with physical miniatures and Individual tracking | Select a seat with the hand or miniature tool, then tap the destination |
 | Ctrl/Cmd + Z / Ctrl/Cmd + Shift + Z | Undo / redo a map edit |
 | Right-click a token or Shift + F10 on a focused token | Open the GM action wheel |
 | Shift + left click as GM | Center the TV and online player maps |

@@ -7,6 +7,7 @@ import {
   type TableSettings,
   torchStarted,
   fogRuns,
+  gridBounds,
   type Barrier,
   type Actor,
   type Board,
@@ -23,11 +24,22 @@ import { audioState, currentTrack, player } from './audio'
 import { game, imageSrc, inHandout, publicRoll, scene, ui } from './state'
 import { pins, type Pin } from './map'
 import { readData } from './storage'
-import { dynamic, isLit, visibility, visionKey, type Sight } from './vision'
+import { dynamic, isLit, partySight, visibility, visionKey, type Sight } from './vision'
 import { LightingRenderer, paintWalls, paintGrid } from './lighting'
 import { permittedAssets, paintAssets } from './props'
 import { quality, steady } from './performance'
-import { occupiedEdges, tableDefaults } from './tabletop'
+import {
+  cardDefaults,
+  cardResource,
+  nextSeat,
+  occupiedEdges,
+  placementGuides,
+  publicOrder,
+  publicRoster,
+  tableDefaults,
+  type PlacementGuide,
+  type Reposition,
+} from './tabletop'
 import { blocksMovement } from '../server/geometry.mjs'
 
 export type VisibleActor = {
@@ -40,6 +52,9 @@ export type VisibleActor = {
   hp: number | null
   max: number | null
   initiative: number | null
+  cardTimer?: Torch
+  cardResource?: string
+  upNext?: boolean
 }
 export type Control = { character: PlaySheet; rules: System }
 export type ScoreState = {
@@ -59,6 +74,8 @@ export type Frame = {
   moveStamp: string
   camera?: { key: string; x: number; y: number }
   lockPan?: boolean
+  tableLocked?: boolean
+  reposition?: { step: Reposition['step']; guides: PlacementGuide[] }
   rollsEnabled: boolean
   kind: 'blank' | 'art' | 'board' | 'handout'
   people: VisibleActor[]
@@ -68,7 +85,7 @@ export type Frame = {
   phase: PlayPhase
   table?: TableSettings
   tvCenter?: { x: number; y: number }
-  fixed?: { ribbon: boolean; edges: ReturnType<typeof occupiedEdges> }
+  fixed?: { ribbon: boolean; edges: ReturnType<typeof occupiedEdges>; cardScale?: number }
   glow?: string
   scene: string
   light: Light
@@ -150,8 +167,9 @@ async function maskedMap(b: Board, sight: Sight, baked: boolean, individual: boo
     baked && b.grid,
     baked && b.grid && b.gridOpacity,
     quality().share,
-    !!(b.flicker?.enabled && b.flicker?.intensity && !steady()),
-    visionKey(b, sight),
+    !!(dynamic(b) && b.flicker?.enabled && b.flicker?.intensity && !steady()),
+    // Under painted fog alone a moving piece never changes the map pixels.
+    dynamic(b) ? visionKey(b, sight) : [b.gridOrigin, b.drawWalls, b.walls],
   ])
   const last = frames.get(stamp)
   if (last) {
@@ -240,7 +258,7 @@ async function makePlate(b: Board, sight: Sight, baked: boolean, individual: boo
     ctx.drawImage(dynamicLayer, 0, 0)
   }
   ctx.fillStyle = '#090a0e'
-  for (const r of fogRuns(b.fog, b.columns)) {
+  for (const r of fogRuns(b.fog, b)) {
     ctx.fillRect(Math.floor(r.x * w), Math.floor(r.y * h), Math.ceil(w * r.length) + 1, Math.ceil(h) + 1)
   }
   const blob = await new Promise<Blob | null>(resolve =>
@@ -282,39 +300,62 @@ async function renderView(
   const kind = d.blank ? 'blank' : inHandout() ? 'handout' : c.view
   const normal = kind === 'art' || kind === 'board'
   const selected = kind === 'board' ? structuredClone(s.board) : null
-  const sight = selected ? visibility(selected, c.actors, viewer) : null
+  const sight = selected
+    ? !online && d.minis
+      ? partySight(selected, c.actors)
+      : visibility(selected, c.actors, viewer)
+    : null
   const concealed = new Set(s.board.tokens.filter(t => t.hidden).map(t => t.id))
-  const seen = c.actors.filter(a => {
-    if (a.hidden || concealed.has(a.id)) return false
-    if (!selected || !sight) return true
-    if (selected.tokens.some(t => t.id === a.id)) return sight.visible.has(a.id)
-    return !(dynamic(selected) && a.kind === 'Enemy')
-  })
+  const seen = publicRoster(s.board, c.actors, sight)
   const ids = new Set(seen.map(a => a.id))
-  const order =
-    normal && d.initiative && phase(c) !== 'idle'
-      ? c.order.filter(id => ids.has(id) && (d.enemyOrder || seen.find(a => a.id === id)?.kind !== 'Enemy'))
-      : []
+  const lock = online ? undefined : d.tableLock
+  const guide = !online && selected ? ui.reposition : null
+  const turns = normal && !guide ? publicOrder(c, seen) : []
+  const settings = d.table || tableDefaults()
   const table =
-    !online && kind === 'board' && d.table
+    !online && selected && (d.table || lock)
       ? {
-          ...d.table,
-          zones: d.table.areas
-            ? d.table.zones.filter(z => ids.has(z.id) && seen.find(a => a.id === z.id)?.kind !== 'Enemy')
-            : [],
+          ...settings,
+          zones:
+            settings.areas && !guide
+              ? settings.zones.filter(z => ids.has(z.id) && seen.find(a => a.id === z.id)?.kind !== 'Enemy')
+              : [],
         }
       : undefined
-  const shown = normal
-    ? seen.filter(
-        a =>
-          order.includes(a.id) ||
-          table?.zones.some(z => z.id === a.id) ||
-          selected?.tokens.some(t => t.id === a.id),
-      )
-    : []
+  const showTokens = selected && (online || !d.minis)
+  const cards = table?.cards ?? cardDefaults
+  const order = !showTokens && table?.ribbon === false && (!table.areas || !cards.turns) ? [] : turns
+  const shown =
+    normal && !guide
+      ? seen.filter(
+          a =>
+            (table?.ribbon !== false && order.includes(a.id)) ||
+            table?.zones.some(z => z.id === a.id) ||
+            (showTokens && selected.tokens.some(t => t.id === a.id)),
+        )
+      : []
+  const next = table?.areas && cards.next ? nextSeat(c, turns) : ''
   const people = shown.map(a => {
     ref(a.portrait)
-    return visible(a, d.enemyHP || a.kind !== 'Enemy', phase(c) === 'combat' && order.includes(a.id))
+    const person = visible(
+      a,
+      d.enemyHP || a.kind !== 'Enemy',
+      phase(c) === 'combat' && order.includes(a.id),
+    )
+    if (table?.zones.some(z => z.id === a.id)) {
+      if (cards.timers && d.tokenTimers) {
+        const token = selected?.tokens.find(t => t.id === a.id)
+        if (token && isLit(token) && token.flame.timer) person.cardTimer = token.flame.timer
+      }
+      if (cards.resources) person.cardResource = cardResource(c.system, a)
+      if (a.id === next) person.upNext = true
+      if (!table.ribbon || !order.includes(a.id)) {
+        if (!cards.hp) person.hp = person.max = null
+        if (!cards.conditions && d.minis) person.conditions = []
+        if (!cards.turns) person.initiative = null
+      }
+    }
+    return person
   })
   const pin = pins.current && Date.now() - pins.current.at < 2700 ? pins.current : null
   const frame: Frame = {
@@ -324,13 +365,17 @@ async function renderView(
     kind,
     rollsEnabled: d.rolls,
     boardId: selected ? s.id : '',
-    movementPaused: !!c.movementPaused,
+    movementPaused: !!c.movementPaused || !!(online && ui.reposition),
     moveStamp: ui.moveStamp,
     camera:
       online && selected && ui.camera?.map === s.id
         ? { key: ui.camera.key, x: ui.camera.x, y: ui.camera.y }
         : undefined,
-    lockPan: !online && !!d.lockPan,
+    lockPan: !online && !!(d.lockPan || lock),
+    tableLocked: !!lock,
+    reposition: guide
+      ? { step: guide.step, guides: placementGuides(guide, ids, !!sight?.observers.length) }
+      : undefined,
     order,
     people,
     active: order.includes(c.active) ? c.active : '',
@@ -343,23 +388,24 @@ async function renderView(
     image: ref(kind === 'handout' ? d.image : kind === 'art' ? s.art : ''),
     body: kind === 'handout' ? d.body : '',
     showTitle: d.title && !s.hideTitle,
-    pin: !online && selected ? pin : null,
+    pin: !online && selected && !guide ? pin : null,
     torch: normal && c.system === 'shadow' && d.torch && torchStarted(c.torch) ? c.torch : null,
     zoom: online ? 100 : d.zoom,
     rotate: !online && d.rotate,
-    follow: !online && !d.minis && d.follow,
-    tvCenter: !online && selected ? s.tvCenter : undefined,
+    follow: !online && !d.minis && !lock && d.follow,
+    tvCenter: !online && selected ? guide?.center || s.tvCenter : undefined,
     // Reserve a stable viewport while there are physical pieces on the TV.
     // A hidden seat or a change of turns must not shift the board beneath them.
     fixed:
-      !online && d.minis && selected
+      lock ||
+      (!online && d.minis && selected
         ? {
             ribbon: d.initiative && d.table?.ribbon !== false,
-            edges: occupiedEdges(d.table || tableDefaults()),
+            edges: occupiedEdges(settings),
           }
-        : undefined,
-    calibrate: !online && ui.calibrate,
-    offset: online ? { x: 0, y: 0 } : d.offset,
+        : undefined),
+    calibrate: !online && !lock && ui.calibrate,
+    offset: online || guide?.center ? { x: 0, y: 0 } : d.offset,
     roll: d.rolls && normal ? publicRoll() : null,
     ids: [],
   }
@@ -391,8 +437,9 @@ async function renderView(
     const b = selected
     b.assets = permittedAssets(b, sight!)
     const baked = dynamic(b) || !!b.walls?.length || !!b.assets.length
-    if (baked || (online && b.fog.length)) {
-      if (new Set(b.fog).size >= b.columns * Math.ceil(b.columns / b.aspect)) {
+    if (baked || b.fog.length) {
+      const { cols, rows } = gridBounds(b)
+      if (b.fog.length >= cols * rows && new Set(b.fog).size >= cols * rows) {
         b.image = ''
       } else if (baked || b.paths.length || (b.image && b.image !== 'paper')) {
         const mask = await maskedMap(b, sight!, baked, !!viewer)
@@ -412,8 +459,10 @@ async function renderView(
     delete b.drawWalls
     delete b.individual
     delete b.remember
+    delete b.partyMarker
+    delete b.tracking
     b.tokens =
-      !online && d.minis
+      !online && (d.minis || guide)
         ? []
         : b.tokens
             .filter(t => ids.has(t.id))

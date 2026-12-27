@@ -14,17 +14,20 @@ import {
   opening,
   openingSpan,
   visibility,
+  partySight,
   wallPoint,
   type WallTool,
 } from './vision'
 import { AssetLayer, PlacementBar, commitAsset, editAsset } from './assets'
 import { assetPosition } from './props'
 import { GridOpacity, torchStyle } from './scene-controls'
+import { GridAlignment } from './alignment'
 import { steady } from './performance'
 import { AddVault, preview } from './lights'
 import { monitor } from './television'
-import { dragCenter, viewportOnMap } from './tabletop'
+import { dragCenter, viewportOnMap, type PlacementGuide } from './tabletop'
 import { TokenHUD } from './token-hud'
+import { MiniatureBar, miniatureSeats, moveMiniature } from './miniatures'
 import { Barriers, Construction, WallPalette, toggleDoor } from './barriers'
 import {
   BrickWall,
@@ -37,6 +40,7 @@ import {
   Eye,
   EyeOff,
   Flame,
+  Footprints,
   X,
   Eraser,
   Grid3X3,
@@ -83,6 +87,8 @@ import {
   aimCamera,
   actor,
   hooks,
+  movementPaused,
+  tableProtected,
   toggleMovement,
   back,
   board,
@@ -118,6 +124,7 @@ type Tool =
   | 'place'
   | 'asset'
   | 'camera'
+  | 'minis'
 const tools: [Tool, LucideIcon, string][] = [
   ['move', Hand, 'Move tokens and pan'],
   ['measure', Ruler, 'Measure distance'],
@@ -138,6 +145,7 @@ const toolTips: Record<string, string> = {
   'Fog of war': 'Cover or reveal the map, one area at a time.',
   'Ping the map': 'Click to signal a location without changing the view.',
   'Pan player view': 'Shift-click to center the TV and online maps. Shift-drag to pan.',
+  'Track miniatures': 'Pick a seat or press 1–9, then tap a square. Drag to pan your own map.',
   'Pause token movement': 'Space · Lock all tokens. Leave the camera and timers running.',
   'Resume token movement': 'Space · Allow the table to move tokens again.',
   Walls: 'Draw rooms and barriers. Add doors or windows.',
@@ -245,6 +253,7 @@ type MapProps = {
   moveStamp?: string
   camera?: Point & { key: string }
   panDisplay?: (p: Point) => void
+  guides?: PlacementGuide[]
 }
 function drawCoords(p: Point, columns: number, rows: number) {
   return p.x * columns + ',' + p.y * rows
@@ -269,7 +278,7 @@ function tokenTarget(b: Board, p: Point, size: number, free: boolean) {
 export function moveToken(id: string, p: Point, player = false) {
   const b = board(),
     token = b.tokens.find(t => t.id === id)
-  if (!token || game.movementPaused || (player && token.hidden)) return
+  if (!token || movementPaused() || (player && token.hidden)) return
   const free = !player && ui.ignoreWalls
   const target = tokenTarget(b, p, token.size, free)
   if (!free && movementBlocked(b, token, target)) {
@@ -315,17 +324,18 @@ export function MapSurface({
   moveStamp = '',
   camera,
   panDisplay,
+  guides,
 }: MapProps) {
   const host = mode === 'gm',
     screen = mode === 'screen'
-  const free = host && !paused && ui.ignoreWalls
+  const locked = host && !!game.display.tableLock
   const [hud, showHUD] = useState<{ id: string; x: number; y: number } | null>(null)
   const [cameraDrag, moveCamera] = useState<Point | null>(null)
   const [focusMark, focusAt] = useState<Point | null>(null)
   const focusTimer = useRef(0)
   const [ignored, ignoreCamera] = useState('')
   const holdTimer = useRef(0)
-  const lastPreview = useRef(0)
+  const previewFrame = useRef(0)
   const hudToken = hud && host && b.tokens.find(t => t.id === hud.id)
   const hudActor = hudToken && actor(hudToken.id)
   const [box, size] = useSize<HTMLDivElement>()
@@ -337,7 +347,21 @@ export function MapSurface({
   const placingAsset = host && !viewing ? ui.assetDraft : null
   const [assetCursor, pointAsset] = useState<Point | null>(null)
   const [draggedAsset, dragAsset] = useState<MapAsset | null>(null)
-  const tool = placingAsset ? 'asset' : placing ? 'place' : viewing ? 'move' : chosen
+  const tool = placingAsset
+    ? 'asset'
+    : placing
+      ? 'place'
+      : viewing || (chosen === 'camera' && locked && !net.room)
+        ? 'move'
+        : chosen
+  const mini = host && tool === 'minis'
+  const physical = host && game.display.minis
+  const free = host && !paused && ui.ignoreWalls && !mini
+  const [selectedMini, selectMini] = useState('')
+  const [revealMini, setRevealMini] = useState(false)
+  const roster = useMemo(() => (physical ? miniatureSeats(b) : []), [physical, b, revision])
+  const selected = roster.find(s => s.a.id === selectedMini)
+  const shared = physical && b.tracking === 'party' && b.partyMarker
   const [wallTool, setWallTool] = useState<WallTool>('wall')
   const [wallSnap, snapWalls] = useState(true)
   const [anchor, setAnchor] = useState<Point | null>(null)
@@ -384,6 +408,7 @@ export function MapSurface({
       : pan.y + (offset.y / 100) * size.height * direction + (target ? (0.5 - target.y) * h : 0)
   const tvView = host ? viewportOnMap(b, game.display, monitor, scene().tvCenter) : null
   function directCamera(p: Point) {
+    if (locked && !net.room) return
     aimCamera(p)
     focusAt(p)
     clearTimeout(focusTimer.current)
@@ -405,6 +430,13 @@ export function MapSurface({
     return { x: view.x, y: view.y }
   }
   useLayoutEffect(() => {
+    if (screen && !panDisplay && gesture.current?.mode === 'camera') {
+      gesture.current = null
+      contacts.current.clear()
+      moveCamera(null)
+    }
+  }, [screen, !!panDisplay])
+  useLayoutEffect(() => {
     if (!camera) return
     // A camera jump changes the map coordinate under a held pointer. Release
     // the draft so a player's mouse-up cannot send an unintended token move.
@@ -425,6 +457,7 @@ export function MapSurface({
     () => () => {
       clearTimeout(focusTimer.current)
       clearTimeout(holdTimer.current)
+      cancelAnimationFrame(previewFrame.current)
       if (host && gesture.current?.mode === 'camera') hooks.panTV(null)
     },
     [],
@@ -445,6 +478,10 @@ export function MapSurface({
     setPan({ x: 0, y: 0 })
   }
   function pick(t: Tool) {
+    if (t === 'minis' && ui.ignoreWalls) {
+      ui.ignoreWalls = false
+      toast('Miniature moves follow walls and painted fog.')
+    }
     toolSet(t)
     setAnchor(null)
     drawWalls([])
@@ -464,6 +501,34 @@ export function MapSurface({
     if (!host) return
     const cancel = (e: KeyboardEvent) => {
       if (hud) return
+      if (
+        !ui.stack.length &&
+        !viewing &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !e.metaKey &&
+        !(e.target instanceof Element && e.target.closest('input,textarea,select,[contenteditable]')) &&
+        physical &&
+        (mini || tool === 'move') &&
+        b.tracking !== 'party' &&
+        b.tracking !== 'manual' &&
+        /^[1-9]$/.test(e.key) &&
+        !e.repeat &&
+        !gesture.current
+      ) {
+        const seat = roster.find(s => s.number === Number(e.key))
+        e.preventDefault()
+        selectMini(seat?.a.id || '')
+        if (!seat) return toast('No visible miniature in seat ' + e.key + '.')
+        pick('minis')
+        return
+      }
+      if (e.key === 'Escape' && !ui.stack.length && mini) {
+        e.preventDefault()
+        gesture.current = null
+        pick('move')
+        return
+      }
       if (
         e.key === 'Escape' &&
         !ui.stack.length &&
@@ -491,7 +556,7 @@ export function MapSurface({
     }
     window.addEventListener('keydown', cancel, true)
     return () => window.removeEventListener('keydown', cancel, true)
-  }, [host, tool, anchor, viewing, hud])
+  }, [host, tool, anchor, viewing, hud, physical, roster])
   useEffect(() => {
     if (!host) return
     ui.wallEditor = ''
@@ -594,6 +659,10 @@ export function MapSurface({
   function start(e: PointerEvent & { currentTarget: HTMLDivElement }) {
     if ((screen && !panDisplay) || e.button > 1 || hud) return
     e.preventDefault()
+    if (locked && !net.room && e.button === 0 && (tool === 'camera' || (e.shiftKey && !viewing))) {
+      toast('Table locked. Use Reposition miniatures to move the TV map.')
+      return
+    }
     const p = local(e)
     const first = { x: e.clientX, y: e.clientY }
     contacts.current.set(e.pointerId, first)
@@ -620,7 +689,11 @@ export function MapSurface({
           ? host
             ? 'camera'
             : 'ping'
-          : tool
+          : mini && physical && b.tracking === 'manual'
+            ? revealMini
+              ? 'reveal'
+              : 'hide'
+            : tool
     const prop = (e.target as Element).closest<HTMLElement>('[data-asset]')
     const asset =
       mode === 'move' && e.button === 0 && host && !viewing && prop && !token
@@ -684,18 +757,20 @@ export function MapSurface({
       moveCamera(point)
       // During a drag only the TV needs live point updates. Share one
       // full frame with the room on release, even on slow laptops.
-      if (host && performance.now() - lastPreview.current > 15) {
-        hooks.panTV(point)
-        lastPreview.current = performance.now()
+      if (host && !locked) {
+        cancelAnimationFrame(previewFrame.current)
+        previewFrame.current = requestAnimationFrame(() => {
+          if (gesture.current === g) hooks.panTV(point)
+        })
       }
     } else if (g.mode === 'asset') pointAsset(assetPosition(b, p, free || e.altKey))
-    else if (g.mode === 'move') {
+    else if (g.mode === 'move' || g.mode === 'minis') {
       if (g.asset)
         dragAsset({
           ...g.asset,
           ...assetPosition(b, { x: g.asset.x + dx / w, y: g.asset.y + dy / h }, free || e.altKey),
         })
-      else if (g.token) {
+      else if (g.mode === 'move' && g.token) {
         if (!paused && g.moveStamp === moveStamp)
           setGhost({ ...g.token, ...tokenTarget(b, p, g.token.size, free) })
       } else {
@@ -746,6 +821,11 @@ export function MapSurface({
       if (g.mode === 'asset' && host && ui.assetDraft) {
         commitAsset(assetPosition(b, p, free || e.altKey))
         if (!ui.assetDraft) pick('move')
+      } else if (g.mode === 'minis' && physical && !g.moved && g.moveStamp === moveStamp) {
+        const door = hitWall(b, p, 0.2)
+        if (door?.kind === 'door') toggleDoor(door)
+        else if (plane.current?.contains(document.elementFromPoint(e.clientX, e.clientY)))
+          moveMiniature(selected?.a.id || '', p)
       } else if (g.mode === 'place' && host) positionHere(p)
       else if (g.mode === 'move' && g.asset && host && !viewing) {
         if (g.moved)
@@ -812,12 +892,13 @@ export function MapSurface({
   const gridId = 'grid-' + mode
   const mask = useMemo(
     () =>
-      fogRuns(veil ? [...veil] : b.fog, cols)
+      fogRuns(veil ? [...veil] : b.fog, b)
         .map(r => 'M' + r.x + ',' + r.y + 'h' + (r.length + 0.01) + 'v1.01H' + r.x + 'z')
         .join(''),
-    [veil, b.fog, cols],
+    [veil, b.fog, cols, b.gridOrigin],
   )
-  const isFog = tool === 'hide' || tool === 'reveal'
+  const miniFog = mini && physical && b.tracking === 'manual'
+  const isFog = tool === 'hide' || tool === 'reveal' || miniFog
   const making = tool === 'walls'
   const origin = ghost && b.tokens.find(t => t.id === ghost.id)
   const blocked =
@@ -826,7 +907,10 @@ export function MapSurface({
   // Local camera motion changes only the projection. GM mutations increment
   // revision, token previews change the trace, and guests receive fresh boards.
   const viewer = viewing && ui.eyes !== '*' ? ui.eyes : ''
-  const sight = useMemo(() => visibility(trace, people, viewer), [trace, people, viewer, revision])
+  const sight = useMemo(
+    () => (shared && !viewer ? partySight(trace, people) : visibility(trace, people, viewer)),
+    [trace, people, viewer, shared, revision],
+  )
   const eyes = !viewing
     ? []
     : people.filter(
@@ -913,7 +997,15 @@ export function MapSurface({
             aria-hidden="true"
           >
             <defs>
-              <pattern id={gridId} width="1" height="1" patternUnits="userSpaceOnUse">
+              <pattern
+                id={gridId}
+                width="1"
+                height="1"
+                patternUnits="userSpaceOnUse"
+                patternTransform={
+                  b.gridOrigin ? 'translate(' + b.gridOrigin.x + ' ' + b.gridOrigin.y + ')' : undefined
+                }
+              >
                 <path d="M0 1V0H1" stroke="#100e11" stroke-width=".076" opacity=".75" fill="none" />
                 <path d="M0 1V0H1" stroke="#fff" stroke-width=".034" fill="none" />
               </pattern>
@@ -975,6 +1067,24 @@ export function MapSurface({
               />
             )}
           </svg>
+          {guides && (
+            <div class="placement-guides" aria-label="Miniature positions">
+              {guides.map(g => (
+                <span
+                  key={g.number}
+                  style={{
+                    top: g.y * 100 + '%',
+                    left: g.x * 100 + '%',
+                    width: (g.size * w) / cols + 'px',
+                    fontSize: clamp(((g.size * w) / cols) * 0.48, 10, 54) + 'px',
+                    transform: 'translate(-50%,-50%)' + (rotate ? ' rotate(180deg)' : ''),
+                  }}
+                >
+                  {g.number}
+                </span>
+              ))}
+            </div>
+          )}
           {host && !viewing && (
             <>
               <Construction b={b} start={anchor} draft={walls} blocked={blocked} />
@@ -990,7 +1100,7 @@ export function MapSurface({
                   {b.unit}
                 </div>
               )}
-              {tool === 'move' &&
+              {(tool === 'move' || (mini && !miniFog)) &&
                 b.walls
                   ?.filter(w => w.kind === 'door')
                   .map((door, i) => (
@@ -1014,6 +1124,7 @@ export function MapSurface({
             const a = people.find(x => x.id === t.id)
             if (!a || (!host && (a.hidden || t.hidden || fogged(b, t)))) return null
             if (viewing && !sight.visible.has(t.id)) return null
+            if (viewing && shared && !viewer && a.kind !== 'Enemy') return null
             const pos = !blocked && ghost?.id === t.id ? ghost : t
             const px = (0.9 * t.size * w) / cols
             const classes = [
@@ -1022,6 +1133,8 @@ export function MapSurface({
               turn === t.id ? 'turn' : '',
               a.hidden || t.hidden || fogged(b, t) || (host && !sight.visible.has(t.id)) ? 'hidden' : '',
               controlled === t.id ? 'owned' : '',
+              mini && physical && !shared && !miniFog && t.id === selected?.a.id ? 'mini-active' : '',
+              shared && !viewing && a.kind !== 'Enemy' ? 'individual-position' : '',
             ].join(' ')
             return (
               <button
@@ -1094,6 +1207,16 @@ export function MapSurface({
               </button>
             )
           })}
+          {shared && !viewing && (
+            <span
+              class="party-marker"
+              aria-label="Party position"
+              title="Party marker"
+              style={{ top: shared.y * 100 + '%', left: shared.x * 100 + '%', width: w / cols + 'px' }}
+            >
+              <UsersRound size="64%" />
+            </span>
+          )}
           {line.length === 2 && (
             <div class="measure-label" style={{ top: line[1].y * 100 + '%', left: line[1].x * 100 + '%' }}>
               {+(pointsDistance(line[0], line[1], cols, rows) * b.scale).toFixed(1)} {b.unit}
@@ -1216,7 +1339,7 @@ export function MapSurface({
               {tool === 'camera' && host && (
                 <div class="tool-extra glass camera-tool">
                   <MonitorUp size={16} />
-                  <strong>Player view</strong>
+                  <strong>{locked ? 'Online only' : 'Player view'}</strong>
                   <small>Click to center · Drag to pan</small>
                   <button onClick={() => directCamera({ x: 0.5, y: 0.5 })}>Recenter</button>
                   <button aria-label="Finish panning" title="Finish panning" onClick={() => pick('move')}>
@@ -1239,7 +1362,18 @@ export function MapSurface({
                   started={!!anchor}
                 />
               )}
-              {isFog && (
+              {mini && (
+                <MiniatureBar
+                  roster={roster}
+                  selected={selected}
+                  choose={s => selectMini(s.a.id)}
+                  reveal={revealMini}
+                  paint={setRevealMini}
+                  coverAll={() => fogAll(true)}
+                  exit={() => pick('move')}
+                />
+              )}
+              {isFog && !mini && (
                 <div class="tool-extra glass">
                   <button class={tool === 'hide' ? 'selected' : ''} onClick={() => pick('hide')}>
                     Cover
@@ -1287,16 +1421,24 @@ export function MapSurface({
                       key={k}
                       label={title}
                       icon={Icon}
-                      active={k === tool || (k === 'hide' && isFog)}
-                      pressed={k === tool || (k === 'hide' && isFog)}
+                      active={k === tool || (k === 'hide' && isFog && !mini)}
+                      pressed={k === tool || (k === 'hide' && isFog && !mini)}
                       onClick={() => pick(k)}
                     />
                   ))}
                 {host && (
                   <>
                     <IconBtn
+                      label="Track miniatures"
+                      icon={Footprints}
+                      active={mini}
+                      pressed={mini}
+                      onClick={() => pick(mini ? 'move' : 'minis')}
+                    />
+                    <IconBtn
                       label="Pan player view"
                       icon={MonitorUp}
+                      disabled={locked && !net.room}
                       active={tool === 'camera'}
                       pressed={tool === 'camera'}
                       onClick={() => pick(tool === 'camera' ? 'move' : 'camera')}
@@ -1333,7 +1475,7 @@ export function MapSurface({
                     <IconBtn label="Manage tokens" icon={UsersRound} onClick={() => open('tokens')} />
                     <IconBtn
                       label="GM free move"
-                      disabled={paused}
+                      disabled={paused || mini}
                       pressed={free}
                       active={free}
                       icon={Ghost}
@@ -1380,7 +1522,7 @@ export function BattleMap() {
     <MapSurface
       b={board()}
       mode="gm"
-      paused={!!game.movementPaused}
+      paused={movementPaused()}
       moveStamp={ui.moveStamp}
       people={game.actors}
       src={imageSrc}
@@ -1393,18 +1535,24 @@ export function BattleMap() {
 }
 export function BoardSettings() {
   const b = board()
-  const original = useRef({ columns: b.columns, fog: b.fog, aspect: b.aspect })
+  const [aligning, align] = useState(false)
+  const original = useRef({ columns: b.columns, fog: b.fog, aspect: b.aspect, gridOrigin: b.gridOrigin })
+  const locked = !!game.display.tableLock
   const protect = !!(net.room || net.display || b.fog.length)
   function setMap(image: string) {
-    if (b.image === image) return
+    if (b.image === image || tableProtected()) return
     checkpoint()
     const blank = !image || image === 'paper'
     const keepAspect = blank && (!b.image || b.image === 'paper')
     b.image = image
+    delete b.gridOrigin
+    b.columns = Math.round(b.columns)
+    delete b.tracking
+    delete b.partyMarker
     for (const t of b.tokens) delete t.explored
     if (!keepAspect) b.aspect = game.files[image]?.aspect || 1.5
     b.fog = protect ? coveredGrid(b) : []
-    original.current = { columns: b.columns, fog: b.fog, aspect: b.aspect }
+    original.current = { columns: b.columns, fog: b.fog, aspect: b.aspect, gridOrigin: b.gridOrigin }
     change()
     if (protect) toast('New map covered. Use Fog of war to reveal it.')
   }
@@ -1414,13 +1562,29 @@ export function BoardSettings() {
       .filter(f => !f.audio && !f.pdf)
       .map(f => [f.name, f.id]),
   ]
+  if (aligning)
+    return (
+      <GridAlignment
+        b={b}
+        cancel={() => align(false)}
+        apply={grid => {
+          if (tableProtected()) return
+          checkpoint()
+          b.fog = remapFog(b, grid)
+          Object.assign(b, grid)
+          original.current = { columns: b.columns, fog: b.fog, aspect: b.aspect, gridOrigin: b.gridOrigin }
+          align(false)
+          change()
+        }}
+      />
+    )
   return (
     <Modal
       title="Map settings"
       icon={Settings2}
       footer={
         <>
-          <Button label="New map" icon={MapPlus} click={() => open('newMap')} />
+          <Button label="New map" icon={MapPlus} disabled={locked} click={() => open('newMap')} />
           <div class="fill" />
           <Button primary label="Done" click={back} />
         </>
@@ -1428,11 +1592,17 @@ export function BoardSettings() {
     >
       <Section
         title="Background"
-        action={<FileBtn label="Upload map" cls="small" onFile={f => upload(f, setMap)} />}
+        action={
+          <FileBtn label="Upload map" cls="small" disabled={locked} onFile={f => upload(f, setMap)} />
+        }
       >
         <div class="map-library">
           {choices.map(([name, id]) => (
-            <button class={'map-choice ' + (b.image === id ? 'chosen' : '')} onClick={() => setMap(id)}>
+            <button
+              disabled={locked}
+              class={'map-choice ' + (b.image === id ? 'chosen' : '')}
+              onClick={() => setMap(id)}
+            >
               {id && id !== 'paper' ? (
                 <img src={imageSrc(id)} alt="" />
               ) : (
@@ -1450,6 +1620,20 @@ export function BoardSettings() {
         </small>
       </Section>
       <Section title="Grid and ruler">
+        {b.image && b.image !== 'paper' && (
+          <Button
+            label="Align printed grid"
+            disabled={locked}
+            icon={Grid3X3}
+            click={() => {
+              ui.toast = ''
+              align(true)
+            }}
+          />
+        )}
+        {locked && (
+          <small>Unlock the table in Projector to change the background or grid dimensions.</small>
+        )}
         <CheckLine
           label="Show grid"
           value={b.grid}
@@ -1490,13 +1674,15 @@ export function BoardSettings() {
         <div class="line">
           <Num
             label="Columns"
-            value={b.columns}
+            value={+b.columns.toFixed(3)}
+            step={b.gridOrigin ? 0.01 : 1}
+            disabled={locked}
             min={4}
             max={80}
             set={v => {
-              if (v !== b.columns) {
+              if (v !== b.columns && !tableProtected()) {
                 checkpoint()
-                b.fog = remapFog(original.current, v)
+                b.fog = remapFog(original.current, { ...b, columns: v })
                 b.columns = v
                 change()
               }
@@ -1549,6 +1735,8 @@ export function BoardSettings() {
               delete b.drawWalls
               delete b.individual
               delete b.remember
+              delete b.tracking
+              delete b.partyMarker
               b.paths = []
               b.assets = []
               b.fog = []
@@ -1674,14 +1862,23 @@ export function NewMap({ initial = '' }: { initial?: string }) {
     [rows, down] = useState(16)
   const [scale, step] = useState(board().scale),
     [unit, units] = useState(board().unit)
-  const [image, background] = useState(initial)
+  const [image, setImage] = useState(initial)
+  const [aligning, align] = useState(false)
+  const [gridOrigin, origin] = useState<Point | undefined>()
+  function background(key: string) {
+    if (key !== image) {
+      origin(undefined)
+      across(Math.round(columns))
+    }
+    setImage(key)
+  }
   const [cover, setCover] = useState(!!(net.room || net.display))
   const file =
     game.files[image] || (image && image !== 'paper' ? { aspect: 1.5, name: 'Map background' } : undefined)
   const aspect = file?.aspect || columns / rows
   const valid = aspect >= 1 / 6 && aspect <= 6
   function create() {
-    if (!valid) return
+    if (!valid || tableProtected()) return
     if (game.scenes.length >= 300) {
       toast('Make room for another scene first.', true)
       return
@@ -1689,7 +1886,7 @@ export function NewMap({ initial = '' }: { initial?: string }) {
     const s = makeScene(name.trim() || 'Untitled map', scene().art)
     s.mapFirst = true
     const b = s.board
-    Object.assign(b, { columns, aspect, scale, unit, image, vision: 'day' })
+    Object.assign(b, { columns, aspect, scale, unit, image, gridOrigin, vision: 'day' })
     if (cover) b.fog = coveredGrid(b)
     ui.wallEditor = s.id
     game.scenes.push(s)
@@ -1700,6 +1897,18 @@ export function NewMap({ initial = '' }: { initial?: string }) {
         : 'Daylight sight is on. Place a hero to reveal the map.',
     )
   }
+  if (aligning)
+    return (
+      <GridAlignment
+        b={{ image, columns, aspect, gridOrigin }}
+        cancel={() => align(false)}
+        apply={grid => {
+          across(grid.columns)
+          origin(grid.gridOrigin)
+          align(false)
+        }}
+      />
+    )
   return (
     <Modal
       title="New map"
@@ -1727,8 +1936,16 @@ export function NewMap({ initial = '' }: { initial?: string }) {
           <FileBtn label={file ? 'Replace image' : 'Upload map'} onFile={f => upload(f, background)} />
         </div>
       </div>
+      {file && <Button label="Align printed grid" icon={Grid3X3} click={() => align(true)} />}
       <div class="line">
-        <Num label="Columns" min={4} max={80} value={columns} set={across} />
+        <Num
+          label="Columns"
+          min={4}
+          max={80}
+          value={+columns.toFixed(3)}
+          step={gridOrigin ? 0.01 : 1}
+          set={across}
+        />
         {file ? (
           <small class="fill">Image proportions · {+(columns / aspect).toFixed(1)} rows</small>
         ) : (

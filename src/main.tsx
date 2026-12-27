@@ -57,6 +57,7 @@ import {
   Quick,
 } from './encounter'
 import { Display, DisplayMenu } from './display'
+import { RepositionMenu } from './television'
 import { Guest, OnlineMenu } from './online'
 import { initRooms, room } from './room'
 
@@ -142,6 +143,8 @@ function Panel() {
       return <Handouts />
     case 'display':
       return <DisplayMenu />
+    case 'reposition':
+      return <RepositionMenu />
     case 'room':
       return <OnlineMenu initial={id} />
     default:
@@ -162,6 +165,16 @@ function onKey(e: KeyboardEvent) {
     return
   }
   if (sheet()) {
+    if (
+      ['display', 'reposition'].includes(sheet()!.name) &&
+      e.key.toLowerCase() === 'b' &&
+      !e.metaKey &&
+      !e.ctrlKey &&
+      !e.altKey
+    ) {
+      e.preventDefault()
+      toggleBlackout()
+    }
     if (document.querySelector('.sound-pads') && /^[1-9]$/.test(e.key) && !e.metaKey && !e.ctrlKey)
       effect(sounds[Number(e.key) - 1])
     return

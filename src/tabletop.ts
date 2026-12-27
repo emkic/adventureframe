@@ -1,4 +1,17 @@
-import { clamp, type TableSettings, type Zone, type Board, type Point, type DisplaySettings } from './model'
+import {
+  activeScene,
+  clamp,
+  phase,
+  type Actor,
+  type Campaign,
+  type TableSettings,
+  type Zone,
+  type Board,
+  type Point,
+  type DisplaySettings,
+  type CardSettings,
+} from './model'
+import { dynamic, partySight, visibility, type Sight } from './vision'
 
 export type ScreenReport = {
   width: number
@@ -8,6 +21,7 @@ export type ScreenReport = {
   full: boolean
   boardWidth?: number
   boardHeight?: number
+  mapWidth?: number
   guidePx: number
 }
 
@@ -21,6 +35,35 @@ export const tableDefaults = (): TableSettings => ({
   cardScale: 100,
   ribbon: true,
 })
+export const cardDefaults: CardSettings = {
+  layout: 'auto',
+  hp: true,
+  conditions: true,
+  turns: true,
+  next: true,
+  timers: true,
+  resources: false,
+}
+export function cardResource(system: string, a: Actor) {
+  if (system === 'shadow') return a.luck ? 'Luck ready' : 'No luck'
+  if (system === '5e') {
+    const total = a.slots.reduce((sum, n) => sum + n, 0)
+    const used = a.spent.reduce((sum, n) => sum + n, 0)
+    if (total) return total - used + '/' + total + ' slots'
+  }
+}
+
+// Use the public order only. No GM names or hidden initiative positions
+// should be inferred from the next-turn badge.
+export function nextSeat(c: Campaign, order: string[]) {
+  const index = order.indexOf(c.active)
+  if (index < 0) return ''
+  for (let step = 1; step < order.length; step++) {
+    const id = order[(index + step) % order.length]
+    if (!c.skipDown || c.actors.some(a => a.id === id && a.hp > 0)) return id
+  }
+  return ''
+}
 
 // The full panel is the physical reference, independent of the size of the
 // map, browser chrome, initiative strip and unused margins. Fullscreen uses
@@ -94,6 +137,81 @@ export function occupiedEdges(t: TableSettings) {
   return { top: sides.has(180), right: sides.has(270), bottom: sides.has(0), left: sides.has(90) }
 }
 
+// Use the exact same visibility decisions for camera follow, seats and printed
+// placement numbers. A slot in initiative is never proof that a piece is public.
+export function publicRoster(b: Board, actors: Actor[], sight: Sight | null) {
+  const tokens = new Map(b.tokens.map(t => [t.id, t]))
+  return actors.filter(a => {
+    const token = tokens.get(a.id)
+    if (a.hidden || token?.hidden) return false
+    if (!sight) return true
+    return token ? sight.visible.has(a.id) : !(dynamic(b) && a.kind === 'Enemy')
+  })
+}
+export function publicOrder(c: Campaign, seen: Actor[]) {
+  if (!c.display.initiative || phase(c) === 'idle') return []
+  const ids = new Set(seen.filter(a => c.display.enemyOrder || a.kind !== 'Enemy').map(a => a.id))
+  return c.order.filter(id => ids.has(id))
+}
+
+// Freeze the current framing, including space that would otherwise disappear
+// at the end of a turn. Only campaign units are saved, never device pixels.
+export function lockTable(c: Campaign) {
+  const s = activeScene(c),
+    d = c.display
+  const b = s.board,
+    t = d.table ?? tableDefaults()
+  const seen = publicRoster(b, c.actors, d.minis ? partySight(b, c.actors) : visibility(b, c.actors))
+  const order = publicOrder(c, seen)
+  if (d.follow && !d.minis && order.includes(c.active)) {
+    const focus = b.tokens.find(token => token.id === c.active)
+    if (focus) s.tvCenter = { x: focus.x, y: focus.y }
+  }
+  d.follow = false
+  const visible = new Set(seen.filter(a => a.kind !== 'Enemy').map(a => a.id))
+  const seats = d.minis ? t.zones : t.zones.filter(z => visible.has(z.id))
+  d.tableLock = {
+    ribbon: t.ribbon && d.initiative && (d.minis || order.length > 0),
+    edges: occupiedEdges({ ...t, zones: seats }),
+    cardScale: t.cardScale,
+  }
+}
+
+export type PlacementGuide = Point & { number: number; size: number }
+export type Reposition = {
+  step: 'lift' | 'move' | 'place'
+  center?: Point
+  pieces: (PlacementGuide & { id: string })[]
+}
+
+export function placementPieces(c: Campaign) {
+  const b = activeScene(c).board
+  const single = c.display.minis && b.tracking === 'party' && b.partyMarker
+  const sight = single ? partySight(b, c.actors) : visibility(b, c.actors)
+  const seats = c.display.table?.zones || []
+  const ids = new Set([...seats.map(z => z.id), ...b.tokens.map(t => t.id)])
+  const tokens = new Map(b.tokens.map(t => [t.id, t]))
+  const pieces: Reposition['pieces'] = []
+  if (single && sight.observers.length)
+    pieces.push({ id: '', number: 1, x: single.x, y: single.y, size: 1 })
+  for (const id of ids) {
+    const t = tokens.get(id)
+    if (single && c.actors.find(a => a.id === id)?.kind !== 'Enemy') continue
+    if (t && sight.visible.has(id))
+      pieces.push({ id, x: t.x, y: t.y, size: t.size, number: pieces.length + 1 })
+  }
+  return pieces
+}
+export function placementGuides(
+  session: Reposition,
+  seen: Set<string>,
+  markerVisible: boolean,
+): PlacementGuide[] {
+  return session.pieces
+    .filter(t => (t.id ? seen.has(t.id) : markerVisible))
+    .map(({ x, y, number, size }) => ({ x, y, number, size }))
+}
+
 // Camera coordinates are fractions of the map, independent of either screen's
 // resolution, grid calibration and local browser zoom.
 export function viewportOnMap(
@@ -105,7 +223,8 @@ export function viewportOnMap(
   const width = monitor?.boardWidth || 0,
     height = monitor?.boardHeight || 0
   const actual = monitor && d.table?.actualSize ? b.columns * physicalCell(d.table, monitor) : 0
-  const mapWidth = actual || (Math.min(width, height * b.aspect) * d.zoom) / 100
+  const mapWidth =
+    (d.tableLock && monitor?.mapWidth) || actual || (Math.min(width, height * b.aspect) * d.zoom) / 100
   const w = mapWidth ? width / mapWidth : 0,
     h = mapWidth ? (height * b.aspect) / mapWidth : 0
   const sign = d.rotate ? -1 : 1

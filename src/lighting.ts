@@ -1,5 +1,5 @@
 import { explorationSize, fogRuns, type Actor, type Board, type Barrier, type Point } from './model'
-import { dynamic, visibility, visionKey, type Sight } from './vision'
+import { dynamic, partySight, visibility, visionKey, type Sight } from './vision'
 
 type Context = CanvasRenderingContext2D
 const night = '#080a10'
@@ -26,11 +26,11 @@ export function paintGrid(ctx: Context, b: Board) {
   ctx.save()
   const { x, y } = grid(ctx, b)
   ctx.beginPath()
-  for (let i = 0; i <= x; i++) {
+  for (let i = b.gridOrigin?.x || 0; i <= x; i++) {
     ctx.moveTo(i, 0)
     ctx.lineTo(i, y)
   }
-  for (let i = 0; i <= y; i++) {
+  for (let i = b.gridOrigin?.y || 0; i <= y; i++) {
     ctx.moveTo(0, i)
     ctx.lineTo(x, i)
   }
@@ -306,7 +306,7 @@ export class LightingRenderer {
         glow.drawImage(this.mask, 0, 0, motion.width, motion.height)
         const cell = motion.width / b.columns
         const row = (motion.height * b.aspect) / b.columns
-        for (const r of fogRuns(b.fog, b.columns))
+        for (const r of fogRuns(b.fog, b))
           glow.clearRect(
             Math.floor(r.x * cell) - 1,
             Math.floor(r.y * row) - 1,
@@ -337,17 +337,21 @@ let archive: LightingRenderer | undefined
 const remembered = new WeakMap<object, string>()
 // Only committed positions leave footprints. Each observer stores a compact
 // binary mask in its own token, never the source artwork, monsters or GM ink.
-export function recordExploration(b: Board, actors: Actor[]) {
+export function recordExploration(b: Board, actors: Actor[], sharedMarker = false) {
   if (!b.remember || !dynamic(b)) return
-  const sight = visibility(b, actors)
+  const marker = sharedMarker && b.tracking === 'party' && b.partyMarker
+  const sight = marker ? partySight(b, actors) : visibility(b, actors)
+  if (!sight.observers.length) return
   const { width, height, bytes } = explorationSize(b.aspect)
   const fog = b.fog.join('|')
-  const runs = fogRuns(b.fog, b.columns)
+  let runs: ReturnType<typeof fogRuns> | undefined
   archive ??= new LightingRenderer(true)
   for (const t of sight.observers) {
+    const owner = marker || t
     const solo = { ...sight, observers: [t] }
     const key = visionKey(b, solo, false) + fog
-    if (t.explored && remembered.get(t) === key) continue
+    if (owner.explored && remembered.get(owner) === key) continue
+    runs ??= fogRuns(b.fog, b)
     const { visible } = archive.coverage(b, solo, width, height, true)
     const w = width / b.columns,
       h = (height * b.aspect) / b.columns
@@ -359,7 +363,7 @@ export function recordExploration(b: Board, actors: Actor[]) {
         Math.ceil(h) + 1,
       )
     const pixels = visible.getImageData(0, 0, width, height).data
-    const bits = decodeTrail(t.explored, bytes)
+    const bits = decodeTrail(owner.explored, bytes)
     let dirty = false
     // Leave a narrow margin around the edge of sight. Upscaling a tiny
     // remembered mask must never light pixels just beyond a closed door.
@@ -377,8 +381,8 @@ export function recordExploration(b: Board, actors: Actor[]) {
         dirty = true
       }
     }
-    if (dirty || !t.explored) t.explored = encodeTrail(bits)
-    remembered.set(t, key)
+    if (dirty || !owner.explored) owner.explored = encodeTrail(bits)
+    remembered.set(owner, key)
   }
 }
 

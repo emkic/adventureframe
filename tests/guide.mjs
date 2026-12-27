@@ -70,6 +70,10 @@ try {
     'TV camera',
     'Token wheel',
     'Conditions',
+    'Trace the printed grid',
+    'Crawling by torchlight',
+    'Choose a miniature',
+    'Place the pieces',
   ]) {
     await p.locator('[data-expand="' + label + '"]').click()
     assert.equal(await p.locator('#imageTitle').textContent(), label)
@@ -90,7 +94,17 @@ try {
   assert.ok(file.equals(await readFile('examples/The-Dawn-Thief.adventure.json')))
   assert.ok((await p.locator('body').innerText()).includes('Total range'))
   const guideText = await p.locator('body').innerText()
-  for (const control of ['Shift + F10', 'Shift + N', 'Lock display dragging', 'freeze all token movement'])
+  for (const control of [
+    'Shift + F10',
+    'Shift + N',
+    'Lock display dragging',
+    'freeze all token movement',
+    'Align printed grid',
+    'Lock table',
+    'Track miniatures',
+    'Reposition miniatures',
+    'Follow play',
+  ])
     assert.ok(guideText.includes(control))
   assert.ok(!guideText.includes('Shift + Space'))
   assert.deepEqual(errs, [])

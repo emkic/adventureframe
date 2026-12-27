@@ -106,6 +106,7 @@ export function Modal({
   small = false,
   footer,
   cls = '',
+  dismiss,
 }: {
   title: string
   children?: ComponentChildren
@@ -114,9 +115,11 @@ export function Modal({
   small?: boolean
   footer?: ComponentChildren
   cls?: string
+  dismiss?: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const start = useRef(false)
+  const leave = dismiss || back
   useEffect(() => {
     const el = dialog.current!
     el.showModal()
@@ -133,18 +136,18 @@ export function Modal({
         start.current = e.target === dialog.current
       }}
       onClick={e => {
-        if (e.target === dialog.current && start.current) back()
+        if (e.target === dialog.current && start.current) leave()
       }}
       onCancel={e => {
         e.preventDefault()
-        back()
+        leave()
       }}
     >
       <div class="modal-inner">
         <header class="modal-head">
-          {ui.stack.length > 1 && <IconBtn label="Back" icon={ArrowLeft} onClick={back} />}
+          {ui.stack.length > 1 && !dismiss && <IconBtn label="Back" icon={ArrowLeft} onClick={back} />}
           {Icon && <Icon class="gold" size={22} />} <h2>{title}</h2>
-          <IconBtn label="Close" icon={X} size={21} onClick={close} />
+          <IconBtn label="Close" icon={X} size={21} onClick={dismiss || close} />
         </header>
         <div class="modal-body">{children}</div>
         {footer && <footer class="modal-foot">{footer}</footer>}
@@ -301,6 +304,7 @@ export function Num({
   max = 99999,
   step = 1,
   compact = false,
+  disabled = false,
 }: {
   label: string
   value: number
@@ -309,6 +313,7 @@ export function Num({
   max?: number
   step?: number
   compact?: boolean
+  disabled?: boolean
 }) {
   // Keep a draft only during typing. A preset or remote update can then
   // change the displayed value in the very same render as the underlying rule.
@@ -324,6 +329,7 @@ export function Num({
       <input
         aria-label={label}
         type="number"
+        disabled={disabled}
         inputMode={min >= 0 && step === 1 ? 'numeric' : 'decimal'}
         min={min}
         max={max}
@@ -418,6 +424,7 @@ export function FileBtn({
   icon: Icon = ImagePlus,
   cls = '',
   multiple = false,
+  disabled = false,
 }: {
   label: string
   accept?: string
@@ -425,6 +432,7 @@ export function FileBtn({
   icon?: LucideIcon
   cls?: string
   multiple?: boolean
+  disabled?: boolean
 }) {
   const ref = useRef<HTMLInputElement>(null)
   const [pending, set] = useState(false)
@@ -432,7 +440,7 @@ export function FileBtn({
     <>
       <Button
         label={pending ? 'Reading…' : label}
-        disabled={pending}
+        disabled={pending || disabled}
         cls={cls}
         icon={Icon}
         click={() => ref.current?.click()}
@@ -442,6 +450,7 @@ export function FileBtn({
         type="file"
         aria-label={label + ' file'}
         multiple={multiple}
+        disabled={disabled}
         accept={accept}
         ref={ref}
         onChange={async e => {

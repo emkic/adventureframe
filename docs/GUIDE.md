@@ -24,6 +24,8 @@ For practice in another campaign, use **Battle map → Lighting → Try a torchl
 
 Choose **Scenes → New map** on the right. Pick slate, parchment or an uploaded image. Set dimensions and units, then select **Create map**. Trace barriers over a picture yourself. The pencil leaves freehand marks that do not affect movement.
 
+**Align a printed grid.** Choose **Align printed grid** on a new image or in **Map settings**. Drag between opposite corners of a block three squares wide and three high. Zoom in for accuracy. Check the lines near both ends of the map. If they drift, adjust **Cell size (px)**. If the spacing matches, use the arrows or **First line X** and **First line Y** to shift the overlay. Choose **Apply alignment**. The preview stays on the GM screen. Narrow borders count as partial squares and the original art stays intact.
+
 | Tool under **Walls** | How it works |
 | --- | --- |
 | **Wall** | Drag or tap two endpoints. Solid walls block movement, sight and light. |
@@ -86,16 +88,21 @@ On the right, open **Scenes → Scene settings**. Changes to the form take effec
 ## Play on a TV
 
 1. Extend the desktop. Choose **Player display → Open display**, move the player window onto the TV and double-click for full screen. Use 100% browser zoom and turn off TV overscan.
-2. In **Projector**, show the battle map and turn on **Auto-size grid for miniatures**. Enter your screen’s diagonal in inches. Leave **Base size** at 25.4 mm for one-inch squares. Adventure Frame reads the external screen resolution and recalculates on resize.
+2. In **Projector**, show the battle map and turn on **Auto-size grid for miniatures**. Enter your screen’s diagonal in inches. Leave **Base size** at 25.4 mm for one-inch squares. Adventure Frame reads the external screen resolution. Finish sizing the window before locking the table.
 3. Browsers cannot reliably report physical inches. Turn on **Show reference squares** and measure all three squares together. They should span three inches, or 76.2 mm. Enter the actual measured width in millimeters and choose **Calibrate** if needed. Check again after changing displays.
 4. Large maps keep their scale and may extend beyond the screen. Under **Map position**, drag the preview to center the TV on a room or use the arrow keys to pan one square. **Use physical miniatures** hides digital pieces, stops automatic following and holds the layout steady through turn changes. Set up the layout before placing pieces.
 5. In **Areas**, choose a seating layout and click **Seat party**. Drag cards or use arrow keys. Rotate each toward its player. **Reserve space for cards** keeps cards at their edges and leaves the map clear. Use **Visibility** to control turn details.
+6. Enable **Projector → Lock table** before setting pieces down. This fixes the TV position, rotation, scale and margins. You can pan your GM view, direct online players, press **B** for blackout and show a handout. Unlock before changing maps or full screen.
 
-**Direct the group.** On the GM map, hold Shift and left-click to center the TV and online maps on a spot. Hold Shift and drag to pan while your map stays still. The TV follows live. Online players see the new center when you release and keep their own zoom. Choose **Pan player view** on the left for the same controls without a keyboard. Its outline shows the visible area on a connected TV. Choose **Recenter** to return to the middle of the map.
+**Track miniatures** on the left gives you three ways to run the TV without player devices. In **Individual**, select a seat on the GM plan or press **1–9**. Tap the new position to move its sight and carried light. Open doors first and move in stages around corners. Drag to pan your own view. **Party marker** moves shared sight and light as a group, keeping individual token positions for later. **Manual fog** lets you paint **Cover** or **Reveal**. For painted fog alone, first cover any secrets and set **Lighting → Manual**.
 
-**Move one view.** Drag the TV map itself to adjust only the display. This preserves the grid scale and stops following the active character. Under **Projector**, choose **Lock display dragging** to prevent bumps on a touch table. The GM can still move the view. Online players can drag empty space with the hand or choose **Fit map** to reset their own view.
+**Reposition miniatures** under **Projector** lets you move the locked TV view. Match visible pieces to the numbered rings. Once everyone has lifted their pieces, click **Pieces lifted**. Drag the preview or use its arrow keys. Choose **Place pieces** and put the miniatures on their matching rings. Keep off-screen pieces aside. Choose **Finish & lock**. Real-time clocks keep running while movement is paused.
+
+**Direct the group.** With the table unlocked, Shift-click to center the TV and online maps on a spot. Shift-drag to pan them while your map stays still. The TV follows live. Online players see the new center on release and keep their zoom. **Pan player view** offers the same controls by touch. Drag directly on the TV to move just that view. **Lock display dragging** prevents touch bumps while allowing the GM to move the TV. Online players can still pan independently.
 
 ## Run the turn order
+
+Under **Player display → Areas**, **Follow play** puts torch time and resources first during exploration and emphasizes HP and initiative in combat. You can keep either layout all session or turn individual details off. **Up next** follows the public order. Everyone at the TV can read any resources you enable. **Show torch countdowns** and **Show initiative** under **Visibility** must be on for their card indicators.
 
 Press **Space** on the GM table to freeze all token movement, including drags already in progress. Press it again or click **Resume** to unlock the pieces. The left toolbar also has a pause button. The pause survives a reload. Turns, HP, conditions, light timers, music and camera controls still work.
 

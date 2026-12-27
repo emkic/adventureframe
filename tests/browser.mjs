@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { makeServer } from '../server/index.mjs'
 import { test, before, after } from 'node:test'
 import { resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { executablePath } from './engine.mjs'
 import { setTimeout as pause } from 'node:timers/promises'
 process.chdir(fileURLToPath(new URL('../', import.meta.url)))
@@ -25,7 +25,7 @@ async function see(p, locator) {
 async function checkText(loc, part) {
   await loc.filter({ hasText: part }).first().waitFor({ state: 'visible' })
 }
-// The guide embeds these six comparisons. Capture them as JPEGs as well
+// The guide embeds these comparisons. Capture them as JPEGs as well
 // so the readable, full-screen examples keep the offline guide small.
 const guideShots = new Set([
   'game-props',
@@ -34,6 +34,10 @@ const guideShots = new Set([
   'token-conditions',
   'player-camera',
   'player-camera-tv',
+  'trace-in-progress',
+  'seating-plan',
+  'replace-minis',
+  'digital-crawl',
 ])
 async function snap(p, name) {
   if (!screenshots) return
@@ -3456,5 +3460,759 @@ test('a GM camera jump cancels an in-flight player drag, keeps blackout intact a
   await boardAction(gm, 12, 8)
   await checkText(p.locator('.ping span'), 'Game Master')
   await p.context().close()
+  await gm.context().close()
+})
+
+test('hard table lock pins the TV through Shift, resize, rotation, ribbon changes, blackout and a guided move', async () => {
+  const gm = await make(1450, 905)
+  await press(gm, 'Battle map')
+  await press(gm, 'Manage Goblin Scout')
+  await action(gm, 'Hide character')
+  await close(gm)
+  const tv = await popup(gm)
+  await tv.evaluate(() => {
+    window.tableFrames = []
+    addEventListener('message', e => {
+      if (e.data?.type === 'frame') window.tableFrames.push(e.data.frame)
+    })
+  })
+  await action(gm, 'Areas')
+  await action(gm, 'Seat party')
+  await clicks(gm, 'Reserve space for cards')
+  await clicks(gm, 'Show TV turn ribbon')
+  await action(gm, 'Projector')
+  await clicks(gm, 'Use physical miniatures')
+  await clicks(gm, 'Auto-size grid for miniatures')
+  await action(gm, '32″')
+  await clicks(gm, 'Rotate map 180°')
+  await named(gm, 'Horizontal %').fill('3')
+  await see(tv, tv.locator('.ribbon'))
+  const box = () => tv.locator('.plane').boundingBox()
+  await eventually(
+    async () => (await tv.evaluate(() => window.tableFrames.at(-1)?.offset?.x)) === 3,
+    'Offset applied',
+  )
+  const before = await box()
+  await clicks(gm, 'Lock table')
+  await eventually(async () => !(await tv.locator('[data-drag-screen=true]').count()), 'Hard lock on')
+  for (const el of [
+    btn(gm, 'Reset'),
+    btn(gm, 'Choose TV map center'),
+    named(gm, 'Rotate map 180°'),
+    named(gm, 'Screen diagonal (in)'),
+    named(gm, 'Horizontal %'),
+  ])
+    assert.equal(await el.isDisabled(), true)
+  assert.deepEqual(await box(), before)
+  await snap(gm, 'projector-locked')
+  await close(gm)
+  await shiftMap(gm, 4, 3)
+  await shiftMap(gm, 6, 4, 9, 8)
+  await drag(tv, tv.locator('.board-box'), 72, 31)
+  assert.deepEqual(await box(), before)
+  await gm.keyboard.press('ArrowRight')
+  await checkText(gm.locator('.notice'), 'Table locked')
+  const gmBefore = await gm.locator('.plane').boundingBox()
+  await boardAction(gm, 3, 4, 5, 5)
+  assert.notDeepEqual(await gm.locator('.plane').boundingBox(), gmBefore)
+  await press(gm, 'End combat')
+  await eventually(async () => !(await tv.locator('.ribbon').count()), 'Combat ended')
+  await tv.setViewportSize({ width: 1211, height: 820 })
+  await gm.keyboard.press('b')
+  await see(tv, tv.locator('.blackout'))
+  await gm.keyboard.press('b')
+  await eventually(async () => (await box())?.width === before.width, 'Revealed locked map')
+  assert.deepEqual(await box(), before)
+  await press(gm, 'Player display')
+  await action(gm, 'Areas')
+  await clicks(gm, 'Reserve space for cards')
+  await action(gm, 'Projector')
+  assert.deepEqual(await box(), before)
+  await action(gm, 'Reposition miniatures')
+  await see(tv, tv.locator('.placement-guides span'))
+  const recorded = await tv.evaluate(() => window.tableFrames.at(-1).reposition.guides)
+  assert.deepEqual(await tv.evaluate(() => window.tableFrames.at(-1).people), [])
+  assert.equal(recorded.length, 4)
+  assert.ok(recorded.every((p, i) => p.number === i + 1 && !('id' in p) && !('name' in p)))
+  assert.doesNotMatch(await gm.locator('.piece-list').innerText(), /Goblin Scout/)
+  await action(gm, 'Pieces lifted')
+  await checkText(tv.locator('.lift-notice'), 'Moving the map')
+  await btn(gm, 'Choose TV map center').press('ArrowRight')
+  await eventually(
+    async () => Math.abs((await box()).x - before.x - before.width / 21) < 0.12,
+    'One calibrated square, rotated',
+  )
+  await snap(gm, 'lift-and-move')
+  await btn(gm, 'Choose TV map center').click({ position: { x: 4, y: 4 } })
+  await checkText(gm.locator('.piece-list'), 'Off screen')
+  await gm.locator('.piece-list button').filter({ hasText: 'Lyra Ashwood' }).click()
+  await eventually(
+    async () => (await gm.locator('.piece-list small').count()) === 0,
+    'Centering on a recorded piece brings the party back into view',
+  )
+  await action(gm, 'Original position')
+  await see(tv, tv.locator('.placement-guides'))
+  assert.deepEqual(await box(), before)
+  await action(gm, 'Lift again')
+  await action(gm, 'Pieces lifted')
+  await btn(gm, 'Choose TV map center').press('ArrowRight')
+  await action(gm, 'Place pieces')
+  await see(tv, tv.locator('.placement-guides span'))
+  const after = await box()
+  await gm.keyboard.press('Escape')
+  await checkText(gm.locator('.notice'), 'Finish to keep this position')
+  assert.deepEqual(await box(), after, 'Escape cannot move a map during placement')
+  assert.equal(after.width, before.width)
+  assert.notEqual(after.x, before.x)
+  assert.deepEqual(await tv.evaluate(() => window.tableFrames.at(-1).reposition.guides), recorded)
+  await gm.keyboard.press('b')
+  await see(tv, tv.locator('.blackout'))
+  assert.equal(await tv.locator('.placement-guides').count(), 0)
+  await gm.keyboard.press('b')
+  await see(tv, tv.locator('.placement-guides span'))
+  await snap(tv, 'replace-minis')
+  await action(gm, 'Finish & lock')
+  await eventually(async () => (await tv.locator('.placement-guides').count()) === 0, 'Guides cleared')
+  assert.deepEqual(await box(), after)
+  assert.ok(
+    await tv.evaluate(() => window.tableFrames.every(f => !JSON.stringify(f).includes('Goblin Scout'))),
+  )
+  await shiftMap(gm, 5, 6)
+  assert.deepEqual(await box(), after)
+  await gm.keyboard.press('m')
+  await see(tv, tv.locator('.projection-art'))
+  await gm.keyboard.press('m')
+  await see(tv, tv.locator('.plane'))
+  assert.deepEqual(await box(), after, 'Switching to artwork does not discard the locked position')
+  await press(gm, 'Player display')
+  await action(gm, 'Projector')
+  await clicks(gm, 'Lock table')
+  await close(gm)
+  await shiftMap(gm, 6.5, 5.5)
+  await centered(tv, 6.5 / 21, 5.5 / 14)
+  await gm.context().close()
+})
+
+test('hard lock captures a followed token and lets the GM direct only the hosted camera', async () => {
+  const gm = await make(1430, 910)
+  await press(gm, 'Battle map')
+  const tv = await popup(gm)
+  await action(gm, 'Projector')
+  await clicks(gm, 'Center on active token')
+  await centered(tv, 9.5 / 21, 5.5 / 14)
+  const before = await tv.locator('.plane').boundingBox()
+  await clicks(gm, 'Lock table')
+  await close(gm)
+  const p = await guest(await asHost(gm))
+  await close(gm)
+  await press(gm, 'Next turn')
+  await shiftMap(gm, 6.5, 8.5)
+  await centered(p, 6.5 / 21, 8.5 / 14)
+  assert.deepEqual(await tv.locator('.plane').boundingBox(), before)
+  await press(gm, 'Settings')
+  await action(gm, 'Table')
+  await dialog(gm)
+    .getByRole('button', { name: /Player display/ })
+    .click()
+  await action(gm, 'Projector')
+  await action(gm, 'Reposition miniatures')
+  await see(p, p.locator('.movement-notice'))
+  assert.equal(await p.locator('.placement-guides').count(), 0)
+  await gm.keyboard.press('Escape')
+  await eventually(async () => !(await p.locator('.movement-notice').count()), 'Remote movement resumes')
+  assert.deepEqual(await tv.locator('.plane').boundingBox(), before)
+  await p.context().close()
+  await gm.context().close()
+})
+
+test('miniature seats, number keys, manual fog and a shared marker honor pause and walls without dragging the TV', async () => {
+  const gm = await make(1450, 915)
+  await press(gm, 'Battle map')
+  await press(gm, 'Walls')
+  await boardAction(gm, 12, 1, 12, 11)
+  await press(gm, 'Door')
+  await boardAction(gm, 12, 6.5)
+  const tv = await popup(gm)
+  await action(gm, 'Areas')
+  await action(gm, 'Seat party')
+  await clicks(gm, 'Hide digital tokens')
+  await action(gm, 'Projector')
+  await clicks(gm, 'Lock table')
+  await close(gm)
+  await see(tv, tv.locator('.table-seat'))
+  const before = await tv.locator('.plane').boundingBox()
+  await press(gm, 'GM free move')
+  await press(gm, 'Track miniatures')
+  await press(gm, 'Seating plan')
+  if (screenshots) await gm.locator('.notice').waitFor({ state: 'hidden' })
+  await snap(gm, 'seating-plan')
+  await press(gm, 'Select Seat 2 · Theron Vale')
+  const seat = btn(gm, 'Seat 2 · Theron Vale')
+  assert.equal(await seat.getAttribute('aria-pressed'), 'true')
+  await boardAction(gm, 13.5, 6.5)
+  await checkText(gm.locator('.notice'), 'barrier blocks')
+  assert.equal(await locationInCells(gm, 'Theron Vale'), 10.5)
+  await press(gm, 'Open door 1')
+  await gm.keyboard.press('Space')
+  await boardAction(gm, 13.5, 6.5)
+  assert.equal(await locationInCells(gm, 'Theron Vale'), 10.5)
+  await gm.keyboard.press('Space')
+  await boardAction(gm, 13.3, 6.6)
+  assert.equal(await locationInCells(gm, 'Theron Vale'), 13.5)
+  await snap(gm, 'track-miniatures')
+  await gm.keyboard.press('1')
+  assert.equal(await btn(gm, 'Seat 1 · Lyra Ashwood').getAttribute('aria-pressed'), 'true')
+  await boardAction(gm, 8.5, 4.5)
+  assert.equal(await locationInCells(gm, 'Lyra Ashwood'), 8.5)
+  await gm.keyboard.press('9')
+  await checkText(gm.locator('.notice'), 'No visible miniature in seat 9')
+  await boardAction(gm, 6.5, 4.5)
+  assert.equal(
+    await locationInCells(gm, 'Lyra Ashwood'),
+    8.5,
+    'Invalid shortcuts cannot move the previous selection',
+  )
+  await gm.keyboard.press('1')
+  const mode = named(gm, 'Miniature tracking')
+  await mode.selectOption('manual')
+  await press(gm, 'Cover')
+  await boardAction(gm, 7.5, 4.5)
+  await mode.selectOption('individual')
+  await boardAction(gm, 7.5, 4.5)
+  await checkText(gm.locator('.notice'), 'Reveal that square')
+  assert.equal(await locationInCells(gm, 'Lyra Ashwood'), 8.5)
+  await mode.selectOption('manual')
+  await press(gm, 'Reveal')
+  await boardAction(gm, 7.5, 4.5)
+  await mode.selectOption('party')
+  const marker = gm.locator('.party-marker')
+  await see(gm, marker)
+  const first = await marker.boundingBox()
+  await boardAction(gm, 7.5, 4.5)
+  assert.notDeepEqual(await marker.boundingBox(), first)
+  assert.equal(await locationInCells(gm, 'Lyra Ashwood'), 8.5)
+  await press(gm, 'Close door 1')
+  await boardAction(gm, 13.5, 6.5)
+  await checkText(gm.locator('.notice'), 'barrier blocks')
+  assert.equal(await tv.locator('.map-token,.party-marker').count(), 0)
+  assert.deepEqual(await tv.locator('.plane').boundingBox(), before)
+  await press(gm, 'Reposition miniatures')
+  await see(tv, tv.locator('.placement-guides span'))
+  assert.equal(
+    await tv.locator('.placement-guides span').count(),
+    1,
+    'One group guide, enemy behind closed door',
+  )
+  await action(gm, 'Cancel')
+  await mode.selectOption('individual')
+  assert.equal(await marker.count(), 0)
+  await press(gm, 'Finish tracking')
+  await gm.keyboard.press('2')
+  await see(gm, seat)
+  assert.equal(await seat.getAttribute('aria-pressed'), 'true')
+  await gm.keyboard.press('Escape')
+  assert.equal(await mode.count(), 0)
+  await gm.context().close()
+})
+
+async function borderedMap(gm) {
+  const png = await gm.evaluate(() => {
+    const c = document.createElement('canvas')
+    c.width = 1075
+    c.height = 705
+    const ctx = c.getContext('2d')
+    ctx.fillStyle = '#8b643d'
+    ctx.fillRect(0, 0, c.width, c.height)
+    ctx.fillStyle = '#eed8b3'
+    ctx.fillRect(20, 17, 1000, 650)
+    ctx.fillStyle = '#443321'
+    for (let i = 0; i <= 20; i++) ctx.fillRect(20 + i * 50, 17, 2, 652)
+    for (let i = 0; i <= 13; i++) ctx.fillRect(20, 17 + i * 50, 1002, 2)
+    return c.toDataURL().split(',')[1]
+  })
+  await dialog(gm)
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'Bordered map.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
+  await see(gm, dialog(gm).getByText('Bordered map', { exact: true }))
+}
+
+test('imported grid traces a private 3 × 3 sample, aligns fog and snapping, keeps ruler calibration and survives reload', async () => {
+  const gm = await make(1470, 970)
+  await press(gm, 'Battle map')
+  const tv = await popup(gm)
+  await action(gm, 'Projector')
+  await clicks(gm, 'Auto-size grid for miniatures')
+  const cell = await tv.evaluate(() => Math.hypot(screen.width, screen.height) / 55)
+  await close(gm)
+  await press(gm, 'Map settings')
+  await borderedMap(gm)
+  await eventually(async () => !(await tv.locator('.battle-art').count()), 'New live image stays covered')
+  await action(gm, 'Align printed grid')
+  await see(gm, named(gm, 'Cell size (px)'))
+  const picture = gm.locator('.align-sample')
+  await see(gm, picture)
+  const box = await picture.boundingBox()
+  const point = (x, y) => [box.x + (box.width * x) / 1075, box.y + (box.height * y) / 705]
+  await drag(gm, picture, 100, 5)
+  await see(gm, dialog(gm).getByRole('alert'))
+  assert.ok(await btn(gm, 'Apply alignment').isDisabled())
+  await gm.mouse.move(...point(520, 367))
+  await gm.mouse.down()
+  await gm.mouse.move(...point(370, 217), { steps: 7 })
+  await snap(gm, 'trace-in-progress')
+  await see(gm, gm.locator('.align-trace'))
+  await gm.mouse.up()
+  const val = async name => Number(await named(gm, name).inputValue())
+  assert.ok(Math.abs((await val('Cell size (px)')) - 50) < 0.2)
+  assert.ok(Math.abs((await val('First line X (px)')) - 20) < 2)
+  assert.ok(Math.abs((await val('First line Y (px)')) - 17) < 2)
+  assert.ok(
+    Math.abs((await tv.locator('.plane').boundingBox()).width - cell * 21) < 0.1,
+    'Draft stays private',
+  )
+  await named(gm, 'Cell size (px)').fill('50')
+  await named(gm, 'First line X (px)').fill('19')
+  await named(gm, 'First line Y (px)').fill('18')
+  await action(gm, 'Shift grid right')
+  await action(gm, 'Shift grid up')
+  assert.equal(await val('First line X (px)'), 20)
+  assert.equal(await val('First line Y (px)'), 17)
+  await snap(gm, 'grid-trace')
+  await action(gm, 'Zoom into artwork')
+  await action(gm, 'Pan')
+  await drag(gm, gm.locator('.align-viewport'), -96, -67)
+  assert.ok(await gm.locator('.align-viewport').evaluate(el => el.scrollLeft > 0 && el.scrollTop > 0))
+  await action(gm, 'Fit artwork')
+  await action(gm, 'Apply alignment')
+  await see(gm, named(gm, 'Columns'))
+  assert.equal(await val('Columns'), 21.5)
+  await close(gm)
+  const width = async () => (await tv.locator('.plane').boundingBox()).width
+  await eventually(
+    async () => Math.abs((await width()) - 21.5 * cell) < 0.1,
+    'Correctly sized fractional columns',
+  )
+  assert.equal(await tv.locator('.battle-art').count(), 0)
+  const view = gm.locator('.plane')
+  const click = async (x, y) => {
+    const r = await view.boundingBox()
+    await gm.mouse.click(r.x + (r.width * x) / 1075, r.y + (r.height * y) / 705)
+  }
+  const pattern = () => gm.locator('pattern').first().getAttribute('patternTransform')
+  assert.equal(await pattern(), 'translate(0.4 0.34)')
+  await press(gm, 'Fog of war')
+  await press(gm, 'Reveal')
+  await click(425, 330)
+  await tv.waitForFunction(() => document.querySelector('.battle-art')?.naturalWidth > 100)
+  const rgb = async (x, y) => (await pixels(tv, (21 * x) / 1075, (14 * y) / 705))[0]
+  assert.ok((await rgb(445, 342)) > 160, 'Bright center of the exact revealed square')
+  assert.ok(
+    (await rgb(400, 342)) < 28 && (await rgb(445, 375)) < 28 && (await rgb(485, 342)) < 28,
+    'All neighboring squares are still private',
+  )
+  await press(gm, 'Move tokens and pan')
+  await tv.evaluate(() => {
+    window.mapsReceived = 0
+    addEventListener('message', e => {
+      if (e.data?.type === 'frame' && e.data.media[e.data.frame.board?.image]) window.mapsReceived++
+    })
+  })
+  await boardAction(gm, 9.5, 5.5, (21 * 445) / 1075, (14 * 342) / 705)
+  await see(tv, btn(tv, 'Lyra Ashwood token'))
+  assert.equal(
+    await tv.evaluate(() => window.mapsReceived),
+    0,
+    'Moving under manual fog reuses the covered image',
+  )
+  await press(gm, 'Fog of war')
+  await press(gm, 'Reveal all')
+  await press(gm, 'Move tokens and pan')
+  await drag(gm, btn(gm, 'Lyra Ashwood token'), -103, 35)
+  const at = await btn(gm, 'Lyra Ashwood token').boundingBox(),
+    plane = await view.boundingBox()
+  const snapped = (v, origin) => Math.abs(((v - origin) % 50) - 25) < 0.2
+  assert.ok(snapped(((at.x + at.width / 2 - plane.x) * 1075) / plane.width, 20))
+  assert.ok(snapped(((at.y + at.height / 2 - plane.y) * 705) / plane.height, 17))
+  await press(gm, 'Scene settings')
+  await action(gm, 'Map')
+  await action(gm, 'Align printed grid')
+  await action(gm, 'Shift grid left')
+  await action(gm, 'Apply alignment')
+  await action(gm, 'Cancel')
+  assert.equal(await pattern(), 'translate(0.4 0.34)')
+  await gm.waitForTimeout(400)
+  await gm.reload()
+  await see(gm, gm.locator('.plane'))
+  assert.equal(await pattern(), 'translate(0.4 0.34)')
+  await gm.context().close()
+})
+
+test('offline Digital Table carries a timed torch through a door, combat and back to the same crawl', async t => {
+  const ctx = await browser.newContext({
+    offline: true,
+    serviceWorkers: 'block',
+    viewport: { width: 1440, height: 900 },
+  })
+  const unexpected = []
+  const filename = resolve('release/Adventure Frame.html')
+  const local = 'http://127.0.0.1:37832/Adventure-Frame.html'
+  await ctx.route(/^https?:/, async route => {
+    const request = route.request()
+    if (request.isNavigationRequest() && request.url().split(/[?#]/)[0] === local)
+      return route.fulfill({ path: filename, contentType: 'text/html; charset=utf-8' })
+    unexpected.push(request.url())
+    return route.abort()
+  })
+  let gm = await ctx.newPage()
+  await listen(gm)
+  try {
+    await gm.goto(pathToFileURL(filename).href)
+  } catch (error) {
+    if (!error.message.includes('ERR_BLOCKED_BY_ADMINISTRATOR')) throw error
+    t.diagnostic(
+      'Local file URLs disabled in managed Chromium. Supplying the standalone HTML in memory with the network offline.',
+    )
+    await gm.close()
+    gm = await ctx.newPage()
+    await listen(gm)
+    await gm.goto(local)
+  }
+  await gm.getByTitle('Switch campaign').click()
+  await action(gm, 'Play The Dawn Thief')
+  await see(gm, gm.locator('.phase-crawl'))
+  // Isolate live light from previously explored ground and the second lamp.
+  await press(gm, 'Lighting')
+  await clicks(gm, 'Remember explored ground')
+  await close(gm)
+  await tokenWheel(gm, 'Runa Gale')
+  await action(gm, 'Extinguish')
+  await action(gm, 'Close token actions')
+  await tokenWheel(gm, 'Liv Reed')
+  await action(gm, 'Extinguish')
+  await action(gm, 'Light torch')
+  await action(gm, 'Close token actions')
+  await press(gm, 'Manage Liv Reed')
+  await action(gm, 'Prone')
+  await close(gm)
+  const tv = await popup(gm)
+  await tv.evaluate(() => {
+    window.framesSeen = []
+    addEventListener('message', e => {
+      if (e.data?.type === 'frame') window.framesSeen.push(e.data.frame)
+    })
+  })
+  await action(gm, 'Areas')
+  await action(gm, 'Seat party')
+  await clicks(gm, 'Reserve space for cards')
+  await clicks(gm, 'Hide digital tokens')
+  const liv = tv.locator('.table-seat').filter({ hasText: 'Liv Reed' })
+  const tor = tv.locator('.table-seat').filter({ hasText: 'Tor Falcon' })
+  await checkText(liv, 'Your turn')
+  await checkText(tor, 'Up next')
+  await checkText(liv, 'Prone')
+  await checkText(liv, '59:')
+  assert.doesNotMatch(await liv.innerText(), /luck/i)
+  await clicks(gm, 'Show system resources')
+  await checkText(liv, 'No luck')
+  await action(gm, 'Projector')
+  await clicks(gm, 'Auto-size grid for miniatures')
+  await action(gm, '43″')
+  await clicks(gm, 'Show reference squares')
+  const ruler = tv.locator('.ruler-guide')
+  await see(tv, ruler)
+  const cell = (await ruler.boundingBox()).width / 3
+  await named(gm, 'Measured width (mm)').fill('76.2')
+  await action(gm, 'Calibrate')
+  await clicks(gm, 'Lock table')
+  await close(gm)
+  const position = () => tv.locator('.plane').boundingBox()
+  const timer = () => liv.locator('.seat-resources span').innerText()
+  await see(tv, tv.locator('.seat-overlay.exploration'))
+  const before = await position()
+  assert.ok(Math.abs(before.width / 30 - cell) < 0.1)
+  const time = await timer()
+  await gm.keyboard.press('1')
+  await see(gm, btn(gm, 'Seat 1 · Liv Reed'))
+  const moveTo = (x, y) => boardAction(gm, (x * 21) / 30, (y * 14) / 20)
+  const row = async () => {
+    const token = await btn(gm, 'Liv Reed token').boundingBox()
+    const plane = await gm.locator('.plane').boundingBox()
+    return Math.round(((token.y + token.height / 2 - plane.y) * 200) / plane.height) / 10
+  }
+  const light = async () => (await pixels(tv, (14.5 * 21) / 30, (16.5 * 14) / 20))[0]
+  const original = await tv.locator('.battle-art').getAttribute('src')
+  await moveTo(14.5, 14.5)
+  assert.equal(await row(), 14.5)
+  await eventually(
+    async () => (await tv.locator('.battle-art').getAttribute('src')) !== original,
+    'The torch moved',
+  )
+  await moveTo(14.5, 16.5)
+  await checkText(gm.locator('.notice'), 'barrier blocks')
+  assert.equal(await row(), 14.5)
+  assert.ok((await light()) < 25, 'Door blocks torchlight')
+  await press(gm, 'Open door 1')
+  await moveTo(14.5, 16.5)
+  assert.equal(await row(), 16.5)
+  await eventually(async () => (await light()) > 35, 'The floor is visible past the open door')
+  assert.deepEqual(await position(), before)
+  await snap(tv, 'digital-crawl')
+  assert.ok(
+    await liv.evaluate(
+      card =>
+        card.querySelector('.seat-details').offsetHeight <= card.clientHeight &&
+        card.querySelector('.seat-resources').scrollWidth <=
+          card.querySelector('.seat-resources').clientWidth,
+    ),
+    'The countdown, resource and condition fit together',
+  )
+  await gm.keyboard.press('Space')
+  await see(tv, tv.locator('.movement-notice'))
+  const pausedAt = await timer()
+  const framesAtPause = await tv.evaluate(() => window.framesSeen.length)
+  await gm.evaluate(() => {
+    window.mapEncodes = 0
+    const encode = HTMLCanvasElement.prototype.toBlob
+    HTMLCanvasElement.prototype.toBlob = function (...args) {
+      window.mapEncodes++
+      return encode.apply(this, args)
+    }
+  })
+  await eventually(
+    async () => (await timer()) !== pausedAt,
+    'Torches keep burning while movement is paused',
+  )
+  assert.equal(
+    await tv.evaluate(() => window.framesSeen.length),
+    framesAtPause,
+    'A clock tick needs no new frame',
+  )
+  await gm.keyboard.press('Space')
+  await press(gm, 'Start combat')
+  await action(gm, 'Roll & start')
+  await see(tv, tv.locator('.seat-overlay.combat'))
+  await checkText(liv, 'Init')
+  await checkText(liv, 'Prone')
+  assert.deepEqual(await position(), before)
+  await snap(tv, 'digital-combat')
+  await press(gm, 'End combat')
+  await checkText(gm.locator('.order-row.active'), 'Liv Reed')
+  await see(tv, tv.locator('.seat-overlay.exploration'))
+  await checkText(liv, 'Your turn')
+  await checkText(tor, 'Up next')
+  assert.ok((await timer()) < time)
+  assert.deepEqual(await position(), before)
+  assert.equal(await tv.locator('.map-token').count(), 0)
+  await press(gm, 'Player display')
+  await action(gm, 'Areas')
+  await named(gm, 'Card layout').selectOption('combat')
+  await see(tv, tv.locator('.seat-overlay.combat'))
+  for (const label of [
+    'Show HP on cards',
+    'Show conditions on cards',
+    'Show current turn',
+    'Show next turn',
+    'Show system resources',
+  ])
+    await clicks(gm, label)
+  await action(gm, 'Visibility')
+  await clicks(gm, 'Show torch countdowns')
+  await eventually(
+    async () => (await liv.innerText()) === 'Liv Reed',
+    'Only the permitted card details remain',
+  )
+  assert.equal(await tv.locator('.table-seat i,.table-seat.upcoming,.table-seat.acting').count(), 0)
+  assert.deepEqual(await position(), before)
+  assert.equal(
+    await gm.evaluate(() => window.mapEncodes),
+    0,
+    'Card, pause and turn changes reuse the lit map',
+  )
+  await tv.evaluate(() => {
+    const frames = window.framesSeen
+    const json = JSON.stringify(frames)
+    if (/Krik|Cinderwolf|THE DAWN THIEF|Private scene notes|"explored"/.test(json))
+      throw Error('A secret reached the TV')
+    const person = frame => frame.people.find(a => a.name === 'Liv Reed')
+    const ends = new Set(frames.map(f => person(f)?.cardTimer?.until).filter(Boolean))
+    if (ends.size !== 1) throw Error('Torch deadline changed during the encounter')
+    const last = person(frames.at(-1))
+    if (
+      frames.at(-1).active ||
+      frames.at(-1).order.length ||
+      last.hp !== null ||
+      last.max !== null ||
+      last.conditions.length ||
+      last.cardResource ||
+      last.cardTimer ||
+      last.upNext
+    )
+      throw Error('Disabled card fields were transmitted')
+  })
+  assert.deepEqual(unexpected, [])
+  await ctx.close()
+})
+
+test('the lock survives reload and miniature controls stay usable on a small GM screen', async () => {
+  const gm = await make(1320, 850)
+  await press(gm, 'Battle map')
+  await press(gm, 'Player display')
+  await action(gm, 'Areas')
+  await action(gm, 'Seat party')
+  await clicks(gm, 'Hide digital tokens')
+  await named(gm, 'Card layout').selectOption('exploration')
+  await clicks(gm, 'Show next turn')
+  await action(gm, 'Projector')
+  await clicks(gm, 'Lock table')
+  await close(gm)
+  await press(gm, 'Track miniatures')
+  await named(gm, 'Miniature tracking').selectOption('party')
+  await boardAction(gm, 8.5, 5.5)
+  const marker = () => gm.locator('.party-marker').evaluate(el => el.style.left)
+  const first = await marker()
+  await gm.waitForTimeout(450)
+  await gm.reload()
+  await see(gm, gm.locator('.party-marker'))
+  assert.equal(await marker(), first)
+  await press(gm, 'Player display')
+  await action(gm, 'Table locked · Projector settings')
+  assert.equal(await named(gm, 'Lock table').getAttribute('aria-checked'), 'true')
+  await action(gm, 'Areas')
+  assert.equal(await named(gm, 'Card layout').inputValue(), 'exploration')
+  assert.equal(await named(gm, 'Show next turn').getAttribute('aria-checked'), 'false')
+  await close(gm)
+  await press(gm, 'Map settings')
+  assert.ok(await named(gm, 'Columns').isDisabled())
+  assert.ok(await btn(gm, 'Align printed grid').isDisabled())
+  assert.ok(await btn(gm, 'Upload map').isDisabled())
+  await close(gm)
+  await press(gm, 'Track miniatures')
+  assert.ok(await btn(gm, 'GM free move').isDisabled())
+  await named(gm, 'Miniature tracking').selectOption('individual')
+  const sizes = [
+    [320, 568],
+    [568, 320],
+    [768, 900],
+    [1024, 670],
+    [1366, 768],
+  ]
+  for (const [width, height] of sizes) {
+    await gm.setViewportSize({ width, height })
+    await gm.waitForTimeout(150)
+    await press(gm, 'Seating plan')
+    await see(gm, gm.locator('.mini-plan'))
+    await snap(gm, 'seat-plan-' + width)
+    const blocked = await gm.locator('.mini-plan button').evaluateAll(buttons =>
+      buttons
+        .filter(button => {
+          const b = button.getBoundingClientRect()
+          return (
+            b.x < 0 ||
+            b.y < 0 ||
+            b.right > innerWidth ||
+            b.bottom > innerHeight ||
+            !button.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2))
+          )
+        })
+        .map(b => b.getAttribute('aria-label')),
+    )
+    assert.deepEqual(blocked, [], 'Seats reachable at ' + width)
+    await press(gm, 'Select Seat 2 · Theron Vale')
+    assert.equal(await btn(gm, 'Seat 2 · Theron Vale').getAttribute('aria-pressed'), 'true')
+    await gm.keyboard.press('4')
+    await eventually(
+      async () =>
+        btn(gm, 'Seat 4 · Selene Voss').evaluate(b => {
+          const box = b.getBoundingClientRect()
+          return b.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
+        }),
+      'Selected seat scrolled into view',
+    )
+    await gm.keyboard.press('1')
+    assert.equal(await btn(gm, 'Seat 1 · Lyra Ashwood').getAttribute('aria-pressed'), 'true')
+  }
+  await press(gm, 'Projector settings')
+  await clicks(gm, 'Lock table')
+  await close(gm)
+  await press(gm, 'Map settings')
+  await action(gm, 'Align printed grid')
+  await see(gm, named(gm, 'Cell size (px)'))
+  for (const [width, height] of sizes) {
+    await gm.setViewportSize({ width, height })
+    await gm.waitForTimeout(120)
+    const fits = await dialog(gm).evaluate(el =>
+      ['.modal-inner', '.modal-head', '.modal-body', '.modal-foot'].every(selector => {
+        const node = el.querySelector(selector)
+        return node.scrollWidth <= node.clientWidth + 1
+      }),
+    )
+    if (width <= 568) await snap(gm, 'align-' + width)
+    assert.ok(fits, 'Alignment editor at ' + width)
+  }
+  await gm.context().close()
+})
+
+test('party marker sight stays on the locked TV while an assigned online player keeps individual sight', async () => {
+  const gm = await make(1430, 920)
+  await press(gm, 'Battle map')
+  await press(gm, 'Walls')
+  await boardAction(gm, 12, 1, 12, 11)
+  await press(gm, 'Door')
+  await boardAction(gm, 12, 6.5)
+  await press(gm, 'Lighting')
+  await clicks(gm, 'Individual sight online')
+  await close(gm)
+  const tv = await popup(gm)
+  await action(gm, 'Projector')
+  await clicks(gm, 'Use physical miniatures')
+  await clicks(gm, 'Lock table')
+  await close(gm)
+  const guestPage = await guest(await asHost(gm))
+  await named(gm, 'Assign character to Ivy').selectOption({ label: 'Theron Vale' })
+  await see(guestPage, guestPage.locator('.map-token.owned'))
+  await close(gm)
+  const dark = async (p, x) => (await pixels(p, x, 5.4)).slice(0, 3).reduce((a, b) => a + b, 0) < 50
+  const left = p => dark(p, 8.5),
+    right = p => dark(p, 13.2)
+  assert.ok((await right(tv)) && (await right(guestPage)))
+  const before = await tv.locator('.plane').boundingBox()
+  await press(gm, 'Track miniatures')
+  await named(gm, 'Miniature tracking').selectOption('party')
+  await boardAction(gm, 10.5, 6.5)
+  await press(gm, 'Open door 1')
+  await boardAction(gm, 14.5, 6.5)
+  await see(guestPage, btn(guestPage, 'Goblin Scout token'))
+  await press(gm, 'Close door 1')
+  await eventually(
+    async () => (await left(tv)) && !(await right(tv)),
+    'Party viewpoint moved behind the door',
+  )
+  await eventually(
+    async () => (await right(guestPage)) && !(await left(guestPage)),
+    'Assigned seat remains on the first side',
+  )
+  assert.equal(await btn(guestPage, 'Goblin Scout token').count(), 0)
+  assert.equal(await locationInCells(guestPage, 'Theron Vale'), 10.5)
+  assert.deepEqual(await tv.locator('.plane').boundingBox(), before)
+  await gm.keyboard.press('Space')
+  await press(gm, 'Reposition miniatures')
+  await see(tv, tv.locator('.placement-guides span'))
+  assert.equal(await tv.locator('.placement-guides span').count(), 2)
+  await action(gm, 'Cancel')
+  await see(gm, btn(gm, 'Resume token movement'))
+  await see(guestPage, guestPage.locator('.movement-notice'))
+  await gm.keyboard.press('Space')
+  await named(gm, 'Miniature tracking').selectOption('individual')
+  await eventually(async () => (await right(tv)) && !(await left(tv)), 'Original party positions restored')
+  await named(gm, 'Miniature tracking').selectOption('manual')
+  await press(gm, 'Cover all')
+  await eventually(async () => !(await tv.locator('.battle-art').count()), 'All covered')
+  await boardAction(gm, 9.5, 5.5)
+  await eventually(
+    async () => !!(await tv.locator('.battle-art').count()),
+    'Cover all switches to the reveal brush',
+  )
+  assert.deepEqual(await tv.locator('.plane').boundingBox(), before)
+  await guestPage.context().close()
   await gm.context().close()
 })

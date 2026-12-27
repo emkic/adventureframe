@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { resourceRequest } from './rules.mjs'
 import { rollDice } from './dice.mjs'
-import { movementBlocked, positionOnBoard } from './geometry.mjs'
+import { fogCell, movementBlocked, positionOnBoard } from './geometry.mjs'
 
 const id = (n = 12) => randomBytes(n).toString('base64url')
 const text = (s, n) => (typeof s === 'string' ? s.trim().slice(0, n) : '')
@@ -203,9 +203,7 @@ function action(room, m, b) {
         ensure(map && view.kind === 'board' && token && point(a.p), 'This token is not on the current map.')
         const dest = positionOnBoard(map, a.p, token.size)
         ensure(!movementBlocked(map, token, dest, room.barriers), 'A barrier blocks this move.')
-        const cell =
-          Math.floor(dest.x * map.columns) + ',' + Math.floor((dest.y * map.columns) / map.aspect)
-        ensure(!map.fog?.includes(cell), 'The GM has covered that area.')
+        ensure(!map.fog?.includes(fogCell(map, dest)), 'The GM has covered that area.')
         sequence(room, {
           type: 'move',
           id: person.id,
