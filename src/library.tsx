@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact'
 import { useState, useEffect } from 'preact/hooks'
 import {
   ArrowLeft,
@@ -235,7 +236,7 @@ export function ScenesMenu() {
       title="Scenes"
       footer={
         <>
-          <Button label="Show artwork" icon={Monitor} click={() => open('handouts')} />
+          <Button label="Share handout" icon={Monitor} click={() => open('handouts')} />
           <div class="fill" />
           <Button label="Add scene" icon={Plus} primary click={() => open('newScene')} />
         </>
@@ -581,7 +582,7 @@ export function EditScene({ id }: { id: string }) {
             <Button label="Align printed grid" icon={Grid3X3} disabled={locked} click={() => align(true)} />
           )}
           {locked && (
-            <small>Unlock the table in Projector to change the background or grid dimensions.</small>
+            <small>Unlock the table in TV setup to change the background or grid dimensions.</small>
           )}
           <CheckLine label="Show grid" value={b.grid} set={v => grid({ grid: v })} />
           <GridOpacity b={b} set={gridOpacity => grid({ gridOpacity })} />
@@ -1505,182 +1506,216 @@ function MediaShelf() {
     </Section>
   )
 }
+function HelpTopic({ title, children }: { title: string; children: ComponentChildren }) {
+  return (
+    <details class="help-topic">
+      <summary>{title}</summary>
+      <div class="stack">{children}</div>
+    </details>
+  )
+}
+
 export function Help() {
   return (
     <Modal
       title="Table guide"
       icon={CircleHelp}
+      cls="table-guide"
       footer={<Button primary label="Back to table" click={close} />}
     >
       <Section title="At the table">
         <p>
-          For a TV or projector, extend your desktop. Choose <strong>Player display → Open display</strong>{' '}
-          and move the window to the second screen. Double-click there for full screen. Use the eye on the
-          table to black out that screen.
+          <strong>F</strong> hides the side panels. Press it again to bring them back. On the battle map,{' '}
+          <strong>More</strong> holds drawing tools, walls, lighting and token settings.
         </p>
         <p>
-          For remote play, open <strong>Online</strong> on a running Adventure Frame server. Send your room
-          link to players, then assign each person a character. If you opened a file directly, use the
-          included server to host online.
-        </p>
-        <p>
-          Open <strong>Systems</strong> for a rules module, or keep the neutral sheet. Choose a name in
-          initiative for health and conditions, or use the three dots for the complete sheet.
+          <strong>B</strong> blacks out the TV and online views.
+          <strong> Space</strong> pauses token movement. Neither stops a torch clock.
         </p>
       </Section>
-      <Section title="Set up a session">
-        <p>
-          Click the campaign name to start a new game or export a backup. In the starter adventure, open{' '}
-          <strong>Scene notes</strong> at Emberfall Keep to begin. Save the lineup in{' '}
-          <strong>Initiative options → Saved encounters</strong>.
-        </p>
-        <p>
-          Under <strong>Audio → Scene sound cues</strong>, follow scene changes to recall the local score
-          and ambience. You can add your own short recordings under <strong>Soundboard</strong>.
-        </p>
-        <p>
-          For a tabletop TV, open <strong>Player display → Projector</strong>. Turn on automatic grid sizing
-          and enter the display diagonal. Check the three reference squares with a ruler. At one inch per
-          square they should span 76.2 mm. Use <strong>Map position</strong> before placing minis. Under{' '}
-          <strong>Areas</strong>, seat the party and rotate each card toward its player.
-        </p>
-      </Section>
-      <Section title="Workspace and turns">
-        <p>
-          Use the left toolbar for map tools. The right rail opens <strong>Scenes</strong>,{' '}
-          <strong>Journal</strong>, <strong>Files</strong> and <strong>Settings</strong>. Open{' '}
-          <strong>Scene settings → Map</strong> to preview grid opacity. Save the scene to apply your
-          changes.
-        </p>
-        <p>
-          Drag files into <strong>Files</strong> to organize artwork, handouts, music, sheets and PDF
-          references. Star items you use often. Choose <strong>Export player copy</strong> for a sheet
-          without private GM notes. Assigned online players get a filtered sheet.
-        </p>
-        <p>
-          Choose <strong>Play The Dawn Thief</strong> from the campaign menu to try Shadowdark. Start with{' '}
-          <strong>Journal → Embers Beneath the Sea</strong>. Take exploration turns clockwise, then choose{' '}
-          <strong>Start combat</strong> when a fight begins. <strong>End combat</strong> returns to the
-          paused crawl. <strong>Hide pane</strong> keeps turns running.
-        </p>
-      </Section>
-      <Section title="Map controls">
-        <p>
-          Drag a token or pan empty space. Zoom with the wheel or pinch. Use the cloud to paint fog and the
-          ruler to measure. Select the pin to ping. Right-click empty space to leave a tool. Undo works on
-          movement, walls, lights, assets, drawings and fog. Changing a map during live play covers the
-          replacement. Use <strong>Fog of war → Reveal</strong> to uncover it. Anything you already revealed
-          may have been saved by the players. <strong>GM free move</strong> ignores walls and grid snapping
-          until you switch scenes or click the badge. Players still follow movement rules.
-        </p>
-      </Section>
-      <Section title="Token actions and player view">
-        <p>
-          Right-click a token or hold it with the hand tool on a touchscreen. Choose an HP amount in the
-          center, then <strong>Damage</strong> or <strong>Heal</strong>. Use the other wedges for a torch,
-          visibility and conditions. Open <strong>Details</strong> to adjust the light or edit the
-          character.
-        </p>
-        <p>
-          Press <strong>Space</strong> to pause token movement for everyone, including the GM. Press it
-          again to resume. You can still adjust HP, run turns and pan. Torch clocks keep ticking.
-        </p>
-        <p>
-          <strong>Shift-click</strong> to center player maps on a point. <strong>Shift-drag</strong> to pan
-          the TV live and send the final view to online players. You can also choose{' '}
-          <strong>Pan player view</strong> on the left. The frame shows the connected TV’s view.
-        </p>
-        <p>
-          Drag an unlocked TV to pan just that view. <strong>Lock display dragging</strong> stops TV drags.{' '}
-          <strong>Lock table</strong> also protects the TV from GM camera commands.
-        </p>
-      </Section>
-      <Section title="Physical miniatures">
-        <p>
-          For a printed grid, use <strong>Map settings → Align printed grid</strong>. Trace three squares
-          across and three down. Check the far edge and apply.
-        </p>
-        <p>
-          Open the TV in full screen. Under <strong>Player display → Projector</strong>, turn on miniature
-          sizing. At one inch per square the three reference squares should measure 76.2 mm. Choose{' '}
-          <strong>Areas → Seat party</strong> to set out the cards.
-        </p>
-        <p>
-          Choose <strong>Use physical miniatures</strong>, position the view, then{' '}
-          <strong>Lock table</strong>. On the left, choose <strong>Track miniatures</strong>. In Individual
-          mode select a seat or press <strong>1–9</strong> and tap a destination. You can also move one
-          party marker or paint manual fog. Doors, walls and movement pause still apply.
-        </p>
-        <p>
-          Use <strong>Reposition miniatures</strong> to move the locked map. Lift pieces before moving,
-          replace them on their numbered rings, then choose <strong>Finish &amp; lock</strong>. Keep track
-          of unmarked pieces by hand.
-        </p>
-      </Section>
-      <Section title="Map assets and secret pieces">
-        <p>
-          Click <strong>Map assets</strong> on the left. Choose a prop, pick artwork from Files or upload an
-          image. Set <strong>Place hidden</strong> before placing a secret. Click the map to place it. Use{' '}
-          <strong>Keep placing</strong> for repeated copies and Escape to finish.
-        </p>
-        <p>
-          Drag with the hand to move an asset. Click it to resize, rotate, hide or lock it. Use{' '}
-          <strong>Map assets → On map</strong> to edit locked or overlapping pieces. A visible asset still
-          needs a visible center. Draw a wall separately to block movement or sight.
-        </p>
-        <p>
-          Click a token and choose <strong>Hide token</strong> for this scene. It leaves player initiative,
-          sight and control until you reveal it. Use{' '}
-          <strong>Manage tokens → Place new tokens hidden</strong> for an ambush. Hiding the character in
-          Party affects all scenes.
-        </p>
-      </Section>
-      <Section title="Walls and torches">
-        <p>
-          Choose <strong>Scenes → New map</strong> for slate, parchment or an upload. Under{' '}
-          <strong>Walls</strong>, drag to draw a wall or room. Tap a wall with the door or window tool. The
-          hand opens and closes doors. Windows pass light and stop movement. Choose <strong>Adjust</strong>{' '}
-          to drag a corner.
-        </p>
-        <p>
-          Use <strong>Manage tokens</strong> to place a hero. Select a token and choose{' '}
-          <strong>Light & vision</strong> to change its radius, tint, darkvision or optional timer. A spent
-          torch goes out. Use <strong>Pass torch to</strong> to keep the remaining time when changing
-          bearers. The Shadowdark party timer runs separately. In <strong>Lighting</strong>, switch on{' '}
-          <strong>Animate torchlight</strong> to change flicker intensity and speed.{' '}
-          <strong>Settings → Performance → Battery</strong> keeps lights steady and reduces map resolution.
-        </p>
-        <p>
-          Under <strong>Lighting</strong>, choose Daylight or Darkness. Enable{' '}
-          <strong>Remember explored ground</strong> for dim terrain. The eye beside the grid previews party
-          or individual sight. Painted fog always covers a square. For a working example, try{' '}
-          <strong>Lighting → Try a torchlit dungeon</strong>.
-        </p>
-      </Section>
-      <Section title="Keyboard shortcuts">
-        {[
-          ['Pause / resume movement', 'Space'],
-          ['Next / previous turn', 'N · Shift + N'],
-          ['Token actions', 'Shift + F10'],
-          ['Center player view', 'Shift + click'],
-          ['Pan player view', 'Shift + drag'],
-          ['Previous / next scene', '← · →'],
-          ['Scene or battle map', 'M'],
-          ['Open dice / journal', 'D · J'],
-          ['Play or pause music', 'K'],
-          ['Soundboard', 'S'],
-          ['Toggle focus mode', 'F'],
-          ['Black out player view', 'B'],
-          ['Undo / redo map edit', 'Ctrl + Z · Ctrl + Y'],
-          ['Close or go back', 'Esc'],
-          ['Help', '?'],
-        ].map(([label, key]) => (
-          <div class="spread">
-            <small>{label}</small>
-            <kbd>{key}</kbd>
-          </div>
-        ))}
-      </Section>
+      <div class="help-topics">
+        <HelpTopic title="What does the player screen show?">
+          <p>
+            <strong>Overview</strong> previews the shared screen. Extend your desktop so only you see the GM
+            window. Choose <strong>Open display</strong>, move the new window to the TV and double-click
+            there for full screen. You can use the TV offline.
+          </p>
+          <p>
+            <strong>TV setup</strong> sizes, positions and locks the battle map.
+            <strong> Seat cards</strong> puts optional character information around the edges. Skip cards if
+            you use paper sheets.
+          </p>
+          <p>
+            <strong>Visibility</strong> controls public information, including turn order, rolls and enemy
+            HP. Sharing a handout or changing scenes also affects online players.
+          </p>
+          <p>
+            <strong>Done</strong> leaves the TV running. <strong>Close display</strong> closes its window.
+          </p>
+          <Button label="Player display" icon={Monitor} click={() => open('display')} />
+        </HelpTopic>
+        <HelpTopic title="Physical miniatures">
+          <p>
+            For a printed grid, use <strong>More → Map settings → Align printed grid</strong>. Trace three
+            squares across and three down. Check the far edge and apply.
+          </p>
+          <p>
+            Open the TV in full screen. Under <strong>Player display → TV setup</strong>, turn on
+            <strong> Use physical miniatures</strong>. Under <strong>Grid size</strong>, enable automatic
+            sizing, enter the TV diagonal and check the three reference squares with a ruler. At one inch
+            per square they should span 76.2 mm. Use <strong>Map position</strong> to center the room.
+          </p>
+          <p>
+            Choose <strong>Lock table</strong> before placing your pieces. The TV cannot detect movement.
+            Use <strong>Minis</strong> on the GM map to tell it where the pieces are. In Individual mode
+            select a seat or press <strong>1–9</strong> and tap a destination. You can also move one party
+            marker or paint manual fog. Doors, walls and movement pause still apply.
+          </p>
+          <p>
+            Use <strong>Reposition miniatures</strong> to move the locked map. Lift pieces before moving,
+            replace them on their numbered rings, then choose <strong>Finish &amp; lock</strong>. Keep track
+            of unmarked pieces by hand.
+          </p>
+        </HelpTopic>
+        <HelpTopic title="Set up a session">
+          <p>
+            Click the campaign name to start a new game or export a backup. In the starter adventure, open{' '}
+            <strong>Scene notes</strong> at Emberfall Keep to begin. Save the lineup in{' '}
+            <strong>Initiative options → Saved encounters</strong>.
+          </p>
+          <p>
+            Under <strong>Audio → Scene sound cues</strong>, follow scene changes to recall the local score
+            and ambience. You can add your own short recordings under <strong>Soundboard</strong>.
+          </p>
+          <p>
+            Open <strong>Systems</strong> to choose a rules module or keep the neutral sheet. Click a name
+            in initiative for health and conditions. Use the three dots to open the complete sheet.
+          </p>
+          <p>
+            To play remotely, use <strong>Online room → Host online room</strong> on a running Adventure
+            Frame server. Send the link to your players and assign each person a character.
+          </p>
+        </HelpTopic>
+        <HelpTopic title="Workspace and turns">
+          <p>
+            Use the left toolbar for map tools. The right rail opens <strong>Scenes</strong>,{' '}
+            <strong>Journal</strong>, <strong>Files</strong> and <strong>Settings</strong>. Open{' '}
+            <strong>Scene settings → Map</strong> to preview grid opacity. Save the scene to apply your
+            changes.
+          </p>
+          <p>
+            Drag files into <strong>Files</strong> to organize artwork, handouts, music, sheets and PDF
+            references. Star items you use often. Choose <strong>Export player copy</strong> for a sheet
+            without private GM notes. Assigned online players get a filtered sheet.
+          </p>
+          <p>
+            Choose <strong>Play The Dawn Thief</strong> from the campaign menu to try Shadowdark. Start with{' '}
+            <strong>Journal → Embers Beneath the Sea</strong>. Take exploration turns clockwise, then choose{' '}
+            <strong>Start combat</strong> when a fight begins. <strong>End combat</strong> returns to the
+            paused crawl. <strong>Hide pane</strong> keeps turns running.
+          </p>
+        </HelpTopic>
+        <HelpTopic title="Map controls">
+          <p>
+            Drag a token or pan empty space. Zoom with the wheel or pinch. Choose <strong>Fog</strong> to
+            paint fog, <strong>Measure</strong> for distance or <strong>More → Ping the map</strong> to
+            point something out. Right-click empty space to leave a tool. Undo works on movement, walls,
+            lights, assets, drawings and fog. Changing a map during live play covers the replacement. Use{' '}
+            <strong>Fog → Reveal</strong> to uncover it. Anything you already revealed may have been saved
+            by the players. <strong>More → GM free move</strong> ignores walls and grid snapping until you
+            switch scenes or click the badge. Players still follow movement rules.
+          </p>
+        </HelpTopic>
+        <HelpTopic title="Token actions and player view">
+          <p>
+            Right-click a token or hold it with the hand tool on a touchscreen. Choose an HP amount in the
+            center, then <strong>Damage</strong> or <strong>Heal</strong>. Use the other wedges for a torch,
+            visibility and conditions. Open <strong>Details</strong> to adjust the light or edit the
+            character.
+          </p>
+          <p>
+            Press <strong>Space</strong> to pause token movement for everyone, including the GM. Press it
+            again to resume. You can still adjust HP, run turns and pan. Torch clocks keep ticking.
+          </p>
+          <p>
+            <strong>Shift-click</strong> to center player maps on a point. <strong>Shift-drag</strong> to
+            pan the TV live and send the final view to online players. You can also choose{' '}
+            <strong>Pan TV</strong> on the left (<strong>Players</strong> when hosting). The frame shows the
+            connected TV’s view.
+          </p>
+          <p>
+            Drag an unlocked TV to pan just that view.{' '}
+            <strong>Map position → Fine adjustments → Block dragging on TV</strong> stops TV drags.{' '}
+            <strong>Lock table</strong> also protects the TV from GM camera commands.
+          </p>
+        </HelpTopic>
+        <HelpTopic title="Map assets and secret pieces">
+          <p>
+            Click <strong>More → Map assets</strong>. Choose a prop, pick artwork from Files or upload an
+            image. Set <strong>Place hidden</strong> before placing a secret. Click the map to place it. Use{' '}
+            <strong>Keep placing</strong> for repeated copies and Escape to finish.
+          </p>
+          <p>
+            Drag with the hand to move an asset. Click it to resize, rotate, hide or lock it. Use{' '}
+            <strong>Map assets → On map</strong> to edit locked or overlapping pieces. A visible asset still
+            needs a visible center. Draw a wall separately to block movement or sight.
+          </p>
+          <p>
+            Click a token and choose <strong>Hide token</strong> for this scene. It leaves player
+            initiative, sight and control until you reveal it. Use{' '}
+            <strong>More → Manage tokens → Place new tokens hidden</strong> for an ambush. Hiding the
+            character in Party affects all scenes.
+          </p>
+        </HelpTopic>
+        <HelpTopic title="Walls and torches">
+          <p>
+            Choose <strong>Scenes → New map</strong> for slate, parchment or an upload. Under{' '}
+            <strong>More → Walls</strong>, drag to draw a wall or room. Tap a wall with the door or window
+            tool. The hand opens and closes doors. Windows pass light and stop movement. Choose{' '}
+            <strong>Adjust</strong> to drag a corner.
+          </p>
+          <p>
+            Use <strong>More → Manage tokens</strong> to place a hero. Select a token and choose{' '}
+            <strong>Light & vision</strong> to change its radius, tint, darkvision or optional timer. A
+            spent torch goes out. Use <strong>Pass torch to</strong> to keep the remaining time when
+            changing bearers. The Shadowdark party timer runs separately. In{' '}
+            <strong>More → Lighting</strong>, switch on <strong>Animate torchlight</strong> to change
+            flicker intensity and speed. <strong>Settings → Performance → Battery</strong> keeps lights
+            steady and reduces map resolution.
+          </p>
+          <p>
+            Under <strong>Lighting</strong>, choose Daylight or Darkness. Enable{' '}
+            <strong>Remember explored ground</strong> for dim terrain.{' '}
+            <strong>More → Preview player sight</strong> checks party or individual sight. Painted fog
+            always covers a square. For a working example, try{' '}
+            <strong>Lighting → Try a torchlit dungeon</strong>.
+          </p>
+        </HelpTopic>
+        <HelpTopic title="Keyboard shortcuts">
+          {[
+            ['Pause / resume movement', 'Space'],
+            ['Next / previous turn', 'N · Shift + N'],
+            ['Token actions', 'Shift + F10'],
+            ['Center player view', 'Shift + click'],
+            ['Pan player view', 'Shift + drag'],
+            ['Previous / next scene', '← · →'],
+            ['Scene or battle map', 'M'],
+            ['Open dice / journal', 'D · J'],
+            ['Play or pause music', 'K'],
+            ['Soundboard', 'S'],
+            ['Toggle focus mode', 'F'],
+            ['Black out player view', 'B'],
+            ['Undo / redo map edit', 'Ctrl + Z · Ctrl + Y'],
+            ['Close or go back', 'Esc'],
+            ['Help', '?'],
+          ].map(([label, key]) => (
+            <div class="spread">
+              <small>{label}</small>
+              <kbd>{key}</kbd>
+            </div>
+          ))}
+        </HelpTopic>
+      </div>
       <Section title="About Adventure Frame">
         <small>
           Five original scores and two starter adventures are included. Local play works offline. Export

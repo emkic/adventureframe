@@ -116,6 +116,33 @@
   border-top: 1px solid var(--line);
   padding-top: 18px;
 }
+.table-guide .modal-body strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.help-topic {
+  border-top: 1px solid var(--line);
+}
+.help-topic:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.help-topic summary {
+  cursor: pointer;
+  padding: 13px 0;
+  font-size: 14px;
+  font-weight: 520;
+}
+.help-topic summary::marker,
+.help-topic summary:hover,
+.help-topic[open] summary {
+  color: var(--bright);
+}
+.help-topic .stack {
+  padding: 0 6px 18px 16px;
+}
+.help-topic .btn {
+  align-self: flex-start;
+}
 .section .section-head {
   display: flex;
   align-items: center;

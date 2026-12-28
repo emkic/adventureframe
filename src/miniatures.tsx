@@ -259,20 +259,18 @@ export function MiniatureBar({
         )}
         <button
           class={d.tableLock ? 'selected' : ''}
-          title={d.tableLock ? 'Table locked · Open Projector' : 'Lock table'}
-          aria-label={d.tableLock ? 'Table locked · Open Projector' : 'Lock table'}
-          onClick={() => (d.tableLock ? open('display', 'Projector') : setTableLock(true))}
+          title={d.tableLock ? 'Table locked · Open TV setup' : 'Lock table'}
+          aria-label={d.tableLock ? 'TV setup' : 'Lock table'}
+          onClick={() => (d.tableLock ? open('display', 'TV setup') : setTableLock(true))}
         >
           <LockKeyhole size={15} />
           {d.tableLock ? 'Locked' : 'Lock'}
         </button>
-        <button
-          aria-label="Projector settings"
-          title="Projector settings"
-          onClick={() => open('display', 'Projector')}
-        >
-          <Monitor size={16} />
-        </button>
+        {!d.tableLock && (
+          <button aria-label="TV setup" title="TV setup" onClick={() => open('display', 'TV setup')}>
+            <Monitor size={16} />
+          </button>
+        )}
         <button aria-label="Finish tracking" title="Finish tracking" onClick={exit}>
           <X size={16} />
         </button>

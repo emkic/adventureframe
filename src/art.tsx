@@ -110,18 +110,20 @@ export function Backdrop({
   light,
   sky,
   fit = false,
+  still = false,
 }: {
   art: string
   name: string
   light: Light
   sky: Mood
   fit?: boolean
+  still?: boolean
 }) {
   if (!preferences.weather) sky = 'Clear'
   return (
     <div class={'backdrop time-' + light + ' sky-' + sky}>
       <img class={'artwork ' + (fit ? 'fit' : '')} src={art} key={art} alt={name} draggable={false} />
-      {sky === 'Mist' ? <div class="mist" /> : sky !== 'Clear' ? <Particles sky={sky} /> : null}
+      {!still && (sky === 'Mist' ? <div class="mist" /> : sky !== 'Clear' ? <Particles sky={sky} /> : null)}
     </div>
   )
 }

@@ -11,7 +11,7 @@ if (!process.argv.includes('--captured')) {
     process.execPath,
     [
       '--test',
-      '--test-name-pattern=The Dawn Thief hybrid handoff|map props can be placed|the GM radial token HUD|Shift-click and pan player view|imported grid traces|miniature seats|hard table lock|offline Digital Table',
+      '--test-name-pattern=display overview|a seating preview|focus keeps|The Dawn Thief hybrid handoff|map props can be placed|the GM radial token HUD|Shift-click and pan player view|imported grid traces|miniature seats|hard table lock|offline Digital Table',
       'tests/browser.mjs',
     ],
     {
@@ -122,6 +122,26 @@ for (const [index, source] of sections.entries()) {
       ],
     ],
     tv: [
+      [
+        'ui-overview',
+        'Preview the display',
+        'Check the shared view before opening the TV. Hidden characters and GM notes stay private.',
+      ],
+      [
+        'ui-setup',
+        'Set the scale',
+        'Match the diagonal to your TV. For one-inch squares, measure 76.2 mm across the three squares.',
+      ],
+      [
+        'ui-cards',
+        'Seat cards',
+        'Try a layout before showing the cards. If your group uses paper sheets, you can skip this.',
+      ],
+      [
+        'ui-focus',
+        'Focus mode',
+        'Press F to tuck away the side panels. Advance the turn above the map or use N.',
+      ],
       [
         'player-camera',
         'GM camera',

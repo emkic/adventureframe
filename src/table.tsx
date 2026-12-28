@@ -4,7 +4,7 @@ import {
   AudioLines,
   BookOpen,
   BookOpenText,
-  Castle,
+  PanelRight,
   FolderOpen,
   ChevronDown,
   ChevronLeft,
@@ -100,7 +100,8 @@ import { Backdrop, RollToast, skyIcon, timeIcon } from './art'
 import { BattleMap } from './map'
 
 export function Header() {
-  const remote = !!net.room
+  const remote = !!net.room,
+    d = game.display
   return (
     <header class="topbar">
       <button class="brand" onClick={() => open('campaigns')} title="My campaigns">
@@ -114,46 +115,34 @@ export function Header() {
         <ChevronDown size={15} />
       </button>
       <div class="fill" />
-      <div class="modes" aria-label="Play mode">
-        <button
-          class={!remote ? 'on' : ''}
-          aria-pressed={!remote}
-          onClick={() => (remote ? net.local() : open('display'))}
-          title="In-person play"
-        >
-          <UsersRound size={16} />
-          <span>In person</span>
-        </button>
-        <button
-          class={remote ? 'on' : ''}
-          aria-pressed={remote}
-          onClick={() => open('room')}
-          title="Online play"
-        >
+      <div class="header-actions">
+        <button class="room-link" aria-label="Online room" onClick={() => open('room')} title="Online play">
           <Globe size={16} />
-          <span>Online</span>
+          <span>Online room</span>
           {remote && <i class={'state-light ' + (net.ready ? 'connected' : '')} />}
         </button>
-      </div>
-      <div class="header-actions">
-        {remote ? (
-          <button class="display-link" aria-label="Table chat" onClick={() => open('room', 'Chat')}>
+        {remote && (
+          <button class="room-link" aria-label="Table chat" onClick={() => open('room', 'Chat')}>
             <Users size={17} />
             <span>Table chat</span>
             <b>{net.unread || net.people}</b>
           </button>
-        ) : (
-          <button
-            class="display-link"
-            onClick={() => open('display')}
-            aria-label="Player display"
-            title={game.display.tableLock ? 'Table locked · Player display' : undefined}
-          >
-            {game.display.tableLock ? <LockKeyhole class="gold" size={18} /> : <Monitor size={18} />}
-            <span>Player display</span>
-            {net.display && <i class="state-light connected" />}
-          </button>
         )}
+        <button
+          class="display-link"
+          onClick={() => open('display')}
+          aria-label="Player display"
+          title={d.tableLock ? 'Table locked · Player display' : 'Preview or open the TV window'}
+        >
+          {d.tableLock ? <LockKeyhole size={17} /> : <Monitor size={17} />}
+          <span>Player display</span>
+          {net.display && (
+            <small class="tv-state">
+              <i class={'state-light ' + (d.blank ? '' : 'connected')} />
+              {d.blank ? 'Hidden' : d.tableLock ? 'Locked' : 'Live'}
+            </small>
+          )}
+        </button>
         <span class="vline" />
         <IconBtn label="Settings" icon={Settings} size={21} onClick={() => open('settings')} class="gear" />
         <button
@@ -171,8 +160,8 @@ export function Header() {
 export function Rail() {
   const items = [
     [
-      Castle,
-      'Table',
+      PanelRight,
+      'Turns',
       () => {
         close()
         if (innerWidth <= 850) ui.mobile = !ui.mobile
@@ -183,9 +172,9 @@ export function Rail() {
     [Images, 'Scenes', () => go('scenes')],
     [UsersRound, 'Party', () => go('party')],
     [BookOpenText, 'Journal', () => go('journal')],
-    [FolderOpen, 'Files', () => go('files')],
     [D20, 'Dice', () => go('dice')],
     [AudioLines, 'Audio', () => go('audio')],
+    [FolderOpen, 'Files', () => go('files')],
     [Library, 'Systems', () => go('systems')],
   ] as const
   return (
@@ -196,8 +185,8 @@ export function Rail() {
           key={label}
           onClick={run}
           title={
-            label === 'Table'
-              ? 'Toggle table controls'
+            label === 'Turns'
+              ? 'Show or hide turns and sound controls'
               : label + (label === 'Systems' ? ' · ' + activeSystem(game).name : '')
           }
         >
@@ -220,6 +209,7 @@ export function Rail() {
 function TopActions() {
   const location = scene()
   const mode = location.board.vision
+  const active = actor(activeTurn(game))
   return (
     <div class="stage-actions">
       <div class="views glass">
@@ -279,12 +269,7 @@ function TopActions() {
             <kbd>Space</kbd>
           </button>
         )}
-        {game.display.blank ? (
-          <button class="glass restore" aria-label="Reveal" title="Reveal" onClick={toggleBlackout}>
-            <EyeOff size={16} />
-            <span>Reveal</span>
-          </button>
-        ) : inHandout() ? (
+        {!game.display.blank && inHandout() ? (
           <button
             class="glass restore"
             aria-label="End handout"
@@ -297,46 +282,77 @@ function TopActions() {
         ) : null}
       </div>
       <div class="fill stage-center">
-        {game.view === 'board' && (location.mapFirst || mode) && (
-          <button class="map-identity" title="Map lighting settings" onClick={() => open('lighting')}>
-            <span>{location.name}</span>
-            <small>
-              {mode === 'dark' ? (
-                <Moon size={14} />
-              ) : mode === 'day' ? (
-                <Sun size={14} />
-              ) : (
-                <Map size={14} />
-              )}
-              {mode === 'dark' ? 'Darkness' : mode === 'day' ? 'Daylight' : 'Manual'}
-            </small>
-          </button>
+        {ui.focused && active && game.combatPane !== false ? (
+          <div class="glass focus-turn">
+            <button title="Manage current turn" onClick={() => open('quick', active.id)}>
+              <Face a={active} size={24} />
+              <span>{active.name}</span>
+            </button>
+            <button onClick={() => setTurn(1)} title="Next turn (N)">
+              Next turn <ArrowRight size={15} />
+            </button>
+          </div>
+        ) : (
+          game.view === 'board' && (
+            <button class="map-identity" title="Map lighting settings" onClick={() => open('lighting')}>
+              <span>{location.name}</span>
+              <small>
+                {mode === 'dark' ? (
+                  <Moon size={14} />
+                ) : mode === 'day' ? (
+                  <Sun size={14} />
+                ) : (
+                  <Map size={14} />
+                )}
+                {mode === 'dark' ? 'Darkness' : mode === 'day' ? 'Daylight' : 'Manual'}
+              </small>
+            </button>
+          )
         )}
       </div>
       <div class="glass stage-buttons">
-        <IconBtn
-          label="Scene settings"
-          icon={Settings2}
-          size={18}
-          onClick={() => open('editScene', location.id)}
-        />
-        <IconBtn
-          icon={game.display.blank ? Monitor : EyeOff}
-          label={game.display.blank ? 'Reveal player screen' : 'Black out player screen'}
-          active={game.display.blank}
-          size={18}
+        {ui.focused ? (
+          <IconBtn
+            icon={game.display.tableLock ? LockKeyhole : Monitor}
+            label="Player display"
+            size={18}
+            onClick={() => open('display')}
+          />
+        ) : (
+          <IconBtn
+            label="Scene settings"
+            icon={Settings2}
+            size={18}
+            onClick={() => open('editScene', location.id)}
+          />
+        )}
+        <button
+          class={'stage-blackout icon-btn' + (game.display.blank ? ' active' : '')}
+          aria-label={game.display.blank ? 'Reveal player screen' : 'Black out player screen'}
+          title={game.display.blank ? 'Reveal player screen (B)' : 'Hide the TV and online views (B)'}
           onClick={toggleBlackout}
-        />
+        >
+          {game.display.blank ? <Monitor size={17} /> : <EyeOff size={17} />}
+          <span>{game.display.blank ? 'Reveal' : 'Black out'}</span>
+        </button>
         <span class="vline" />
-        <IconBtn
-          icon={ui.focused ? Minimize : Maximize}
-          label={ui.focused ? 'Exit focus mode' : 'Expand table'}
-          size={18}
+        <button
+          class="icon-btn focus-switch"
+          aria-label={ui.focused ? 'Exit focus mode' : 'Focus mode'}
+          title={
+            ui.focused
+              ? 'Exit focus mode (F)'
+              : 'Hide side panels and keep the map, turns and TV controls (F)'
+          }
           onClick={() => {
             ui.focused = !ui.focused
+            ui.mobile = false
             refresh()
           }}
-        />
+        >
+          {ui.focused ? <Minimize size={17} /> : <Maximize size={17} />}
+          <span>{ui.focused ? 'Exit focus' : 'Focus'}</span>
+        </button>
       </div>
     </div>
   )
@@ -641,16 +657,24 @@ export function Initiative() {
     </section>
   )
 }
-export function NowPlaying({ detailed = false }: { detailed?: boolean }) {
+export function NowPlaying({
+  detailed = false,
+  compact = false,
+}: {
+  detailed?: boolean
+  compact?: boolean
+}) {
   const track = currentTrack(),
     playing = audioState.playing
   const [elapsed, tick] = useState(0)
   useEffect(() => {
+    if (compact) return
     const update = () => tick(player.currentTime || 0)
+    update()
     update()
     player.addEventListener('timeupdate', update)
     return () => player.removeEventListener('timeupdate', update)
-  }, [])
+  }, [compact])
   return (
     <>
       <div class="music">
@@ -680,11 +704,20 @@ export function NowPlaying({ detailed = false }: { detailed?: boolean }) {
           <IconBtn label="Next track" icon={SkipForward} size={15} onClick={() => skipTrack(1)} />
         </div>
       </div>
-      <div class="timeline">
-        <span>{timeLabel(elapsed)}</span>
-        <Slider label="Track position" min={0} max={track.duration} step={0.1} value={elapsed} set={seek} />
-        <span>{timeLabel(track.duration)}</span>
-      </div>
+      {!compact && (
+        <div class="timeline">
+          <span>{timeLabel(elapsed)}</span>
+          <Slider
+            label="Track position"
+            min={0}
+            max={track.duration}
+            step={0.1}
+            value={elapsed}
+            set={seek}
+          />
+          <span>{timeLabel(track.duration)}</span>
+        </div>
+      )}
     </>
   )
 }
@@ -696,71 +729,88 @@ const quickLoops: [Loop, LucideIcon][] = [
 ]
 export function Atmosphere() {
   const m = game.mixer
+  const [expanded, expand] = useState(false)
   return (
-    <section class="atmos-block">
+    <section class={'atmos-block' + (expanded ? ' expanded' : '')} aria-label="Audio controls">
       <div class="side-head">
-        <AudioLines size={22} />
-        <h2>Atmosphere</h2>
-        <div class="fill" />
-        <IconBtn label="Open audio mixer" icon={SlidersHorizontal} onClick={() => open('audio', 'Mixer')} />
-      </div>
-      <NowPlaying />
-      <div class="sub-head">
-        <span>Ambience</span>
-        <div class="fill" />
-        {!audioState.enabled && Object.keys(m.loops).length > 0 && (
-          <button
-            class="resume-layers"
-            onClick={() => {
-              activate()
-              change()
-            }}
-            title="Resume saved ambience"
-          >
-            <Play size={12} /> Resume
-          </button>
-        )}
-        <button onClick={() => open('audio', 'Ambience')}>
-          View all <ChevronRight size={13} />
+        <button
+          class="sound-toggle"
+          aria-expanded={expanded}
+          aria-label={expanded ? 'Collapse audio controls' : 'Expand audio controls'}
+          onClick={() => expand(!expanded)}
+        >
+          <AudioLines size={19} /> Sound <ChevronDown size={16} />
         </button>
-      </div>
-      <div class="quick-loops">
-        {quickLoops.map(([key, Icon]) => (
-          <button
-            class={'loop-tile ' + key + (key in m.loops ? ' active' : '')}
-            title={'Toggle ' + key}
-            aria-pressed={key in m.loops}
-            onClick={() => toggleLoop(key)}
-          >
-            <Icon size={19} />
-            {key}
-          </button>
-        ))}
-      </div>
-      <div class="sound-footer">
+        <div class="fill" />
         <button class="soundboard-link" onClick={() => open('audio', 'Soundboard')}>
-          <Layers size={16} /> Soundboard
+          <Layers size={15} /> Soundboard
         </button>
-        <div class="fill" />
-        <div class="volume-mini">
-          <IconBtn
-            label={audioState.muted ? 'Unmute' : 'Mute audio'}
-            icon={audioState.muted || m.volume === 0 ? VolumeX : m.volume > 0.5 ? Volume2 : Volume1}
-            size={17}
-            onClick={toggleMute}
-          />
-          <Slider
-            label="Music volume"
-            value={audioState.muted ? 0 : m.volume}
-            set={v => {
-              m.volume = v
-              audioState.muted = false
-              mix()
-              change()
-            }}
-          />
-        </div>
       </div>
+      <NowPlaying compact={!expanded} />
+      {expanded && (
+        <>
+          <div class="sub-head">
+            <span>Ambience</span>
+            <div class="fill" />
+            {!audioState.enabled && Object.keys(m.loops).length > 0 && (
+              <button
+                class="resume-layers"
+                onClick={() => {
+                  activate()
+                  change()
+                }}
+                title="Resume saved ambience"
+              >
+                <Play size={12} /> Resume
+              </button>
+            )}
+            <button onClick={() => open('audio', 'Ambience')}>
+              View all <ChevronRight size={13} />
+            </button>
+          </div>
+          <div class="quick-loops">
+            {quickLoops.map(([key, Icon]) => (
+              <button
+                class={'loop-tile ' + key + (key in m.loops ? ' active' : '')}
+                title={'Toggle ' + key}
+                aria-pressed={key in m.loops}
+                onClick={() => toggleLoop(key)}
+              >
+                <Icon size={19} />
+                {key}
+              </button>
+            ))}
+          </div>
+          <div class="sound-footer">
+            <button
+              class="soundboard-link"
+              aria-label="Open audio mixer"
+              onClick={() => open('audio', 'Mixer')}
+            >
+              <SlidersHorizontal size={16} /> Mixer
+            </button>
+            <div class="fill" />
+            <div class="volume-mini">
+              <IconBtn
+                label={audioState.muted ? 'Unmute' : 'Mute audio'}
+                icon={audioState.muted || m.volume === 0 ? VolumeX : m.volume > 0.5 ? Volume2 : Volume1}
+                size={17}
+                onClick={toggleMute}
+              />
+              <Slider
+                label="Music volume"
+                value={audioState.muted ? 0 : m.volume}
+                set={v => {
+                  m.volume = v
+                  audioState.muted = false
+                  mix()
+                  change()
+                }}
+              />
+            </div>
+          </div>
+        </>
+      )}
     </section>
   )
 }

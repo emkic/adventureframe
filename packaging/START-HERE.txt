@@ -19,7 +19,7 @@ A browser tabletop for fantasy adventures
    In person                Player display > Open display
                             Move it to a second screen. Double-click for full screen.
 
-   Same local network       Online > Host online room
+   Same local network       Online room > Host online room
                             Under Invite address select your LAN address.
                             Share the QR code or link with your players.
 
@@ -29,16 +29,17 @@ A browser tabletop for fantasy adventures
    Local computer only      node server/index.mjs --host 127.0.0.1
 
 Try Scene notes to begin The Shattered Crown. Press ? for shortcuts.
-For rules, go to Systems. For music, press K. Press B to black out the player view.
+For rules, go to Systems. For music, press K.
 
 Right-click a token for HP, torches, visibility and conditions.
-Space pauses or resumes all token movement. N advances the turn.
+Press F for Focus to hide or show the side panels. N advances the turn.
+Space pauses or resumes token movement. B hides or reveals the player view.
 Shift+N goes back. Shift-click to center player maps or Shift-drag to pan.
 Drag an unlocked TV map to pan just that screen. Choose Player display >
-Projector > Use physical miniatures, then Lock table before placing pieces.
+TV setup > Use physical miniatures, then Lock table before placing pieces.
 Use Reposition miniatures to move the map safely during play.
 
-Open Battle map > Lighting > Try a torchlit dungeon for a walled example.
+Open Battle map > More > Lighting > Try a torchlit dungeon for a walled example.
 Map assets lets you place props or images. Use Place hidden for secrets.
 Select a token > Hide token to hide it in this scene. Use Manage tokens
 or Map assets > On map to reveal hidden items. Preview sight before play.
@@ -47,11 +48,14 @@ Use Scenes > New map to draw your own. See docs/LIGHTING.md for instructions.
 For a short Shadowdark adventure, choose the campaign title > Play The Dawn Thief.
 Press J to read Embers Beneath the Sea. See docs/GUIDE.md for the first scene.
 
-For one-inch grid squares, go to Player display > Projector. Enable auto-sizing
-and enter the TV diagonal or use the ruler calibration. Under Areas, choose
-Seat party for player cards. For artwork with printed squares, trace a 3 x 3
-block in Map settings > Align printed grid. Choose Track miniatures on the
-left. In Individual mode, press 1-9 and tap the destination to move a hero.
+Player display > Overview previews the TV. Done leaves the TV running.
+Visibility controls shared information on the TV and online. Seat cards >
+Seat party adds optional character cards. Skip them if using paper sheets.
+For one-inch squares, open TV setup > Grid size. Enable auto-sizing and enter
+the TV diagonal. Measure all three reference squares. Aim for 76.2 mm total.
+For printed squares, trace a 3 x 3 block in More > Map settings > Align printed
+grid. On the left choose Minis. In Individual mode, press 1-9 and tap a
+destination to move a hero.
 See docs/TABLETOP.md for the complete setup.
 
 Open Files on the right for artwork, handouts, sheets and folders.

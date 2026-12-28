@@ -39,6 +39,7 @@
   text-overflow: ellipsis;
 }
 .seat-preview {
+  align-self: center;
   border-radius: var(--radius);
   border: 1px solid var(--accentLine);
   position: relative;
@@ -94,6 +95,10 @@
   box-shadow: 0 0 0 1px var(--gold);
   color: var(--bright);
   z-index: 2;
+}
+.seat-preview button.seat-card:disabled {
+  opacity: 1;
+  cursor: default;
 }
 .seat-card.secret {
   opacity: 0.55;
@@ -261,25 +266,6 @@
   filter: drop-shadow(0 0 2px #111) drop-shadow(0 0 1px #000);
 }
 
-.geometry-controls {
-  display: contents;
-}
-.geometry-controls:disabled > *,
-.geometry-controls:disabled .tv-navigator {
-  opacity: 0.68;
-  pointer-events: none;
-}
-.lock-panel {
-  display: grid;
-  gap: 10px;
-  background: var(--subtle);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 12px;
-}
-.lock-panel.locked {
-  border-color: var(--gold);
-}
 .lift-steps {
   display: flex;
   list-style: none;

@@ -444,10 +444,7 @@
   overflow-x: hidden;
   overscroll-behavior: contain;
 }
-.board-viewport .map-tools .build-tool span {
-  display: none;
-}
-.board-viewport:not(.mode-screen) .map-tools :is(.build-tool, .icon-btn) {
+.board-viewport:not(.mode-screen) .map-tools .icon-btn {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -524,26 +521,6 @@
     max-width: calc(100% - 165px);
   }
 }
-@media (max-height: 710px), (max-width: 590px) and (max-height: 820px) {
-  .board-viewport.mode-gm {
-    --btn-size: clamp(27px, 4.6vh, 36px);
-    --tool-width: calc(var(--btn-size) * 2 + 14px);
-  }
-  .board-viewport.mode-gm .map-tools {
-    display: grid;
-    grid-template-columns: repeat(2, var(--btn-size));
-    gap: 2px;
-  }
-  .board-viewport.mode-gm .map-tools .vline {
-    display: none;
-  }
-  .board-viewport.mode-gm .map-tools .icon-btn:last-child {
-    grid-column: 2;
-  }
-  .board-viewport.mode-gm .map-tools .icon-btn:nth-last-child(2) {
-    grid-column: 1;
-  }
-}
 @media (max-width: 540px) {
   .board-viewport.mode-gm {
     --tool-top: 65px;
@@ -582,22 +559,8 @@
 }
 @media (max-height: 470px) {
   .board-viewport.mode-gm {
-    --btn-size: 27px;
-    --tool-width: calc(var(--btn-size) * 3 + 16px);
     --tool-top: 52px;
     --tool-bottom: 50px;
-  }
-  .board-viewport.mode-gm .map-tools {
-    grid-template-columns: repeat(3, var(--btn-size));
-    gap: 1px;
-    max-height: calc(100% + 16px);
-    padding: 3px;
-  }
-  .board-viewport.mode-gm .map-tools .icon-btn:nth-last-child(2) {
-    grid-column: 2;
-  }
-  .board-viewport.mode-gm .map-tools .icon-btn:last-child {
-    grid-column: 3;
   }
   .board-viewport:not(.mode-screen) .board-zoom {
     inset: auto auto 5px 8px;
@@ -759,5 +722,326 @@
 @media (max-height: 465px) {
   .tools-wrap .tool-tip small {
     display: none;
+  }
+}
+
+/* Keep local play and hosting independent. A GM can use both at once. */
+.room-link,
+.tv-state,
+.sound-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.room-link {
+  font-weight: 520;
+  color: var(--dim);
+  min-height: 36px;
+  white-space: nowrap;
+}
+.room-link:hover,
+.sound-toggle:hover {
+  color: var(--bright);
+}
+.tv-state {
+  padding-left: 10px;
+  border-left: 1px solid var(--accentLine);
+  color: var(--text);
+  font-size: 12px;
+}
+.stage-blackout span,
+.focus-switch span {
+  display: none;
+}
+@container (min-width:760px) {
+  .stage-buttons :is(.stage-blackout, .focus-switch) {
+    width: auto;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  .stage-blackout span,
+  .focus-switch span {
+    display: inline;
+  }
+}
+.focus-turn {
+  width: fit-content;
+  max-width: 100%;
+  margin: auto;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+  font-size: 13px;
+}
+.focus-turn button {
+  padding: 4px 10px;
+  min-width: 0;
+}
+.focus-turn span {
+  max-width: 200px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.focus-turn button:hover {
+  color: var(--bright);
+}
+.focus-turn button:last-child {
+  border-left: 1px solid var(--edge);
+  color: var(--bright);
+  flex: none;
+}
+@container (max-width:268px) {
+  .focus-turn button:first-child span {
+    display: none;
+  }
+}
+@container (max-width:166px) {
+  .focus-turn {
+    display: none;
+  }
+}
+.drawer-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: auto;
+  touch-action: none;
+}
+.sound-toggle {
+  font: 550 22px/1 var(--serif);
+  min-height: 32px;
+}
+.sound-toggle svg:first-child {
+  color: var(--gold);
+}
+.sound-toggle svg:last-child {
+  color: var(--dim);
+}
+.sound-toggle[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.sidebar .atmos-block:not(.expanded) {
+  gap: 13px;
+}
+.sidebar:has(.atmos-block:not(.expanded)) .order-row {
+  max-height: 74px;
+}
+.sidebar .atmos-block .soundboard-link {
+  color: var(--dim);
+}
+.sidebar .atmos-block .soundboard-link:hover {
+  color: var(--bright);
+}
+.sidebar .atmos-block.expanded .sound-footer {
+  padding-top: 9px;
+}
+.sidebar:has(.collapsed-tracker) .atmos-block:not(.expanded) {
+  padding-block: var(--pad);
+}
+@media (max-width: 1180px) {
+  .room-link + .room-link span {
+    display: none;
+  }
+}
+@media (max-width: 1080px) {
+  .header-actions .display-link {
+    width: auto;
+    padding-inline: 12px;
+  }
+  .header-actions .display-link span {
+    display: inline;
+  }
+  .tv-state {
+    display: none;
+  }
+  .header-actions .display-link:has(.tv-state) {
+    border-color: var(--green);
+  }
+  .room-link span {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  .header-actions .display-link {
+    height: 36px;
+    padding-inline: 8px;
+    gap: 5px;
+  }
+  .header-actions .display-link span {
+    font-size: 12px;
+  }
+  .header-actions .room-link {
+    gap: 4px;
+    min-width: 28px;
+  }
+}
+@media (max-width: 500px) {
+  .header-actions .display-link span {
+    display: none;
+  }
+  .header-actions .display-link {
+    width: 35px;
+  }
+}
+@media (max-width: 400px) {
+  .topbar:has(.room-link + .room-link) .brand {
+    display: none;
+  }
+}
+
+/* Only everyday tools stay on the GM map. Online guests retain their own
+   small toolbar and the audience window remains completely free of tools. */
+.board-viewport.mode-gm {
+  --tool-width: 74px;
+  --btn-size: clamp(41px, calc((100dvh - var(--head) - 215px) / 8), 58px);
+}
+.board-viewport.mode-gm .play-tools {
+  padding: 5px;
+  gap: 3px;
+}
+.board-viewport.mode-gm .play-tools .tool-key {
+  flex-direction: column;
+  width: 100%;
+  height: var(--btn-size);
+  gap: 4px;
+  padding: 0;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--dim);
+  border-radius: calc(var(--radius) * 0.72);
+}
+.board-viewport.mode-gm .play-tools .tool-key.active {
+  color: var(--bright);
+  background: var(--accentFog);
+}
+.board-viewport.mode-gm .play-tools .tool-key:not(:disabled):hover {
+  color: var(--text);
+  background: var(--line);
+}
+.play-tools .tool-key svg {
+  color: var(--text);
+}
+.play-tools .tool-key.active svg {
+  color: currentColor;
+}
+.undo-tools {
+  display: flex;
+  width: 100%;
+  margin-top: 2px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+.board-viewport.mode-gm .play-tools .undo-tools button {
+  width: 50%;
+  height: 31px;
+}
+.map-drawer {
+  pointer-events: auto;
+  position: absolute;
+  z-index: 11;
+  left: calc(var(--tool-width) + 10px);
+  width: min(239px, calc(100% - var(--tool-width) - 12px));
+  top: 50%;
+  transform: translateY(-50%);
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--edge);
+  border-radius: calc(var(--radius) * 1.4);
+  padding: 10px;
+  background: var(--panel);
+  box-shadow: var(--shade);
+}
+.map-drawer > .icon-btn {
+  position: absolute;
+  right: 6px;
+  top: 5px;
+}
+.command-group {
+  display: grid;
+  gap: 2px;
+}
+.command-group + .command-group {
+  border-top: 1px solid var(--line);
+  padding-top: 7px;
+  margin-top: 7px;
+}
+.command-group strong {
+  font-size: 11px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--dim);
+  padding: 5px 9px;
+}
+.tool-command {
+  padding: 8px 9px;
+  min-height: 35px;
+  font-size: 13px;
+  font-weight: 480;
+  text-align: left;
+  border-radius: var(--radius);
+  justify-content: flex-start;
+  gap: 12px;
+}
+.tool-command svg {
+  color: var(--dim);
+}
+.tool-command:hover:not(:disabled) {
+  background: var(--line);
+}
+.tool-command.active {
+  background: var(--accentFog);
+  color: var(--bright);
+}
+.tool-command.active svg {
+  color: currentColor;
+}
+.map-stage:has(.map-drawer) .mobile-panel-link {
+  display: none;
+}
+@media (max-width: 850px) {
+  .board-viewport.mode-gm {
+    --tool-width: 65px;
+  }
+  .board-viewport.mode-gm .play-tools .tool-key {
+    font-size: 10.5px;
+    gap: 3px;
+  }
+}
+@media (max-height: 655px) {
+  .board-viewport.mode-gm {
+    --btn-size: clamp(35px, calc((100dvh - var(--head) - 210px) / 8), 46px);
+  }
+  .board-viewport.mode-gm .play-tools {
+    padding: 3px;
+    gap: 1px;
+  }
+  .board-viewport.mode-gm .play-tools .tool-key {
+    font-size: 10px;
+    gap: 2px;
+  }
+  .board-viewport.mode-gm .play-tools .tool-key svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+@media (max-height: 525px) {
+  .board-viewport.mode-gm {
+    --tool-width: 75px;
+    --btn-size: 31px;
+  }
+  .board-viewport.mode-gm .play-tools {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 2px;
+  }
+  .play-tools .tool-key span {
+    display: none;
+  }
+  .undo-tools {
+    grid-column: 1/-1;
+    padding-top: 2px;
   }
 }

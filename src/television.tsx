@@ -1,5 +1,12 @@
-import { useRef, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ChevronDown,
+  Minus,
+  RotateCcw,
   Check,
   Crosshair,
   Eye,
@@ -18,8 +25,12 @@ import {
   board,
   change,
   game,
+  inHandout,
   imageSrc,
   net,
+  open,
+  setTableLock,
+  startReposition,
   toast,
   ui,
   scene,
@@ -47,8 +58,8 @@ import {
   type Seating,
 } from './tabletop'
 
-export let monitor: ScreenReport | null = null
-export function reportDisplay(metrics: ScreenReport | null) {
+export let monitor: (ScreenReport & { frozen?: ScreenReport }) | null = null
+export function reportDisplay(metrics: typeof monitor) {
   monitor = metrics
 }
 export function screenReport(layout = true): ScreenReport {
@@ -70,17 +81,31 @@ function update(patch: Partial<TableSettings>) {
   game.display.table = { ...tableDefaults(), ...game.display.table, ...patch }
   change()
 }
-export function ScaleControls() {
+function ScaleControls() {
   const t = game.display.table ?? tableDefaults()
-  const [measured, measure] = useState(76.2)
-  const px = monitor ? physicalCell(t, monitor) : 0
+  const [measured, measure] = useState(+(t.cellMM * 3).toFixed(1))
+  useEffect(() => {
+    measure(+(t.cellMM * 3).toFixed(1))
+  }, [t.cellMM])
+  useEffect(
+    () => () => {
+      if (!ui.calibrate) return
+      ui.calibrate = false
+      hooks.updateTV()
+    },
+    [],
+  )
   const diagonal = monitor && calibratedDiagonal(monitor, measured)
   const guide = ui.calibrate && !!monitor?.guidePx
+  const calibration = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (guide) calibration.current?.scrollIntoView({ block: 'nearest' })
+  }, [guide])
   return (
-    <Section title="Miniature scale">
+    <>
       <CheckLine
         label="Auto-size grid for miniatures"
-        hint="Enter your display diagonal once. Each square defaults to 1 inch (25.4 mm) on every map."
+        hint={t.actualSize ? undefined : 'Match a square on the TV to a real base. One inch is 25.4 mm.'}
         value={t.actualSize}
         set={actualSize => update({ actualSize })}
       />
@@ -115,40 +140,68 @@ export function ScaleControls() {
             ))}
             <Button label="1 inch" icon={Ruler} cls="small" click={() => update({ cellMM: 25.4 })} />
           </div>
-          {monitor ? (
-            <div class="panel-reading">
-              <span class="state-light connected" />
-              <div>
-                <strong>
-                  {monitor.width} × {monitor.height} · {monitor.full ? 'Full screen' : 'Windowed'} ·{' '}
-                  {px.toFixed(1)} px per cell
-                </strong>
-                <small>
-                  Full grid needs {((board().columns * t.cellMM) / 25.4).toFixed(1)} ×{' '}
-                  {((board().columns * t.cellMM) / board().aspect / 25.4).toFixed(1)} inches. Oversized maps
-                  crop at the edges. Use Map position to pan.
-                </small>
-              </div>
-            </div>
-          ) : (
-            <small>
-              Open the display and move it to your TV. Screen resolution is read from that window.
-            </small>
-          )}
-          <small>
-            For best accuracy, use full screen, 100% browser zoom and no TV overscan. Your browser cannot
-            read a panel’s physical size. Switch on the reference squares to fine-tune the diagonal with a
-            ruler.
-          </small>
         </>
       )}
-      {guide && (
-        <div class="calibration-box">
-          <strong>Calibrate with a ruler</strong>
+      {!t.actualSize && (
+        <div class="line manual-scale">
+          <span>Zoom · {game.display.zoom}%</span>
+          <IconBtn
+            label="Reduce scale by 1%"
+            icon={Minus}
+            onClick={() => {
+              game.display.zoom = Math.max(25, game.display.zoom - 1)
+              change()
+            }}
+          />
+          <Slider
+            label="Projection scale"
+            min={25}
+            max={400}
+            step={1}
+            value={game.display.zoom}
+            set={n => {
+              game.display.zoom = n
+              change()
+            }}
+          />
+          <IconBtn
+            label="Increase scale by 1%"
+            icon={Plus}
+            onClick={() => {
+              game.display.zoom = Math.min(400, game.display.zoom + 1)
+              change()
+            }}
+          />
+        </div>
+      )}
+      {game.view === 'board' &&
+        !game.display.blank &&
+        !inHandout() &&
+        (net.display ? (
+          <CheckLine
+            label="Show reference squares"
+            hint={
+              'At 100% browser zoom, measure all three squares on the TV. Aim for ' +
+              (t.cellMM * 3).toFixed(1) +
+              ' mm across.'
+            }
+            value={ui.calibrate}
+            set={v => {
+              ui.calibrate = v
+              refresh()
+              hooks.updateTV()
+            }}
+          />
+        ) : (
           <small>
-            Measure the combined width of all three squares on the display. The target is{' '}
-            {(t.cellMM * 3).toFixed(1)} mm. Enter the width you actually measured.
+            Choose <strong>Open display</strong> and move the window to the TV to check the scale with a
+            ruler.
           </small>
+        ))}
+      {guide && (
+        <div class="calibration-box" ref={calibration}>
+          <strong>Calibrate with a ruler</strong>
+          <small>If the three squares differ from the target, enter their actual combined width.</small>
           <div class="line">
             <Num label="Measured width (mm)" min={1} max={2000} step={0.1} value={measured} set={measure} />
             <Button
@@ -164,9 +217,244 @@ export function ScaleControls() {
           </div>
         </div>
       )}
-    </Section>
+    </>
   )
 }
+function PositionControls() {
+  const d = game.display
+  function nudge(x: number, y: number) {
+    d.offset = { x: clamp(d.offset.x + x, -150, 150), y: clamp(d.offset.y + y, -150, 150) }
+    change()
+  }
+  return (
+    <>
+      <MapPosition />
+      <CheckLine
+        label="Rotate map 180°"
+        hint="Face the opposite side of the table."
+        value={d.rotate}
+        set={v => {
+          d.rotate = v
+          change()
+        }}
+      />
+      {!d.minis && (
+        <CheckLine
+          label="Center on active token"
+          hint="Follow each visible turn while initiative is shown."
+          value={d.follow}
+          set={v => {
+            d.follow = v
+            change()
+          }}
+        />
+      )}
+      <details class="fine-position">
+        <summary>Fine adjustments</summary>
+        <CheckLine
+          label="Block dragging on TV"
+          hint="Stops drags on the TV. The GM can still move the view. Use Lock table for real pieces."
+          value={!!d.lockPan}
+          set={v => {
+            d.lockPan = v
+            change()
+          }}
+        />
+        <div class="line">
+          <Num
+            label="Horizontal %"
+            value={d.offset.x}
+            min={-150}
+            max={150}
+            set={v => {
+              d.offset.x = v
+              change()
+            }}
+          />
+          <Num
+            label="Vertical %"
+            value={d.offset.y}
+            min={-150}
+            max={150}
+            set={v => {
+              d.offset.y = v
+              change()
+            }}
+          />
+        </div>
+        <div class="wrap">
+          <IconBtn label="Nudge left" class="btn" icon={ArrowLeft} onClick={() => nudge(-1, 0)} />
+          <IconBtn label="Nudge up" class="btn" icon={ArrowUp} onClick={() => nudge(0, -1)} />
+          <IconBtn label="Nudge down" class="btn" icon={ArrowDown} onClick={() => nudge(0, 1)} />
+          <IconBtn label="Nudge right" class="btn" icon={ArrowRight} onClick={() => nudge(1, 0)} />
+        </div>
+      </details>
+      <Button
+        label="Reset position"
+        icon={RotateCcw}
+        cls="small"
+        click={() => {
+          delete scene().tvCenter
+          d.follow = false
+          d.zoom = 100
+          d.offset = { x: 0, y: 0 }
+          change()
+        }}
+      />
+    </>
+  )
+}
+
+export function TVSetup() {
+  const d = game.display
+  const t = d.table ?? tableDefaults()
+  const locked = !!d.tableLock
+  const [section, select] = useState(locked ? '' : 'Grid size')
+  const ready = game.view === 'board' && !d.blank && !inHandout()
+  const scale = t.actualSize ? t.cellMM + ' mm per square' : d.zoom + '% zoom'
+  const pieces = (
+    <CheckLine
+      label="Use physical miniatures"
+      value={d.minis}
+      hint="Hide digital tokens on the TV. Keep them on the GM map to track sight and light."
+      set={v => {
+        d.minis = v
+        change()
+      }}
+    />
+  )
+  const lock = (
+    <CheckLine
+      label="Lock table"
+      value={locked}
+      disabled={!ready && !locked}
+      hint={
+        locked
+          ? 'Lift the pieces before unlocking. Your GM map still pans freely.'
+          : 'Freeze the TV view before placing pieces. You can still pan the GM map.'
+      }
+      set={v => {
+        select('')
+        setTableLock(v)
+      }}
+    />
+  )
+  return (
+    <>
+      <div class="screen-heading">
+        <h3>{locked ? 'Table locked' : 'Set up the TV map'}</h3>
+        {!locked && <span class="setup-steps">Size → Position → Lock</span>}
+      </div>
+      {!ready && (
+        <div class="setup-alert">
+          {d.blank
+            ? 'Use Reveal screen when you’re ready to show the map.'
+            : inHandout()
+              ? 'A handout is covering the map.'
+              : 'The TV is set to scene artwork.'}
+          {!d.blank && net.room && (
+            <small>Showing the battle map also switches the online room to the map.</small>
+          )}
+          {!d.blank && (
+            <Button
+              label="Show battle map"
+              cls="small"
+              click={() => {
+                d.image = d.caption = d.body = ''
+                game.view = 'board'
+                change()
+              }}
+            />
+          )}
+        </div>
+      )}
+      {locked ? (
+        <>
+          <div class="fixed-view">
+            <LockKeyhole size={24} />
+            <div>
+              <strong>
+                {scale}
+                {d.rotate ? ' · Rotated 180°' : ''}
+              </strong>
+              <small>
+                The TV will keep its position, size and rotation. Lift pieces first. Use the numbered guides
+                to move the map safely.
+              </small>
+            </div>
+            <Button
+              label="Reposition miniatures"
+              primary
+              icon={Move}
+              disabled={!net.display || !ready}
+              click={startReposition}
+            />
+            {!net.display && <small>Open the display first to use the guides.</small>}
+          </div>
+          {pieces}
+          {d.minis && (
+            <p>
+              On the GM map, choose <strong>Minis</strong>. Pick a hero, then tap the new square. The TV
+              cannot sense where pieces move.
+            </p>
+          )}
+          {lock}
+        </>
+      ) : (
+        <>
+          {pieces}
+          {(['Grid size', 'Map position'] as const).map((title, i) => {
+            const current = section === title
+            return (
+              <section class="setup-section" key={title}>
+                <button
+                  class="setup-toggle"
+                  aria-label={title}
+                  aria-expanded={current}
+                  onClick={e => {
+                    const button = e.currentTarget
+                    select(current ? '' : title)
+                    if (!current)
+                      requestAnimationFrame(() =>
+                        button.closest('section')?.scrollIntoView({ block: 'start' }),
+                      )
+                  }}
+                >
+                  {i ? <Crosshair size={18} /> : <Ruler size={18} />}
+                  <strong>{title}</strong>
+                  <small>{i ? (d.rotate ? 'Rotated 180°' : 'Pan & rotate') : scale}</small>
+                  <ChevronDown size={16} />
+                </button>
+                {current && <div class="setup-content">{i ? <PositionControls /> : <ScaleControls />}</div>}
+              </section>
+            )
+          })}
+          {lock}
+          {monitor && t.actualSize && (
+            <div class="panel-reading">
+              <span class="state-light connected" />
+              <div>
+                <strong>
+                  {monitor.width} × {monitor.height} · {monitor.full ? 'Full screen' : 'Windowed'} ·{' '}
+                  {physicalCell(t, monitor).toFixed(1)} px per cell
+                </strong>
+                <small>
+                  Full grid needs {((board().columns * t.cellMM) / 25.4).toFixed(1)} ×{' '}
+                  {((board().columns * t.cellMM) / board().aspect / 25.4).toFixed(1)} inches. Oversized maps
+                  crop at the edges. Use Map position to pan.
+                </small>
+              </div>
+            </div>
+          )}
+          <button class="grid-settings-link" onClick={() => open('boardSettings')}>
+            Align a printed map or change game units
+          </button>
+        </>
+      )}
+    </>
+  )
+}
+
 function sizeFor(width: number, height: number, scale: number, preview = false) {
   const unit = (clamp(Math.min(width / 82, height / 43), preview ? 4 : 10, preview ? 8 : 32) * scale) / 100
   const w = Math.min(Math.max(40, width - 8), Math.max(40, height - 8), unit * 13.45)
@@ -198,35 +486,36 @@ export function AreaControls() {
     update({ zones: zones.map(previous => (previous.id === z.id ? z : previous)) })
   }
   function arrange() {
-    const ids = roster.filter(a => a.kind === 'Hero').map(a => a.id)
-    const next = seats(ids.length ? ids : roster.map(a => a.id), layout)
+    const next = plan
     pick(next[0]?.id || '')
     update({ areas: true, zones: next, ribbon: false })
   }
+  const ids = roster.filter(a => a.kind === 'Hero').map(a => a.id)
+  const plan = seats(ids.length ? ids : roster.map(a => a.id), layout)
   const w = monitor?.viewportWidth || 16,
     h = monitor?.viewportHeight || 9
   const card = sizeFor(size.width, size.height, table.cardScale, true)
   return (
     <>
-      <CheckLine
-        label="Show player areas"
-        value={table.areas}
-        hint="Display character cards around a horizontal TV map. Cards face each seated player."
-        set={areas => {
-          if (areas && !zones.length) arrange()
-          else update({ areas })
-        }}
-      />
-      <CheckLine
-        label="Reserve space for cards"
-        hint={
-          game.display.tableLock
-            ? 'Table locked. Changes to card size or seating can cover the map. Unlock to update the margins.'
-            : 'Keep cards at their facing edge and clear of the map. Turn off to place them freely.'
-        }
-        value={!!table.reserve}
-        set={reserve => update({ reserve })}
-      />
+      <div class="screen-heading">
+        <h3>Seat cards</h3>
+        <span>TV only</span>
+      </div>
+      {!zones.length ? (
+        <p>
+          Optional character cards face each player. Preview a layout, then choose{' '}
+          <strong>Seat party</strong> to show it on the TV.
+        </p>
+      ) : (
+        <CheckLine
+          label="Show seat cards"
+          value={table.areas}
+          hint="Hiding the cards keeps their positions."
+          set={areas => {
+            update({ areas })
+          }}
+        />
+      )}
       <div class="line layout-choices">
         <Picker
           label="Seating layout"
@@ -234,20 +523,33 @@ export function AreaControls() {
           items={['Around', 'Across', 'One side']}
           set={v => orient(v as Seating)}
         />
-        <Button label="Seat party" icon={LayoutGrid} disabled={!roster.length} click={arrange} />
+        <Button
+          label="Seat party"
+          primary={!zones.length}
+          icon={LayoutGrid}
+          disabled={!roster.length}
+          click={arrange}
+        />
       </div>
-      <div ref={preview} class="seat-preview" style={{ aspectRatio: w + '/' + h }}>
+      {!roster.length && <small>Add a visible hero or ally to seat the party.</small>}
+      <div
+        ref={preview}
+        class="seat-preview"
+        hidden={!roster.length && !zones.length}
+        style={{ aspectRatio: w + '/' + h, maxWidth: 'calc(clamp(160px, 29vh, 300px) * ' + w / h + ')' }}
+      >
         <div class="seat-inner">
-          <span>{net.display ? 'External display' : 'Table preview'}</span>
+          <span>{!zones.length ? 'Layout preview' : !table.areas ? 'Cards hidden' : 'Seating plan'}</span>
           <small>GM side ↓</small>
         </div>
-        {zones.map(zone => {
+        {(zones.length ? zones : plan).map(zone => {
           const z = drag?.id === zone.id ? drag : zone
           const a = actor(z.id)
           if (!a) return null
           return (
             <button
               key={z.id}
+              disabled={!zones.length}
               class={
                 'seat-card ' +
                 (current?.id === z.id ? 'editing ' : '') +
@@ -305,29 +607,32 @@ export function AreaControls() {
         })}
       </div>
       <small>
-        Drag a card or use its arrow keys. Seat party resets positions and hides the TV ribbon. Only visible
-        heroes and allies appear.
+        {zones.length > 0
+          ? 'Drag a card or use the arrow keys. Seat party resets positions and hides the TV turn strip.'
+          : 'Seat party hides the TV turn strip. You can turn it back on below.'}
       </small>
       {current && (
         <div class="zone-edit">
           <div class="line layout-choices">
             <Picker
-              label="Selected area"
+              label="Selected card"
               items={zones.map(z => [z.id, actor(z.id)?.name || 'Character'])}
               value={current.id}
               set={pick}
             />
             <IconBtn
-              label="Rotate area"
+              label="Rotate card"
               icon={RotateCw}
               class="btn"
               onClick={() => put(rotateZone(current))}
             />
             <IconBtn
-              label="Remove area"
+              label="Remove card"
               icon={Trash2}
               class="btn"
-              onClick={() => update({ zones: zones.filter(z => z !== current) })}
+              onClick={() =>
+                update({ zones: zones.filter(z => z !== current), areas: zones.length > 1 && table.areas })
+              }
             />
           </div>
           <div class="wrap">
@@ -353,7 +658,7 @@ export function AreaControls() {
         <div class="line layout-choices">
           <Picker label="Add character" items={free.map(a => [a.id, a.name])} value={add.id} set={select} />
           <Button
-            label="Add area"
+            label="Add card"
             icon={Plus}
             click={() => {
               pick(add.id)
@@ -362,6 +667,16 @@ export function AreaControls() {
           />
         </div>
       )}
+      <CheckLine
+        label="Reserve space for cards"
+        hint={
+          game.display.tableLock
+            ? 'Table locked. Changes to card size or seating can cover the map. Unlock to update the margins.'
+            : 'Keep cards at their facing edge and clear of the map. Turn off to place them freely.'
+        }
+        value={!!table.reserve}
+        set={reserve => update({ reserve })}
+      />
       <Section title={'Card size · ' + table.cardScale + '%'}>
         <Slider
           label="Card size"
@@ -373,70 +688,60 @@ export function AreaControls() {
         />
       </Section>
       <CheckLine
-        label="Show TV turn ribbon"
-        hint="Keep the central map clear when using seat cards. Turn details follow Visibility settings."
+        label="Show TV turn strip"
+        hint="Show the turn order along the bottom of the map when initiative is visible."
         value={table.ribbon}
         set={ribbon => update({ ribbon })}
       />
-      <CheckLine
-        label="Hide digital tokens"
-        hint="Use physical miniatures on this TV."
-        value={game.display.minis}
-        set={v => {
-          game.display.minis = v
-          change()
-        }}
-      />
-      <Section title="Seat cards">
-        <Picker
-          label="Card layout"
-          value={cards.layout}
-          items={[
-            ['auto', 'Follow play'],
-            ['exploration', 'Exploration'],
-            ['combat', 'Combat'],
-          ]}
-          set={layout => setCards({ layout: layout as CardSettings['layout'] })}
-        />
-        <small>
-          Follow play puts light and resources first during exploration, then HP and initiative in combat.
-          Cards keep their size.
-        </small>
-        <CheckLine label="Show HP on cards" value={cards.hp} set={hp => setCards({ hp })} />
-        <CheckLine
-          label="Show conditions on cards"
-          value={cards.conditions}
-          set={conditions => setCards({ conditions })}
-        />
-        <CheckLine
-          label="Show current turn"
-          hint="Includes each seat’s initiative or crawl position."
-          value={cards.turns}
-          set={turns => setCards({ turns })}
-        />
-        <CheckLine
-          label="Show next turn"
-          hint="Follows the public turn order. Turn indicators require Show initiative in Visibility."
-          value={cards.next}
-          set={next => setCards({ next })}
-        />
-        <CheckLine
-          label="Show light timers on cards"
-          hint="Requires Show torch countdowns in Visibility."
-          value={cards.timers}
-          set={timers => setCards({ timers })}
-        />
-        <CheckLine
-          label="Show system resources"
-          hint="Show Shadowdark luck or remaining 5e spell slots to everyone at the TV."
-          value={cards.resources}
-          set={resources => setCards({ resources })}
-        />
-      </Section>
-      <small>
-        Player areas are for the TV battle map only. Showing a handout or blacking out the screen hides the
-        areas.
-      </small>
+      <details class="fine-position card-details">
+        <summary>Choose what appears on cards</summary>
+        <div class="stack">
+          <Picker
+            label="Card layout"
+            value={cards.layout}
+            items={[
+              ['auto', 'Follow play'],
+              ['exploration', 'Exploration'],
+              ['combat', 'Combat'],
+            ]}
+            set={layout => setCards({ layout: layout as CardSettings['layout'] })}
+          />
+          <small>
+            Follow play puts light and resources first during exploration, then HP and initiative in combat.
+            Cards keep their size.
+          </small>
+          <CheckLine label="Show HP on cards" value={cards.hp} set={hp => setCards({ hp })} />
+          <CheckLine
+            label="Show conditions on cards"
+            value={cards.conditions}
+            set={conditions => setCards({ conditions })}
+          />
+          <CheckLine
+            label="Show current turn"
+            hint="Includes each seat’s initiative or crawl position."
+            value={cards.turns}
+            set={turns => setCards({ turns })}
+          />
+          <CheckLine
+            label="Show next turn"
+            hint="Follows the public turn order. Turn indicators require Show initiative in Visibility."
+            value={cards.next}
+            set={next => setCards({ next })}
+          />
+          <CheckLine
+            label="Show light timers on cards"
+            hint="Requires Show torch countdowns in Visibility."
+            value={cards.timers}
+            set={timers => setCards({ timers })}
+          />
+          <CheckLine
+            label="Show system resources"
+            hint="Show Shadowdark luck or remaining 5e spell slots to everyone at the TV."
+            value={cards.resources}
+            set={resources => setCards({ resources })}
+          />
+        </div>
+      </details>
     </>
   )
 }
@@ -647,7 +952,7 @@ export function MapPosition() {
           : d.tableLock
             ? 'Position locked. Use Reposition miniatures to move the TV.'
             : (follow ? 'Following the active character. Choose a point to stop following. ' : '') +
-              'Click or drag to center this scene on the TV. Arrow keys move one cell. The preview faces the GM. Fine-tune using the offsets below.'}
+              'Click or drag to center the TV. Arrow keys move one cell. This private map faces the GM.'}
       </small>
     </>
   )

@@ -8,7 +8,6 @@ import {
   joins,
   draftWalls,
   distanceInCells,
-  dynamic,
   hitWall,
   isLit,
   opening,
@@ -31,6 +30,7 @@ import { MiniatureBar, miniatureSeats, moveMiniature } from './miniatures'
 import { Barriers, Construction, WallPalette, toggleDoor } from './barriers'
 import {
   BrickWall,
+  Ellipsis,
   Check,
   CloudFog,
   MonitorUp,
@@ -125,12 +125,9 @@ type Tool =
   | 'asset'
   | 'camera'
   | 'minis'
-const tools: [Tool, LucideIcon, string][] = [
+const guestTools: [Tool, LucideIcon, string][] = [
   ['move', Hand, 'Move tokens and pan'],
   ['measure', Ruler, 'Measure distance'],
-  ['draw', Pencil, 'Draw'],
-  ['erase', Eraser, 'Erase a drawing'],
-  ['hide', CloudFog, 'Fog of war'],
   ['ping', MapPin, 'Ping the map'],
 ]
 const colors = ['#efc076', '#e67372', '#68cacf', '#74dc9a', '#fbfcff']
@@ -148,6 +145,7 @@ const toolTips: Record<string, string> = {
   'Track miniatures': 'Pick a seat or press 1–9, then tap a square. Drag to pan your own map.',
   'Pause token movement': 'Space · Lock all tokens. Leave the camera and timers running.',
   'Resume token movement': 'Space · Allow the table to move tokens again.',
+  'More map tools': 'Draw, ping, edit walls, adjust lighting or manage tokens and the grid.',
   Walls: 'Draw rooms and barriers. Add doors or windows.',
   Lighting: 'Set visibility, torch ranges, timers and flicker.',
   'Map assets': 'Place props and artwork, reveal secrets or edit layers.',
@@ -159,24 +157,108 @@ const toolTips: Record<string, string> = {
   'Undo map change': 'Ctrl or Cmd + Z',
   'Redo map change': 'Ctrl or Cmd + Shift + Z',
 }
-// Keep hover and keyboard feedback local to the toolbar, without
-// recalculating map geometry when the pointer crosses a button.
-function MapTools({ children, host }: { children: ComponentChildren; host: boolean }) {
+// Keep common play tools in the same order. Map preparation and drawing
+// commands only mount when the GM asks for them.
+type ToolAction = {
+  name: string
+  short?: string
+  icon: LucideIcon
+  run: () => void
+  pressed?: boolean
+  disabled?: boolean
+}
+type ToolGroup = { title: string; items: ToolAction[] }
+
+function ToolKey({ action, full }: { action: ToolAction; full?: boolean }) {
+  const { name, short, icon: Icon, run, pressed, disabled } = action
+  return (
+    <button
+      class={(full ? 'tool-command' : 'icon-btn tool-key') + (pressed ? ' active' : '')}
+      aria-label={name}
+      aria-pressed={pressed}
+      disabled={disabled}
+      onClick={run}
+      title={full ? toolTips[name] : name}
+    >
+      <Icon size={18} />
+      <span>{full ? name : short}</span>
+    </button>
+  )
+}
+
+function MapTools({
+  children,
+  groups,
+  active,
+}: {
+  children: ComponentChildren
+  groups?: ToolGroup[]
+  active?: ToolAction
+}) {
+  const host = !!groups
+  const [expanded, expand] = useState(false)
+  const drawer = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
   const [hint, show] = useState<{ name: string; top: number } | null>(null)
+  function dismiss() {
+    expand(false)
+    trigger.current?.focus({ preventScroll: true })
+    show(null)
+  }
+  useEffect(() => {
+    if (!expanded) return
+    const outside = (e: Event) => {
+      if (
+        e.target instanceof Node &&
+        !drawer.current?.contains(e.target) &&
+        !trigger.current?.contains(e.target)
+      )
+        expand(false)
+    }
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      dismiss()
+    }
+    document.addEventListener('pointerdown', outside, true)
+    document.addEventListener('focusin', outside, true)
+    document.addEventListener('keydown', escape, true)
+    drawer.current
+      ?.querySelector<HTMLButtonElement>('.tool-command:not(:disabled)')
+      ?.focus({ preventScroll: true })
+    return () => {
+      document.removeEventListener('pointerdown', outside, true)
+      document.removeEventListener('focusin', outside, true)
+      document.removeEventListener('keydown', escape, true)
+    }
+  }, [expanded])
   function explain(target: EventTarget | null, keyboard = false) {
     const button = target instanceof Element ? target.closest('button') : null
     const name = button?.getAttribute('aria-label')
     if (!button || !name || (keyboard && !button.matches(':focus-visible'))) return show(null)
-    const group = button.parentElement?.parentElement
+    const group = button.closest('.tools-wrap')
     if (!group) return
     const box = button.getBoundingClientRect(),
       bounds = group.getBoundingClientRect()
     show({ name, top: clamp(box.top - bounds.top + box.height / 2, 35, Math.max(35, bounds.height - 35)) })
   }
+  function navigate(e: KeyboardEvent & { currentTarget: HTMLDivElement }) {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return
+    const buttons = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'))
+    const i = buttons.indexOf(e.target as HTMLButtonElement)
+    if (i < 0) return
+    e.stopPropagation()
+    e.preventDefault()
+    const n = buttons.length
+    buttons[
+      e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : (i + n + (e.key === 'ArrowDown' ? 1 : -1)) % n
+    ].focus()
+  }
   return (
     <>
       <div
-        class="map-tools glass"
+        class={'map-tools glass' + (host ? ' play-tools' : '')}
         role="toolbar"
         aria-orientation="vertical"
         aria-label="Map tools"
@@ -188,36 +270,170 @@ function MapTools({ children, host }: { children: ComponentChildren; host: boole
         onFocusOut={() => show(null)}
         onScroll={() => show(null)}
         onClick={() => show(null)}
-        onKeyDown={e => {
-          if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return
-          const buttons = Array.from(
-            e.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'),
-          )
-          const i = buttons.indexOf(e.target as HTMLButtonElement)
-          if (i < 0) return
-          e.stopPropagation()
-          e.preventDefault()
-          const n = buttons.length
-          buttons[
-            e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : (i + n + (e.key === 'ArrowDown' ? 1 : -1)) % n
-          ].focus()
-        }}
+        onKeyDown={navigate}
       >
         {children}
+        {host && (
+          <>
+            {active && <ToolKey action={active} />}
+            <button
+              ref={trigger}
+              class={'icon-btn tool-key' + (expanded ? ' active' : '')}
+              aria-expanded={expanded}
+              aria-label="More map tools"
+              onClick={() => expand(!expanded)}
+            >
+              <Ellipsis size={19} />
+              <span>More</span>
+            </button>
+            <div class="undo-tools">
+              <IconBtn
+                label="Undo map change"
+                icon={Undo2}
+                size={15}
+                onClick={() => undo()}
+                disabled={!history.undo.length}
+              />
+              <IconBtn
+                label="Redo map change"
+                icon={Redo2}
+                size={15}
+                onClick={() => undo(true)}
+                disabled={!history.redo.length}
+              />
+            </div>
+          </>
+        )}
       </div>
-      {hint && (
+      {groups && expanded && (
+        <>
+          <div class="drawer-shade" aria-hidden="true" />
+          <div
+            ref={drawer}
+            class="map-drawer"
+            role="group"
+            aria-label="More map tools"
+            onKeyDown={navigate}
+            onClick={e => {
+              if (e.target instanceof Element && e.target.closest('.tool-command')) dismiss()
+            }}
+          >
+            <IconBtn label="Close map tools" icon={X} onClick={dismiss} size={16} />
+            {groups.map(group => (
+              <div key={group.title} class="command-group">
+                <strong>{group.title}</strong>
+                {group.items.map(item => (
+                  <ToolKey key={item.name} action={item} full />
+                ))}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      {hint && !expanded && (
         <div aria-hidden="true" class="tool-tip" style={{ top: hint.top + 'px' }}>
           <strong>{hint.name}</strong>
           <small>
             {!host && hint.name === 'Move tokens and pan'
               ? 'Drag your assigned token or pan empty space. Shift-click to ping.'
-              : toolTips[hint.name]}
+              : hint.name === 'Pan player view' && game.display.tableLock
+                ? net.room
+                  ? 'Pan the online view. The TV is locked.'
+                  : 'Use TV setup to reposition a locked map.'
+                : toolTips[hint.name]}
           </small>
         </div>
       )}
     </>
   )
 }
+function GMTools({
+  tool,
+  fog,
+  paused,
+  free,
+  pick,
+}: {
+  tool: Tool
+  fog: boolean
+  paused: boolean
+  free: boolean
+  pick: (t: Tool) => void
+}) {
+  const b = board(),
+    locked = !!game.display.tableLock
+  function option(key: Tool, name: string, short: string, icon: LucideIcon, toggle = false): ToolAction {
+    const pressed = key === tool || (key === 'hide' && fog)
+    return { name, short, icon, pressed, run: () => pick(toggle && pressed ? 'move' : key) }
+  }
+  const primary: ToolAction[] = [
+    option('move', 'Move tokens and pan', 'Move', Hand),
+    option('measure', 'Measure distance', 'Measure', Ruler),
+    option('hide', 'Fog of war', 'Fog', CloudFog),
+    option('minis', 'Track miniatures', 'Minis', Footprints, true),
+    {
+      ...option('camera', 'Pan player view', net.room ? 'Players' : 'Pan TV', MonitorUp, true),
+      disabled: locked && !net.room,
+    },
+    {
+      name: paused ? 'Resume token movement' : 'Pause token movement',
+      short: paused ? 'Resume' : 'Pause',
+      icon: paused ? Play : Pause,
+      pressed: paused,
+      run: toggleMovement,
+    },
+  ]
+  const walls = option('walls', 'Walls', 'Walls', BrickWall, true)
+  const drawing = [
+    option('draw', 'Draw', 'Draw', Pencil),
+    option('erase', 'Erase a drawing', 'Erase', Eraser),
+    option('ping', 'Ping the map', 'Ping', MapPin),
+  ]
+  const groups: ToolGroup[] = [
+    { title: 'Draw & mark', items: drawing },
+    {
+      title: 'Map setup',
+      items: [
+        walls,
+        { name: 'Lighting', icon: Flame, run: () => open('lighting') },
+        { name: 'Map assets', icon: Package, run: () => open('assets') },
+        {
+          name: 'Toggle grid',
+          icon: Grid3X3,
+          pressed: b.grid,
+          run: () => {
+            checkpoint()
+            b.grid = !b.grid
+            change()
+          },
+        },
+        { name: 'Map settings', icon: Settings2, run: () => open('boardSettings') },
+      ],
+    },
+    {
+      title: 'Characters',
+      items: [
+        { name: 'Manage tokens', icon: UsersRound, run: () => open('tokens') },
+        {
+          name: 'GM free move',
+          icon: Ghost,
+          disabled: paused || tool === 'minis',
+          pressed: free,
+          run: toggleFreedom,
+        },
+        { name: 'Preview player sight', icon: Eye, run: () => preview() },
+      ],
+    },
+  ]
+  return (
+    <MapTools groups={groups} active={walls.pressed ? walls : drawing.find(t => t.pressed)}>
+      {primary.map(item => (
+        <ToolKey action={item} key={item.name} />
+      ))}
+    </MapTools>
+  )
+}
+
 export function ping(p: Point, label: string, send = true) {
   const pin = { x: p.x, y: p.y, label, at: Date.now() }
   pins.current = pin
@@ -500,7 +716,7 @@ export function MapSurface({
   useEffect(() => {
     if (!host) return
     const cancel = (e: KeyboardEvent) => {
-      if (hud) return
+      if (hud || (e.key === 'Escape' && document.querySelector('.map-drawer'))) return
       if (
         !ui.stack.length &&
         !viewing &&
@@ -1413,103 +1629,22 @@ export function MapSurface({
                   </button>
                 </div>
               )}
-              <MapTools host={host}>
-                {tools
-                  .filter(([k]) => host || ['move', 'measure', 'ping'].includes(k))
-                  .map(([k, Icon, title]) => (
+              {host ? (
+                <GMTools tool={tool} fog={isFog && !mini} paused={paused} free={free} pick={pick} />
+              ) : (
+                <MapTools>
+                  {guestTools.map(([k, Icon, title]) => (
                     <IconBtn
                       key={k}
                       label={title}
                       icon={Icon}
-                      active={k === tool || (k === 'hide' && isFog && !mini)}
-                      pressed={k === tool || (k === 'hide' && isFog && !mini)}
+                      active={k === tool}
+                      pressed={k === tool}
                       onClick={() => pick(k)}
                     />
                   ))}
-                {host && (
-                  <>
-                    <IconBtn
-                      label="Track miniatures"
-                      icon={Footprints}
-                      active={mini}
-                      pressed={mini}
-                      onClick={() => pick(mini ? 'move' : 'minis')}
-                    />
-                    <IconBtn
-                      label="Pan player view"
-                      icon={MonitorUp}
-                      disabled={locked && !net.room}
-                      active={tool === 'camera'}
-                      pressed={tool === 'camera'}
-                      onClick={() => pick(tool === 'camera' ? 'move' : 'camera')}
-                    />
-                    <IconBtn
-                      label={paused ? 'Resume token movement' : 'Pause token movement'}
-                      icon={paused ? Play : Pause}
-                      active={paused}
-                      pressed={paused}
-                      onClick={toggleMovement}
-                    />
-                    <span class="vline" />
-                    <button
-                      class={'build-tool' + (making ? ' active' : '')}
-                      title="Walls"
-                      aria-label="Walls"
-                      aria-pressed={making}
-                      onClick={() => pick(making ? 'move' : 'walls')}
-                    >
-                      <BrickWall size={17} />
-                      <span>Walls</span>
-                    </button>
-                    <button
-                      class={'build-tool' + (dynamic(b) ? ' active' : '')}
-                      title="Lighting"
-                      aria-label="Lighting"
-                      onClick={() => open('lighting')}
-                    >
-                      <Flame size={17} />
-                      <span>Lighting</span>
-                    </button>
-                    <span class="vline build-gap" />
-                    <IconBtn label="Map assets" icon={Package} onClick={() => open('assets')} />
-                    <IconBtn label="Manage tokens" icon={UsersRound} onClick={() => open('tokens')} />
-                    <IconBtn
-                      label="GM free move"
-                      disabled={paused || mini}
-                      pressed={free}
-                      active={free}
-                      icon={Ghost}
-                      onClick={toggleFreedom}
-                    />
-                    <IconBtn label="Preview player sight" icon={Eye} onClick={() => preview()} />
-                    <IconBtn
-                      label="Toggle grid"
-                      icon={Grid3X3}
-                      active={b.grid}
-                      pressed={b.grid}
-                      onClick={() => {
-                        checkpoint()
-                        b.grid = !b.grid
-                        change()
-                      }}
-                    />
-                    <IconBtn label="Map settings" icon={Settings2} onClick={() => open('boardSettings')} />
-                    <span class="vline" />
-                    <IconBtn
-                      label="Undo map change"
-                      icon={Undo2}
-                      onClick={() => undo()}
-                      disabled={!history.undo.length}
-                    />
-                    <IconBtn
-                      label="Redo map change"
-                      icon={Redo2}
-                      onClick={() => undo(true)}
-                      disabled={!history.redo.length}
-                    />
-                  </>
-                )}
-              </MapTools>
+                </MapTools>
+              )}
             </div>
           )}
         </>
@@ -1631,9 +1766,7 @@ export function BoardSettings() {
             }}
           />
         )}
-        {locked && (
-          <small>Unlock the table in Projector to change the background or grid dimensions.</small>
-        )}
+        {locked && <small>Unlock the table in TV setup to change the background or grid dimensions.</small>}
         <CheckLine
           label="Show grid"
           value={b.grid}

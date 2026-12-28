@@ -235,6 +235,7 @@ function onKey(e: KeyboardEvent) {
       break
     case 'f':
       ui.focused = !ui.focused
+      ui.mobile = false
       refresh()
       break
     case 'b':

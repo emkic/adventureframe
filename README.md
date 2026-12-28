@@ -22,12 +22,14 @@ Only the host needs Node.js. No subscription, login or game account is required.
 
 1. Open **Scene notes** at Emberfall Keep. The goblin scout has a signet ring and a reason to bargain. The players can follow the courier’s scarf or question the ferryman.
 2. Press **K** for the score. In **Audio → Music → Scene sound cues**, switch on **Follow scene changes** if you want music and layers to follow the journey. Select a weather or time label on the scene to change the atmosphere.
-3. Choose **Battle map** to put the party on the bridge. Use the hand to drag a token, the cloud to cover or reveal squares and the ruler to measure distance. Shift-click the bridge to center the player maps there.
+3. Choose **Battle map** to put the party on the bridge. Choose **Move** to drag a token, **Fog** to cover or reveal squares and **Measure** for distances. Shift-click the bridge to center the player maps there.
 4. Select a name in **Initiative** to adjust HP or conditions. The three dots next to a figure open its sheet. **Next turn** advances the highlighted combatant and counts rounds. Open **Initiative options → Saved encounters** to save or load a lineup.
 5. If the group meets the ferryman in **The Gilded Stag**, open **Journal → A letter from the abbey** and choose **Show to players**. This shares the entire entry. Click **End handout** to return to the scene.
 6. Click the campaign title and choose **Export current** to keep a portable copy before closing. For your own game, open the same menu and enter a campaign name. Leave the starter adventure switch off for a blank roster.
 
 ## Run a turn from the map
+
+Press **F** for **Focus**. Both side panels fold away. On a wide screen the active character and **Next turn** stay above the map. Open **Player display** with the monitor icon. Press **F** again to bring the panels back.
 
 **Right-click a token** to open the GM action wheel. On touchscreens, hold a token with the hand tool. Set the amount in the center and choose **Damage** or **Heal**. The other wedges toggle the torch, hide or reveal this token, open conditions and show details. The wheel stays open for consecutive changes. Press Escape or click outside to close it.
 
@@ -35,7 +37,7 @@ Only the host needs Node.js. No subscription, login or game account is required.
 
 **Press Space** to pause or resume all token movement. The GM and players can still pan, change HP and take turns. Real-time torches continue burning. Use **N** and **Shift + N** for the next and previous turns.
 
-**Shift-click** to center the player view or **Shift-drag** to pan it without moving your GM map. The **Pan player view** tool on the left also works by touch. An unlocked TV follows the drag live. Online players receive the final center on release, keep their zoom and can still pan independently. These controls preserve fog and sight rules.
+**Shift-click** to center the player view or **Shift-drag** to pan it without moving your GM map. The **Pan TV** tool on the left also works by touch. It reads **Players** when hosting a room. An unlocked TV follows the drag live. Online players receive the final center on release, keep their zoom and can still pan independently. These controls preserve fog and sight rules.
 
 ## Draw a map and light the dungeon
 
@@ -43,32 +45,37 @@ Only the host needs Node.js. No subscription, login or game account is required.
 
 For an English Shadowdark adventure, click the campaign title and choose **Play The Dawn Thief**. This makes a new copy, so any games you already saved keep your own text. You can also import the [campaign backup](examples/The-Dawn-Thief.adventure.json). Open **Journal → Embers Beneath the Sea** for the first scene. The Shadowdark torch starts paused. The adventure includes three maps and shareable clues. Keep the campaign file with the GM.
 
-Choose **Scenes → New map** to build on slate, parchment or an uploaded image. In **Battle map → Walls**, drag a room and tap a wall with **Door** to cut an opening. Use the hand to open or close the door. Select a token and choose **Light & vision** for its bright radius, total range, color, optional timer and darkvision. Use **Lighting → Animate torchlight** to enable flicker and adjust its intensity and speed.
+Choose **Scenes → New map** to build on slate, parchment or an uploaded image. In **Battle map → More → Walls**, drag a room and tap a wall with **Door** to cut an opening. Use the hand to open or close the door. Select a token and choose **Light & vision** for its bright radius, total range, color, optional timer and darkvision. Use **Lighting → Animate torchlight** to enable flicker and adjust its intensity and speed.
 
-The left toolbar includes **GM free move** for moving through walls or off grid. This resets when changing scenes. Players still obey the walls. On the right, **Table** toggles the turn and sound panel. **Scenes → Scene settings** lets you preview the map, adjust grid opacity, choose the opening view, hide a location name, set light and weather, mix a cue and write private notes.
+Choose **More → GM free move** for moving through walls or off grid. This resets when changing scenes. Players still obey the walls. On the right, **Turns** toggles the turn and sound panel. Expand **Sound** for the mixer. **Scenes → Scene settings** lets you preview the map, adjust grid opacity, choose the opening view, hide a location name, set light and weather, mix a cue and write private notes.
 
-Try **Battle map → Lighting → Try a torchlit dungeon** for an editable example. The eye beside the grid button previews party or individual sight. See [Walls, light and fog of war](docs/LIGHTING.md) for the full controls.
+Try **Battle map → More → Lighting → Try a torchlit dungeon** for an editable example. Choose **More → Preview player sight** to check party or individual sight. See [Walls, light and fog of war](docs/LIGHTING.md) for the full controls.
 
 ## Place props and hide surprises
 
-Choose **Battle map → Map assets** on the left. Select one of 12 props, find artwork by folder or tag, or upload an image. Turn on **Place hidden** for a trap or clue. Click to place it. The hand moves pieces and opens their size, rotation, opacity, flip and layer controls. Find locked objects in **Map assets → On map**. **Keep placing** lays out repeated copies. Press Escape to finish.
+Choose **Battle map → More → Map assets** on the left. Select one of 12 props, find artwork by folder or tag, or upload an image. Turn on **Place hidden** for a trap or clue. Click to place it. The hand moves pieces and opens their size, rotation, opacity, flip and layer controls. Find locked objects in **Map assets → On map**. **Keep placing** lays out repeated copies. Press Escape to finish.
 
-Click a token and choose **Hide token** to hide it in this scene. Use **Manage tokens → Place new tokens hidden** to set up an ambush. Use **Party** for campaign-wide character visibility. Hidden tokens contribute no light or sight and leave player controls, initiative and TV cards. The GM can see and reveal them. Visible assets respect fog and line of sight. Players get the map pixels, with the source image kept in the GM’s files. A player may retain anything previously shared.
+Click a token and choose **Hide token** to hide it in this scene. Use **More → Manage tokens → Place new tokens hidden** to set up an ambush. Use **Party** for campaign-wide character visibility. Hidden tokens contribute no light or sight and leave player controls, initiative and TV cards. The GM can see and reveal them. Visible assets respect fog and line of sight. Players get the map pixels, with the source image kept in the GM’s files. A player may retain anything previously shared.
 
 ![The GM sees a hidden scout and a concealed chest among the props on the bridge map](https://raw.githubusercontent.com/emkic/adventureframe/downloads/v1.3.0/Adventure-Frame-Assets.png)
 
 ## In person
 
-Set the computer to extend its desktop. Choose **Player display → Open display**, move the new window to a TV or projector and double-click it for full screen. The GM screen stays private. Audio plays from the GM device. Use **Visibility** to choose whether to show the title, order, enemies, enemy HP, rolls and torch. Use **B** to black out the player view while preparing a surprise.
+Extend the desktop to keep your GM screen private. Choose **Player display → Overview → Open display**, drag the new window to the TV and double-click it for full screen. Sound plays from the GM computer. Choose **Done** to return to the game with the TV running.
 
-**Player display → Show artwork** can show an illustration, an uploaded image, a character portrait or a journal handout. For a tabletop TV, go to **Projector**. Show the battle map and enable **Auto-size grid for miniatures**. Enter the panel diagonal in inches or measure the three reference squares and use **Calibrate**. Browsers report pixels but need a real-world measurement. A 25.4 mm base should give three inches across the three squares. The scale follows the resolution of the external display.
+| In Player display | Use it to |
+| --- | --- |
+| **Overview** | Preview the TV, switch between scene art and the map, or share a handout. **B** hides or reveals the TV and online views. |
+| **TV setup** | Size, position and lock the map on the physical screen. |
+| **Seat cards** | Optionally put character information at the edges of a tabletop TV. Skip this for paper sheets. |
+| **Visibility** | Choose which details the TV and online players see, including initiative, rolls and enemy HP. |
 
 ### Put miniatures on a horizontal TV
 
-1. For a map with a printed square grid, choose **Map settings → Align printed grid**. Drag across three squares each way. Fine-tune the lines and apply. TV calibration stays separate.
-2. Choose **Areas → Seat party**. Rotate the cards toward the players. **Follow play** switches between exploration and combat. Choose what to show, including HP, conditions, turn indicators, countdowns and optional system resources.
-3. Switch on **Projector → Use physical miniatures**. Position the TV map, then enable **Lock table** before setting down pieces. The lock holds the map under the miniatures even when the GM directs online players. **Lock display dragging** alone only blocks drags on the TV.
-4. Choose **Track miniatures** on the left. Pick **Individual** to select a seat or press **1–9** and tap the new position. **Party marker** moves the group’s shared sight and light. **Manual fog** lets you paint cover and reveal squares.
+1. Switch to **Battle map**. If the image has printed squares, choose **More → Map settings → Align printed grid**. Drag across three squares each way. Check the far edge and apply.
+2. In **Player display → TV setup**, switch on **Use physical miniatures**. In **Grid size**, turn on **Auto-size grid for miniatures**, enter the screen diagonal in inches and select the base size. For one-inch squares, the three reference squares should span **76.2 mm**. Enter the actual measurement and choose **Calibrate** if needed.
+3. If you want cards, choose **Seat cards → Seat party**. Return to **TV setup → Map position** to center the room. Turn on **Lock table** before setting down the pieces. The lock keeps the map in place even when the GM directs online players. **Block dragging on TV** only blocks drags on the TV.
+4. Choose **Minis** on the GM map. In **Individual**, choose a character or press **1–9** and tap their new square. **Party marker** moves the group’s shared sight and light. **Manual fog** lets you paint cover or reveal squares.
 5. To pan mid-session, use **Reposition miniatures**. Lift the pieces, change the view, then put each visible piece on its numbered ring and select **Finish & lock**.
 
 See the [TV setup and troubleshooting guide](docs/TABLETOP.md) and [illustrated guide chapters](docs/GUIDE.md) for a practice encounter and mixed online play.
@@ -79,7 +86,7 @@ For physical dice, enter results under **Initiative options**, select **Sort by 
 
 ## Online
 
-From the running host, choose **Online → Host online room**. Select a reachable invitation address, send the link or show the QR code, and assign characters. Use **Lock new joins** when the party has arrived. The room supports up to 24 guests. Keep the GM tab open. The host package needs an accessible HTTPS deployment for ordinary Internet play. A localhost address only works on the host computer.
+From the running host, choose **Online room → Host online room**. Select a reachable invitation address, send the link or show the QR code, and assign characters. Use **Lock new joins** when the party has arrived. The room supports up to 24 guests. Keep the GM tab open. The host package needs an accessible HTTPS deployment for ordinary Internet play. A localhost address only works on the host computer.
 
 Players can chat, whisper to the GM, roll dice, listen at their own volume, measure and ping. Assigned players can move their figure, use the sheet, adjust HP and end their turn. The Journal is private to each player’s browser and seat. Download your journal before the room closes. Players can hide their own turn ribbon and adjust motion. The GM retains ownership of the campaign. For a mixed group, use **Settings → Table → Player display** during an online game.
 

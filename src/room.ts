@@ -576,7 +576,6 @@ export function initRooms() {
     if (room.seat?.id === 'gm') void command({ type: 'pin', p: pin })
     void sendDisplay()
   }
-  net.local = leaveRoom
   const old = remember('af-host')
   if (old?.campaign === game.id && old.id === 'gm') {
     room.seat = old

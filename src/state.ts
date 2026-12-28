@@ -309,7 +309,7 @@ export function toggleMovement() {
 export const movementPaused = () => !!game.movementPaused || !!ui.reposition
 export function tableProtected() {
   if (!game.display.tableLock) return false
-  toast('Table locked. Unlock in Player display → Projector before changing the map.')
+  toast('Table locked. Unlock in Player display → TV setup before changing the map.')
   return true
 }
 export function setTableLock(locked: boolean) {
@@ -517,6 +517,5 @@ export const net = {
   people: 0,
   unread: 0,
   display: false,
-  local: () => {},
   chatOpen: false,
 }
