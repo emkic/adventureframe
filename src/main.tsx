@@ -32,7 +32,9 @@ import { AudioMenu, DiceMenu, SceneCues } from './tools'
 import { effect, playSceneCue, togglePlay } from './audio'
 import { AssetEditor, AssetLibrary } from './assets'
 import { BoardSettings, TokenManager, NewMap } from './map'
-import { Lighting, TokenLighting } from './lights'
+import { DoorEditor } from './barriers'
+import { Lighting, TokenLighting, TokenVision } from './lights'
+import { MapLightEditor } from './map-lights'
 import {
   Campaigns,
   Confirmation,
@@ -111,10 +113,18 @@ function Panel() {
       return <Profile />
     case 'help':
       return <Help />
+    case 'door': {
+      const w = board().walls?.[Number(id)]
+      return w?.kind === 'door' ? <DoorEditor door={w} /> : null
+    }
     case 'lighting':
       return <Lighting />
+    case 'mapLight':
+      return <MapLightEditor id={id} />
+    case 'tokenVision':
     case 'tokenLight': {
       const token = board().tokens.find(t => t.id === id)
+      if (token && a && name === 'tokenVision') return <TokenVision t={token} />
       return token && a ? <TokenLighting t={token} /> : <Lighting />
     }
     case 'boardSettings':

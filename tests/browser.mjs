@@ -15,9 +15,32 @@ let browser, root, server
 const failures = []
 const btn = (p, name) => p.getByRole('button', { name, exact: true })
 const press = (p, name) => btn(p, name).first().click()
-async function mapCommand(page, name) {
-  await press(page, 'More map tools')
-  await press(page.locator('.map-drawer'), name)
+const toolCategories = {
+  'Token tools': [
+    'Track miniatures',
+    'Manage tokens',
+    'GM free move',
+    'Pause token movement',
+    'Resume token movement',
+  ],
+  'View tools': ['Pan player view', 'Lighting', 'Preview player sight', 'Fog of war'],
+  'Drawing tools': ['Draw', 'Erase a drawing', 'Ping the map'],
+  'Map tools': ['Map assets', 'Toggle grid', 'Map settings'],
+}
+async function mapCommand(page, name, inspect = false) {
+  const tools = page.getByRole('toolbar', { name: 'Map tools' })
+  await see(page, tools)
+  if (await btn(tools, name).count()) {
+    if (!inspect) await press(tools, name)
+    return
+  }
+  const category = Object.keys(toolCategories).find(key => toolCategories[key].includes(name))
+  await press(tools, (await page.locator('.grouped-tools').count()) ? category : 'More map tools')
+  const drawer = page.locator('.map-drawer')
+  if (inspect) {
+    await see(page, btn(drawer, name))
+    await page.keyboard.press('Escape')
+  } else await press(drawer, name)
 }
 const cardDetails = gm => dialog(gm).getByText('Choose what appears on cards', { exact: true }).click()
 const dialog = p => p.locator('dialog[open]')
@@ -33,6 +56,13 @@ async function checkText(loc, part) {
 // The guide embeds these comparisons. Capture them as JPEGs as well
 // so the readable, full-screen examples keep the offline guide small.
 const guideShots = new Set([
+  'grouped-tools',
+  'build-walls',
+  'secret-door',
+  'map-lights',
+  'lights-tv',
+  'light-editor',
+  'token-vision',
   'handout-layout',
   'handout-tv',
   'ui-overview',
@@ -194,7 +224,7 @@ test('display overview previews only public data and honors blackout, fog and mi
   await action(gm, 'TV setup')
   await clicks(gm, 'Use physical miniatures')
   await close(gm)
-  await press(gm, 'Fog of war')
+  await mapCommand(gm, 'Fog of war')
   await press(gm, 'Cover all')
   await press(gm, 'Player display')
   await see(gm, preview.locator('.plane'))
@@ -245,8 +275,8 @@ test('focus keeps turns and the TV accessible and More dismisses without applyin
   const gm = await make(1366, 768)
   await press(gm, 'Battle map')
   const tools = gm.getByRole('toolbar', { name: 'Map tools' })
-  assert.equal(await tools.locator('.tool-key').count(), 7)
-  assert.equal(await btn(gm, 'Walls').count(), 0)
+  assert.equal(await tools.locator('.tool-key').count(), 8)
+  assert.equal(await btn(tools, 'Walls').count(), 1)
   await gm.keyboard.press('f')
   const current = gm.locator('.focus-turn')
   await checkText(current, 'Lyra Ashwood')
@@ -256,6 +286,13 @@ test('focus keeps turns and the TV accessible and More dismisses without applyin
   await press(gm, 'Player display')
   await see(gm, dialog(gm))
   await close(gm)
+  await press(gm, 'Exit focus mode')
+  await press(gm, 'Settings')
+  await clicks(gm, 'Group map tools')
+  await close(gm)
+  assert.equal(await tools.locator('.tool-key').count(), 7)
+  assert.equal(await btn(gm, 'Walls').count(), 0)
+  await gm.keyboard.press('f')
   await press(gm, 'More map tools')
   const drawer = gm.locator('.map-drawer')
   await see(gm, drawer)
@@ -364,7 +401,7 @@ test('online room, GM approval, permissions, dice, chat, movement, audio and rec
     async () => Math.abs((await gm.locator('.map-token').first().boundingBox()).x - pos.x) > 30,
     'Player movement reaches the GM',
   )
-  await press(gm, 'Fog of war')
+  await mapCommand(gm, 'Fog of war')
   await press(gm, 'Cover all')
   await eventually(
     async () => (await p.locator('.map-token').count()) === 0,
@@ -515,7 +552,7 @@ test('second screen hides secrets, supports art and notes, shows active initiati
   await named(dialog(gm), 'Rotate map 180°').click()
   await close(gm)
   await guide.waitFor({ state: 'detached' })
-  await press(gm, 'Fog of war')
+  await mapCommand(gm, 'Fog of war')
   await press(gm, 'Cover all')
   await eventually(async () => (await display.locator('.map-token').count()) === 0, 'Hidden under fog')
   await press(gm, 'Undo map change')
@@ -1021,7 +1058,7 @@ test('online fog masks imported artwork and drawings at the source, including du
   await mapCommand(gm, 'Draw')
   const plane = gm.locator('.plane')
   await drag(gm, plane)
-  await press(gm, 'Fog of war')
+  await mapCommand(gm, 'Fog of war')
   await press(gm, 'Reveal')
   const box = await plane.boundingBox()
   await gm.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.46)
@@ -1197,14 +1234,14 @@ test('compact devices keep table and map controls in bounds in portrait and land
     await see(p, p.locator('.battle-art'))
     await p.waitForFunction(() => document.querySelector('.plane').clientHeight > 100)
     await noOverflow('.map-tools,.tools-wrap')
-    await press(p, 'Fog of war')
+    await mapCommand(p, 'Fog of war')
     await btn(p, 'Reveal all').click({ trial: true })
     await noOverflow('.tool-extra')
     await mapCommand(p, 'Walls')
     await btn(p, 'Door').click({ trial: true })
     await btn(p, 'Snap walls to grid').click({ trial: true })
-    await noOverflow('.tool-extra,.wall-controls,.board-options,.map-tools')
-    await press(p, 'More map tools')
+    await noOverflow('.tool-extra,.mode-palette,.board-options,.map-tools')
+    await press(p, 'View tools')
     await btn(p, 'Lighting').click({ trial: true })
     await p.keyboard.press('Escape')
     if (width === 320 || width === 568 || width === 390) {
@@ -1925,7 +1962,7 @@ test('per-token torch timers pause, resume and expire independently while painte
   assert.equal(await gm.locator('.token-burn').textContent(), remaining)
   assert.equal(await display.locator('.torch-mark').count(), 2)
   await see(display, btn(display, 'Goblin Scout token'))
-  await press(gm, 'Fog of war')
+  await mapCommand(gm, 'Fog of war')
   await boardAction(gm, 14.5, 6.5)
   await eventually(
     async () => (await btn(display, 'Goblin Scout token').count()) === 0,
@@ -1979,7 +2016,7 @@ test('explored ground survives a reload, respects manual fog, and stays out of o
   assert.ok(old > 60 && old < visible * 0.65, 'Visited terrain is dim')
   assert.ok((await at(display, 7.15)) < 50, 'Intermediate drag positions leave no exploration')
   await snap(display, 'exploration')
-  await press(gm, 'Fog of war')
+  await mapCommand(gm, 'Fog of war')
   await boardAction(gm, 9.5, 5.5)
   await eventually(
     async () => (await at(display, 9.4)) < 50,
@@ -2014,7 +2051,7 @@ test('explored ground survives a reload, respects manual fog, and stays out of o
   await mapCommand(gm, 'Map settings')
   await action(gm, 'Stone Circle')
   await close(gm)
-  await press(gm, 'Fog of war')
+  await mapCommand(gm, 'Fog of war')
   await press(gm, 'Reveal all')
   await mapCommand(gm, 'Preview player sight')
   assert.ok((await at(gm, 4.4, '.light-layer')) < 50, 'A replacement background clears all prior ground')
@@ -2194,7 +2231,6 @@ test('touch input draws rooms and opens portals after a service-worker offline r
   await p.reload()
   await see(p, p.locator('h1'))
   await tap('Battle map')
-  await tap('More map tools')
   await tap('Walls')
   await tap('Room')
   const point = async (x, y) => {
@@ -2208,7 +2244,7 @@ test('touch input draws rooms and opens portals after a service-worker offline r
   await tap('Move tokens and pan')
   await tap('Open door 1')
   await see(p, btn(p, 'Close door 1'))
-  await tap('More map tools')
+  await tap('View tools')
   await tap('Lighting')
   await tap('Add torch to Lyra Ashwood')
   await tap('Shadowdark torch')
@@ -2630,7 +2666,7 @@ test('GM free move bypasses wall and snap for the host only, with keyboard suppo
   await press(gm, 'Scenes')
   await gm.getByTitle('Switch to Whisperwood').click()
   await press(gm, 'Battle map')
-  await press(gm, 'More map tools')
+  await press(gm, 'Token tools')
   assert.equal(await btn(gm, 'GM free move').getAttribute('aria-pressed'), 'false')
   await gm.keyboard.press('Escape')
   await Promise.all([gm.context().close(), p.context().close()])
@@ -3309,7 +3345,7 @@ test('private uploads reach only the permitted screen as clipped map pixels and 
     'Visible only to the party screen and the observer on the right',
   )
   assert.ok(await dark(ivy))
-  await press(gm, 'Fog of war')
+  await mapCommand(gm, 'Fog of war')
   await press(gm, 'Cover')
   await boardAction(gm, 13.5, 5.5)
   await eventually(async () => (await dark(reed)) && (await dark(tv)), 'Fog covers the asset immediately')
@@ -3467,7 +3503,9 @@ test('the GM radial token HUD changes HP, conditions, visibility and a torch wit
   await gm.keyboard.press('Escape')
   assert.equal(await dialog(gm).count(), 0)
   assert.equal(await token.locator('i').count(), 0)
+  await press(gm, 'Drawing tools')
   assert.equal(await btn(gm, 'Draw').getAttribute('aria-pressed'), 'true')
+  await gm.keyboard.press('Escape')
   assert.deepEqual(await token.boundingBox(), pos)
   assert.equal(await gm.locator('.board-ink polyline').count(), 0)
   await token.press('Shift+F10')
@@ -3584,19 +3622,19 @@ test('Space pauses all token movement mid-drag on the table, in the room and acr
   await eventually(async () => !(await p.locator('.movement-notice').count()), 'Resume reaches the room')
   await own.press('ArrowLeft')
   await eventually(async () => (await locationInCells(gm, hero)) === 8.5, 'Player can move after resume')
-  await press(gm, 'Pause token movement')
+  await mapCommand(gm, 'Pause token movement')
   await gm.keyboard.press('Control+z')
   assert.equal(await locationInCells(gm, hero), 8.5, 'Undo cannot move the token during pause')
   await gm.keyboard.press('Space')
-  await see(gm, btn(gm, 'Pause token movement'))
+  await mapCommand(gm, 'Pause token movement', true)
   await token.press('ArrowRight')
   assert.equal(await locationInCells(gm, hero), 9.5)
-  await press(gm, 'Pause token movement')
+  await mapCommand(gm, 'Pause token movement')
   await p.context().close()
   await gm.reload()
   await see(gm, btn(gm, 'Resume movement'))
-  await press(gm, 'Resume token movement')
-  await see(gm, btn(gm, 'Pause token movement'))
+  await mapCommand(gm, 'Resume token movement')
+  await mapCommand(gm, 'Pause token movement', true)
   await gm.context().close()
 })
 
@@ -3657,7 +3695,9 @@ test('Shift-click and pan player view direct two independent online cameras and 
   }
   assert.equal((await p.locator('.plane').boundingBox()).width, width, 'Guest keeps zoom')
   assert.equal(await gm.locator('.board-ink polyline').count(), 0, 'Aiming did not draw')
+  await press(gm, 'Drawing tools')
   assert.equal(await btn(gm, 'Draw').getAttribute('aria-pressed'), 'true')
+  await gm.keyboard.press('Escape')
   await drag(p, p.locator('.board-box'), -65, 40)
   const local = await mapCenter(p)
   assert.ok(local.x > 7.5 / 21 + 0.04)
@@ -3680,7 +3720,7 @@ test('Shift-click and pan player view direct two independent online cameras and 
   await gm.mouse.up()
   await gm.keyboard.up('Shift')
   for (const page of [p, observer, tv]) await centered(page, 10.5 / 21, 5.5 / 14, 'Released camera drag')
-  await press(gm, 'Pan player view')
+  await mapCommand(gm, 'Pan player view')
   await boardAction(gm, 12.5, 7.5)
   await see(gm, gm.locator('.camera-target span'))
   for (const page of [p, observer, tv]) await centered(page, 12.5 / 21, 7.5 / 14, 'Toolbar camera tool')
@@ -3742,7 +3782,7 @@ test('direct display dragging respects rotation, physical calibration, the lock 
   await shiftMap(gm, 8.5, 8.5)
   await centered(tv, 8.5 / 21, 8.5 / 14, 'The GM still directs a locked screen')
   assert.equal((await area()).width, before.width)
-  await press(gm, 'Pan player view')
+  await mapCommand(gm, 'Pan player view')
   const box = await gm.locator('.plane').boundingBox()
   await gm.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await gm.mouse.down()
@@ -3777,7 +3817,9 @@ test('long press opens token actions on touch and the mobile pause and pan contr
   await checkText(dialog(p), '19 / 24 HP')
   await tap('Close token actions')
   assert.deepEqual(await token.boundingBox(), box)
+  await tap('Token tools')
   await tap('Pause token movement')
+  await tap('View tools')
   await tap('Pan player view')
   await see(p, btn(p, 'Recenter'))
   await snap(p, 'compact-camera')
@@ -3786,9 +3828,11 @@ test('long press opens token actions on touch and the mobile pause and pan contr
   await tap('Recenter')
   await tap('Finish panning')
   await tap('Resume movement')
-  await see(p, btn(p, 'Pause token movement'))
+  await mapCommand(p, 'Pause token movement', true)
   await p.setViewportSize({ width: 568, height: 320 })
+  await tap('Token tools')
   await tap('Pause token movement')
+  await tap('View tools')
   await tap('Pan player view')
   await snap(p, 'compact-camera-landscape')
   await tap('Finish panning')
@@ -3811,7 +3855,7 @@ test('torch clocks, camera cues and pause stay usable in the Shadowdark and OSR 
   await action(gm, 'Light torch')
   await checkText(wheel.locator('.fire'), '59:')
   await action(gm, 'Close token actions')
-  await press(gm, 'Pan player view')
+  await mapCommand(gm, 'Pan player view')
   const assess = async (p, kind, selector) => {
     const overlaps = await p.evaluate(selector => {
       const nodes = [...document.querySelectorAll(selector)].filter(e => e.offsetWidth && e.offsetHeight)
@@ -4119,7 +4163,7 @@ test('miniature seats, number keys, manual fog and a shared marker honor pause a
   await see(tv, tv.locator('.table-seat'))
   const before = await tv.locator('.plane').boundingBox()
   await mapCommand(gm, 'GM free move')
-  await press(gm, 'Track miniatures')
+  await mapCommand(gm, 'Track miniatures')
   await press(gm, 'Seating plan')
   if (screenshots) await gm.locator('.notice').waitFor({ state: 'hidden' })
   await snap(gm, 'seating-plan')
@@ -4277,7 +4321,7 @@ test('imported grid traces a private 3 × 3 sample, aligns fog and snapping, kee
   }
   const pattern = () => gm.locator('pattern').first().getAttribute('patternTransform')
   assert.equal(await pattern(), 'translate(0.4 0.34)')
-  await press(gm, 'Fog of war')
+  await mapCommand(gm, 'Fog of war')
   await press(gm, 'Reveal')
   await click(425, 330)
   await tv.waitForFunction(() => document.querySelector('.battle-art')?.naturalWidth > 100)
@@ -4301,7 +4345,7 @@ test('imported grid traces a private 3 × 3 sample, aligns fog and snapping, kee
     0,
     'Moving under manual fog reuses the covered image',
   )
-  await press(gm, 'Fog of war')
+  await mapCommand(gm, 'Fog of war')
   await press(gm, 'Reveal all')
   await press(gm, 'Move tokens and pan')
   await drag(gm, btn(gm, 'Lyra Ashwood token'), -103, 35)
@@ -4553,7 +4597,7 @@ test('the lock survives reload and miniature controls stay usable on a small GM 
   await action(gm, 'TV setup')
   await clicks(gm, 'Lock table')
   await close(gm)
-  await press(gm, 'Track miniatures')
+  await mapCommand(gm, 'Track miniatures')
   await named(gm, 'Miniature tracking').selectOption('party')
   await boardAction(gm, 8.5, 5.5)
   const marker = () => gm.locator('.party-marker').evaluate(el => el.style.left)
@@ -4575,8 +4619,8 @@ test('the lock survives reload and miniature controls stay usable on a small GM 
   assert.ok(await btn(gm, 'Align printed grid').isDisabled())
   assert.ok(await btn(gm, 'Upload map').isDisabled())
   await close(gm)
-  await press(gm, 'Track miniatures')
-  await press(gm, 'More map tools')
+  await mapCommand(gm, 'Track miniatures')
+  await press(gm, 'Token tools')
   assert.ok(await btn(gm, 'GM free move').isDisabled())
   await gm.keyboard.press('Escape')
   await named(gm, 'Miniature tracking').selectOption('individual')
@@ -4667,7 +4711,7 @@ test('party marker sight stays on the locked TV while an assigned online player 
     right = p => dark(p, 13.2)
   assert.ok((await right(tv)) && (await right(guestPage)))
   const before = await tv.locator('.plane').boundingBox()
-  await press(gm, 'Track miniatures')
+  await mapCommand(gm, 'Track miniatures')
   await named(gm, 'Miniature tracking').selectOption('party')
   await boardAction(gm, 10.5, 6.5)
   await press(gm, 'Open door 1')
@@ -4690,7 +4734,7 @@ test('party marker sight stays on the locked TV while an assigned online player 
   await see(tv, tv.locator('.placement-guides span'))
   assert.equal(await tv.locator('.placement-guides span').count(), 2)
   await action(gm, 'Cancel')
-  await see(gm, btn(gm, 'Resume token movement'))
+  await mapCommand(gm, 'Resume token movement', true)
   await see(guestPage, guestPage.locator('.movement-notice'))
   await gm.keyboard.press('Space')
   await named(gm, 'Miniature tracking').selectOption('individual')
@@ -4706,4 +4750,531 @@ test('party marker sight stays on the locked TV while an assigned online player 
   assert.deepEqual(await tv.locator('.plane').boundingBox(), before)
   await guestPage.context().close()
   await gm.context().close()
+})
+
+test('grouped tools open next to Pan and Ruler and the GM can restore the classic layout across reloads', async t => {
+  const gm = await make(1366, 780)
+  t.after(() => gm.context().close())
+  await press(gm, 'Battle map')
+  const tools = gm.getByRole('toolbar', { name: 'Map tools' })
+  assert.deepEqual(await tools.locator('.tool-key span').allTextContents(), [
+    'Pan',
+    'Ruler',
+    'Tokens',
+    'View',
+    'Draw',
+    'Map',
+    'Walls',
+    'Lights',
+  ])
+  const drawer = gm.locator('.tool-submenu')
+  for (const [category, names] of Object.entries(toolCategories)) {
+    await press(tools, category)
+    assert.equal(await btn(tools, category).getAttribute('aria-expanded'), 'true')
+    const shown = names.filter(n => n !== 'Resume token movement')
+    assert.deepEqual((await drawer.locator('.tool-command span').allTextContents()).sort(), shown.sort())
+    const a = await tools.boundingBox(),
+      b = await drawer.boundingBox()
+    assert.ok(b.x > a.x + a.width && b.y >= 0 && b.y + b.height <= 780, 'Drawer opens alongside toolbar')
+    assert.ok((await btn(drawer, shown[0]).boundingBox()).width > b.width / 2, 'One command per row')
+    if (category === 'Token tools') await snap(gm, 'grouped-tools')
+    await gm.keyboard.press('Escape')
+    assert.equal(await drawer.count(), 0)
+    assert.equal(await tools.locator('button:focus').getAttribute('aria-label'), category)
+  }
+  await btn(tools, 'View tools').press('ArrowRight')
+  await see(gm, drawer)
+  await gm.keyboard.press('ArrowLeft')
+  assert.equal(await drawer.count(), 0)
+  await btn(tools, 'Lights').press('ArrowRight')
+  await eventually(
+    () => gm.locator('.mode-palette button:focus').count(),
+    'Keyboard focus enters the tool panel',
+  )
+  await gm.keyboard.press('ArrowDown')
+  assert.equal(
+    await gm.locator('.mode-palette button:focus').getAttribute('aria-label'),
+    'New light settings',
+  )
+  await gm.keyboard.press('ArrowLeft')
+  assert.equal(await tools.locator('button:focus').getAttribute('aria-label'), 'Lights')
+  await gm.keyboard.press('Escape')
+  await press(gm, 'Drawing tools')
+  await press(gm, 'Measure distance')
+  assert.equal(await drawer.count(), 0)
+  assert.equal(await btn(tools, 'Measure distance').getAttribute('aria-pressed'), 'true')
+  await press(gm, 'Move tokens and pan')
+  await press(gm, 'Settings')
+  await clicks(gm, 'Group map tools')
+  await close(gm)
+  await see(gm, btn(tools, 'More map tools'))
+  await gm.reload()
+  await press(gm, 'Battle map')
+  await see(gm, btn(tools, 'More map tools'))
+  await mapCommand(gm, 'Lights')
+  await see(gm, btn(gm, 'Place light'))
+  await press(gm, 'Finish lights')
+  await mapCommand(gm, 'Walls')
+  await see(gm, btn(gm, 'Finish walls'))
+  await press(gm, 'Finish walls')
+  await press(gm, 'Settings')
+  await clicks(gm, 'Group map tools')
+  await close(gm)
+  await see(gm, btn(tools, 'Walls'))
+  for (const [width, height] of [
+    [320, 568],
+    [568, 320],
+    [768, 850],
+    [1024, 680],
+  ]) {
+    await gm.setViewportSize({ width, height })
+    for (const category of ['Token tools', 'View tools', 'Drawing tools', 'Map tools', 'Walls', 'Lights']) {
+      await press(tools, category)
+      const menu = gm.locator('.tool-submenu,.mode-palette').first()
+      const rect = await menu.boundingBox()
+      assert.ok(
+        rect &&
+          rect.x >= 0 &&
+          rect.y >= 0 &&
+          rect.x + rect.width <= width &&
+          rect.y + rect.height <= height,
+        category + ' at ' + width,
+      )
+      for (const item of ['Move tokens and pan', 'Measure distance'])
+        await btn(tools, item).click({ trial: true })
+      if (category === 'Lights') await btn(menu, 'Finish lights').click({ trial: true })
+      await gm.keyboard.press('Escape')
+      assert.equal(await menu.count(), 0)
+    }
+  }
+})
+
+test('offline wall building hides guides and a secret locked door protects the TV until the GM opens it', async t => {
+  const { ctx, gm, unexpected } = await offlineTable(t)
+  t.after(() => ctx.close())
+  await press(gm, 'Battle map')
+  const tv = await popup(gm)
+  await close(gm)
+  await see(tv, btn(tv, 'Goblin Scout token'))
+  await tv.evaluate(() => {
+    window.delivered = []
+    addEventListener('message', e => {
+      if (e.data?.type === 'frame' && e.data.frame?.board) {
+        window.delivered.push(e.data.frame.board)
+      }
+    })
+  })
+  const tvBox = await tv.locator('.plane').boundingBox()
+  await press(gm, 'Walls')
+  await press(gm, 'Room')
+  await boardAction(gm, 12, 3, 19, 10)
+  await press(gm, 'Door')
+  await press(gm, 'Place secret doors')
+  await press(gm, 'Place locked doors')
+  await boardAction(gm, 12, 6.5)
+  await eventually(async () => !(await btn(tv, 'Goblin Scout token').count()), 'Behind the sealed doorway')
+  const wallPixel = async () => pixels(gm, 12, 4.5, '.light-layer')
+  assert.ok((await wallPixel())[0] > 170, 'Gold construction outline')
+  await gm.locator('.notice').waitFor({ state: 'hidden' })
+  await snap(gm, 'build-walls')
+  await press(gm, 'Finish walls')
+  assert.ok((await wallPixel())[0] < 50, 'Construction lines leave with the tool')
+  await see(gm, btn(gm, 'Secret door 1'))
+  await boardAction(gm, 10.5, 6.5, 13.5, 6.5)
+  assert.equal(await locationInCells(gm, 'Theron Vale'), 10.5)
+  await press(gm, 'Secret door 1')
+  for (const name of ['Secret door', 'Locked door'])
+    assert.equal(await named(gm, name).getAttribute('aria-checked'), 'true')
+  assert.ok(await named(gm, 'Open door').isDisabled())
+  await snap(gm, 'secret-door')
+  await clicks(gm, 'Secret door')
+  await action(gm, 'Save door')
+  await press(gm, 'Locked door 1')
+  assert.ok(await named(gm, 'Open door').isDisabled())
+  await clicks(gm, 'Locked door')
+  await action(gm, 'Save door')
+  assert.equal(await btn(tv, 'Goblin Scout token').count(), 0)
+  await press(gm, 'Open door 1')
+  await see(tv, btn(tv, 'Goblin Scout token'))
+  assert.deepEqual(await tv.locator('.plane').boundingBox(), tvBox)
+  await press(gm, 'Undo map change')
+  await eventually(async () => !(await btn(tv, 'Goblin Scout token').count()), 'Undo closes the doorway')
+  await press(gm, 'Undo map change')
+  await see(gm, btn(gm, 'Locked door 1'))
+  await press(gm, 'Undo map change')
+  await see(gm, btn(gm, 'Secret door 1'))
+  await mapCommand(gm, 'Preview player sight')
+  for (const page of [gm, tv])
+    assert.equal(await page.locator('.door-hit,.mode-palette,.map-drawer,.wall-draft').count(), 0)
+  const delivered = await tv.evaluate(() => window.delivered)
+  assert.ok(delivered.length)
+  assert.doesNotMatch(JSON.stringify(delivered), /"(walls|secret|locked|drawWalls|lights)"/)
+  assert.deepEqual(unexpected, [])
+})
+
+const groundLight = async (p, x, y) => (await pixels(p, x, y)).slice(0, 3).reduce((v, c) => v + c, 0)
+
+test('touch lighting keeps drafts private on cancel and moves a cone without placing a second light', async t => {
+  const ctx = await browser.newContext({
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: 390, height: 844 },
+  })
+  t.after(() => ctx.close())
+  const p = await ctx.newPage()
+  await listen(p)
+  await p.goto(root)
+  const tap = name => btn(p, name).first().tap()
+  await tap('Battle map')
+  await tap('Settings')
+  await tap('OSR Ink')
+  await tap('Close')
+  await tap('Walls')
+  await tap('Door')
+  await tap('Place locked doors')
+  await tap('Place secret doors')
+  const hint = await p.locator('.mode-hint').boundingBox()
+  assert.ok(hint.height < 65 && hint.x >= 0 && hint.x + hint.width <= 390, 'Door toggles fit together')
+  await tap('Lights')
+  await tap('New light settings')
+  await tap('Cone')
+  const pct = await p.locator('.light-brightness strong').boundingBox()
+  assert.ok(pct.height < 26, '100% on one line')
+  await tap('Use for new lights')
+  const box = await p.locator('.plane').boundingBox()
+  const point = (x, y) => ({ x: box.x + (x * box.width) / 21, y: box.y + (y * box.height) / 14 })
+  const cdp = await ctx.newCDPSession(p)
+  const touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+  const draw = async (x, y, end) => {
+    await touch('touchStart', point(x, y))
+    await touch('touchMove', point(x + 2, y))
+    await touch('touchMove', point(x + 4, y))
+    await see(p, p.locator('.light-guide'))
+    await touch(end)
+  }
+  await draw(5, 4, 'touchCancel')
+  await p.locator('.light-guide').waitFor({ state: 'detached' })
+  assert.equal(await p.locator('.light-handle').count(), 0)
+  await draw(5, 4, 'touchEnd')
+  const light = btn(p, 'Edit light 1')
+  await see(p, light)
+  const first = await light.boundingBox()
+  await draw(5, 4, 'touchCancel')
+  assert.deepEqual(await light.boundingBox(), first)
+  await draw(5, 4, 'touchEnd')
+  assert.equal(await p.locator('.light-handle').count(), 1)
+  assert.ok((await light.boundingBox()).x - first.x > (box.width * 3.8) / 21)
+  await tap('Edit light 1')
+  assert.equal(await btn(dialog(p), 'Cone').getAttribute('aria-pressed'), 'true')
+  assert.ok(Math.abs(Number(await named(p, 'Total range (ft)').inputValue()) - 20) < 0.25)
+  await tap('Cancel')
+  await tap('Token vision')
+  await tap('Lyra Ashwood token')
+  await named(p, 'Darkvision (ft)').fill('15')
+  await tap('Save vision')
+  await tap('Finish lights')
+  assert.equal(await p.locator('.light-handle,.light-guide,.mode-palette').count(), 0)
+})
+
+test('fixed map lights cast, move and resize offline without shifting the locked miniature table', async t => {
+  const { ctx, gm, unexpected } = await offlineTable(t)
+  t.after(() => ctx.close())
+  await press(gm, 'Battle map')
+  const tv = await popup(gm)
+  await tv.evaluate(() => {
+    window.delivered = []
+    addEventListener('message', e => {
+      if (e.data?.type === 'frame' && e.data.frame?.board) window.delivered.push(e.data.frame.board)
+    })
+  })
+  await action(gm, 'TV setup')
+  await clicks(gm, 'Use physical miniatures')
+  await clicks(gm, 'Lock table')
+  await close(gm)
+  await eventually(
+    async () => !(await tv.locator('.map-token').count()),
+    'No digital tokens under the miniatures',
+  )
+  const before = await tv.locator('.plane').boundingBox()
+  await press(gm, 'Lights')
+  await boardAction(gm, 8.5, 6.5, 12.5, 6.5)
+  const alpha = async (x, y) => (await pixels(gm, x, y, '.light-layer'))[3]
+  await eventually(
+    async () => (await groundLight(tv, 8.35, 6.5)) > 120 && (await groundLight(tv, 14.5, 6.5)) < 50,
+    'A radial light in an otherwise dark room',
+  )
+  assert.ok((await groundLight(tv, 5.2, 6.4)) > 80)
+  assert.ok((await groundLight(tv, 8.5, 3.2)) > 80)
+  await press(gm, 'Edit light 1')
+  assert.equal(await btn(dialog(gm), 'Radial').getAttribute('aria-pressed'), 'true')
+  assert.ok(Math.abs(Number(await named(gm, 'Total range (ft)').inputValue()) - 20) < 0.25)
+  await action(gm, 'Frost light')
+  await named(gm, 'Brightness').press('PageDown')
+  await named(gm, 'Bright light (ft)').fill('10')
+  await named(gm, 'Total range (ft)').fill('20')
+  await snap(gm, 'light-editor')
+  await action(gm, 'Save light')
+  await boardAction(gm, 8.5, 6.5, 6.5, 5.5)
+  await press(gm, 'Edit light 1')
+  assert.equal(await named(gm, 'Brightness').inputValue(), '90')
+  assert.equal(await named(gm, 'Total range (ft)').inputValue(), '20')
+  await action(gm, 'Cancel')
+  await eventually(async () => (await groundLight(tv, 11.5, 6.5)) < 50, 'Old light removed after the move')
+  await press(gm, 'New light settings')
+  await action(gm, 'Cone')
+  await action(gm, 'Ember light')
+  await named(gm, 'Beam width (°)').fill('75')
+  await action(gm, 'Use for new lights')
+  await boardAction(gm, 11.5, 6.5, 18.5, 6.5)
+  await eventually(async () => (await groundLight(tv, 14.5, 6.5)) > 100, 'Illuminated inside cone')
+  assert.ok((await groundLight(tv, 11, 6.5)) < 50)
+  assert.ok((await groundLight(tv, 11.5, 3.5)) < 50)
+  assert.ok((await alpha(14.5, 6.5)) < 80 && (await alpha(11, 6.5)) > 140)
+  await gm.mouse.move(1, 1)
+  await snap(gm, 'map-lights')
+  await snap(tv, 'lights-tv')
+  await press(gm, 'Edit light 2')
+  assert.equal(await named(gm, 'Beam width (°)').inputValue(), '75')
+  await named(gm, 'Direction (°)').fill('180')
+  await action(gm, 'Save light')
+  await eventually(async () => (await groundLight(tv, 14.5, 6.5)) < 50, 'Beam rotated away')
+  await press(gm, 'Undo map change')
+  await eventually(async () => (await groundLight(tv, 14.5, 6.5)) > 100, 'Undo restored direction')
+  await press(gm, 'Edit light 2')
+  await named(gm, 'Brightness').press('Home')
+  await action(gm, 'Save light')
+  await eventually(async () => (await groundLight(tv, 14.5, 6.5)) < 50, 'Zero brightness hides the target')
+  await press(gm, 'Lighting options')
+  await dialog(gm).locator('summary', { hasText: 'Map lights' }).click()
+  await action(gm, 'Turn on light 2')
+  await action(gm, 'Done')
+  await eventually(async () => (await groundLight(tv, 14.5, 6.5)) > 100, 'Turned it back on')
+  await press(gm, 'Finish lights')
+  for (const p of [gm, tv]) assert.equal(await p.locator('.light-handle,.light-guide').count(), 0)
+  await press(gm, 'Walls')
+  await boardAction(gm, 12, 1, 12, 13)
+  await eventually(async () => (await groundLight(tv, 14.5, 6.5)) < 50, 'Wall blocks the beam')
+  await press(gm, 'Lights')
+  await press(gm, 'Global illumination')
+  await eventually(
+    async () => (await groundLight(tv, 3.5, 8.5)) > 80,
+    'Global illumination lights open ground',
+  )
+  assert.ok((await groundLight(tv, 14.5, 6.5)) < 50, 'The wall still protects the far side')
+  await press(gm, 'Global illumination')
+  await press(gm, 'Walls')
+  await press(gm, 'Door')
+  await boardAction(gm, 12, 6.5)
+  await press(gm, 'Finish walls')
+  await press(gm, 'Open door 1')
+  await eventually(async () => (await groundLight(tv, 14.5, 6.5)) > 100, 'Light passes an open doorway')
+  assert.deepEqual(await tv.locator('.plane').boundingBox(), before)
+  const delivered = await tv.evaluate(() => window.delivered)
+  assert.ok(delivered.length)
+  assert.doesNotMatch(
+    JSON.stringify(delivered),
+    /"(lights|sightRange|darkvision|walls|arc|brightness|direction)"/,
+  )
+  await press(gm, 'Lights')
+  await press(gm, 'Edit light 2')
+  await action(gm, 'Remove map light')
+  await eventually(
+    async () => (await groundLight(tv, 14.5, 6.5)) < 50,
+    'Deleting the lamp restores darkness',
+  )
+  await press(gm, 'Undo map change')
+  await see(gm, btn(gm, 'Edit light 2'))
+  await gm.waitForTimeout(430)
+  await gm.reload()
+  await press(gm, 'Lights')
+  await press(gm, 'Edit light 2')
+  assert.equal(await named(gm, 'Beam width (°)').inputValue(), '75')
+  assert.deepEqual(unexpected, [])
+})
+
+test('token vision limits lit and unlit ground privately across preview, shared sight and assigned online seats', async t => {
+  const gm = await make(1440, 900)
+  t.after(() => gm.context().close())
+  await press(gm, 'Battle map')
+  await press(gm, 'Lights')
+  await press(gm, 'Token vision')
+  await press(gm, 'Lyra Ashwood token')
+  await named(gm, 'Sight range (ft)').fill('10')
+  await named(gm, 'Darkvision (ft)').fill('5')
+  await snap(gm, 'token-vision')
+  await action(gm, 'Save vision')
+  assert.equal(await gm.locator('.torch-mark').count(), 0, 'Vision never creates a torch')
+  await press(gm, 'Preview player sight')
+  await named(gm, 'Preview sight').selectOption({ label: 'Lyra Ashwood' })
+  const mask = async (x, y) => (await pixels(gm, x, y, '.light-layer'))[3]
+  assert.ok((await mask(10.25, 5.5)) < 150)
+  assert.equal(await mask(10.7, 5.5), 255)
+  await press(gm, 'Exit preview')
+  await press(gm, 'Place light')
+  await boardAction(gm, 14.5, 5.5)
+  await press(gm, 'Preview player sight')
+  assert.equal(await btn(gm, 'Goblin Scout token').count(), 1)
+  await named(gm, 'Preview sight').selectOption({ label: 'Lyra Ashwood' })
+  assert.ok((await mask(11.25, 5.5)) < 150)
+  assert.equal(await mask(12.5, 5.5), 255)
+  assert.equal(await btn(gm, 'Goblin Scout token').count(), 0)
+  await press(gm, 'Exit preview')
+  await press(gm, 'Lighting options')
+  await clicks(gm, 'Individual sight online')
+  await action(gm, 'Done')
+  const url = await asHost(gm)
+  const ivy = await guest(url)
+  t.after(() => ivy.context().close())
+  const frames = []
+  ivy.on('response', async r => {
+    if (!r.url().endsWith('/api/sync') || !r.ok()) return
+    try {
+      const state = await r.json()
+      if (state.frame?.board) frames.push(state)
+    } catch {}
+  })
+  await named(gm, 'Assign character to Ivy').selectOption({ label: 'Lyra Ashwood' })
+  await see(ivy, ivy.locator('.map-token.owned'))
+  await close(gm)
+  const target = async () => groundLight(ivy, 14.5, 6.5)
+  assert.equal(await btn(ivy, 'Goblin Scout token').count(), 0)
+  assert.ok((await target()) < 50)
+  assert.ok((await groundLight(ivy, 10.8, 5.5)) > 80)
+  await press(gm, 'Global illumination')
+  await eventually(async () => frames.some(x => x.frame.board.tokens.length > 0), 'A private frame arrived')
+  assert.equal(await btn(ivy, 'Goblin Scout token').count(), 0)
+  assert.ok((await target()) < 50)
+  await press(gm, 'Token vision')
+  await btn(gm, 'Lyra Ashwood token').press('Enter')
+  await named(gm, 'Sight range (ft)').fill('0')
+  await action(gm, 'Save vision')
+  await see(ivy, btn(ivy, 'Goblin Scout token'))
+  assert.ok((await target()) > 100)
+  await press(gm, 'Walls')
+  await boardAction(gm, 12, 1, 12, 13)
+  await press(gm, 'Door')
+  await press(gm, 'Place locked doors')
+  await press(gm, 'Place secret doors')
+  await boardAction(gm, 12, 5.5)
+  await press(gm, 'Finish walls')
+  await see(gm, btn(gm, 'Secret door 1'))
+  await eventually(async () => (await target()) < 50, 'Global illumination respects the closed door online')
+  await boardAction(ivy, 9.5, 5.5, 13.5, 5.5)
+  await see(ivy, ivy.getByText('A barrier blocks this move.'))
+  assert.equal(await locationInCells(gm, 'Lyra Ashwood'), 9.5)
+  for (const msg of frames) {
+    assert.ok(!msg.barriers && !msg.views)
+    assert.doesNotMatch(
+      JSON.stringify(msg.frame.board),
+      /"(vision|sightRange|darkvision|lights|walls|secret|locked|brightness)"/,
+    )
+  }
+})
+
+test('player wall outlines conceal the endpoints of secret doors pixel for pixel', async t => {
+  const gm = await make(1366, 768)
+  t.after(() => gm.context().close())
+  await press(gm, 'Battle map')
+  await press(gm, 'Walls')
+  await boardAction(gm, 12, 1, 12, 13)
+  await mapCommand(gm, 'Lighting')
+  await clicks(gm, 'Draw barriers for players')
+  await action(gm, 'Player preview')
+  const strip = () =>
+    gm
+      .locator('.light-layer')
+      .evaluate(c => [
+        ...c
+          .getContext('2d')
+          .getImageData(
+            Math.floor((c.width * 12) / 21) - 10,
+            Math.floor((c.height * 5) / 14),
+            20,
+            Math.floor((c.height * 3) / 14),
+          ).data,
+      ])
+  const plain = await strip()
+  assert.ok(
+    plain.some((value, i) => i % 4 === 0 && value > 65),
+    'Visible solid wall outline',
+  )
+  await press(gm, 'Exit preview')
+  await press(gm, 'Door')
+  await press(gm, 'Place secret doors')
+  await boardAction(gm, 12, 6.5)
+  await press(gm, 'Finish walls')
+  await see(gm, btn(gm, 'Secret door 1'))
+  await mapCommand(gm, 'Preview player sight')
+  assert.deepEqual(await strip(), plain)
+  await press(gm, 'Exit preview')
+  await press(gm, 'Secret door 1')
+  await clicks(gm, 'Secret door')
+  await action(gm, 'Save door')
+  await mapCommand(gm, 'Preview player sight')
+  assert.notDeepEqual(await strip(), plain)
+})
+
+test('stationary light and carried light update independently during movement, masking, undo and scene changes', async t => {
+  const gm = await make(1416, 880)
+  t.after(() => gm.context().close())
+  await press(gm, 'Battle map')
+  await press(gm, 'Lights')
+  await boardAction(gm, 14.5, 6.5, 16.5, 6.5)
+  await press(gm, 'Lighting options')
+  await action(gm, 'Add torch to Lyra Ashwood')
+  await named(gm, 'Total range (ft)').fill('10')
+  await action(gm, 'Light torch')
+  await action(gm, 'Done')
+  await press(gm, 'Finish lights')
+  const tv = await popup(gm)
+  await close(gm)
+  const heroSpot = () => groundLight(tv, 9.5, 5.5)
+  const lampSpot = () => groundLight(tv, 14.5, 6.5)
+  const nextSpot = () => groundLight(tv, 5.5, 4.5)
+  await see(tv, tv.locator('.battle-art'))
+  await eventually(
+    async () => (await lampSpot()) > 100 && (await heroSpot()) > 100 && (await nextSpot()) < 50,
+    'Two different lamps are on',
+  )
+  await boardAction(gm, 9.5, 5.5, 5.5, 4.5)
+  await eventually(
+    async () => (await lampSpot()) > 100 && (await heroSpot()) < 50 && (await nextSpot()) > 100,
+    'Torch moved while fixed source stayed in place',
+  )
+  await mapCommand(gm, 'Fog of war')
+  await boardAction(gm, 14.5, 6.5)
+  const edge = () => groundLight(tv, 13.35, 6.35)
+  await eventually(
+    async () => (await lampSpot()) < 50 && (await edge()) < 50 && (await nextSpot()) > 100,
+    'Painted fog disables a fixed light including uncovered edges',
+  )
+  await press(gm, 'Undo map change')
+  await eventually(
+    async () => (await lampSpot()) > 100 && (await edge()) > 80,
+    'Undo restores the entire source',
+  )
+  await press(gm, 'Lights')
+  await press(gm, 'Edit light 1')
+  await clicks(gm, 'Light on')
+  await action(gm, 'Save light')
+  await eventually(
+    async () => (await lampSpot()) < 50 && (await nextSpot()) > 100,
+    'Turning the fixed light off keeps carried light',
+  )
+  await press(gm, 'Undo map change')
+  await eventually(async () => (await lampSpot()) > 100, 'Undo relights the map light')
+  await press(gm, 'Scenes')
+  await gm.getByTitle('Switch to Whisperwood').click()
+  await press(gm, 'Battle map')
+  await press(gm, 'Lights')
+  assert.equal(await gm.locator('[data-map-light]').count(), 0)
+  await press(gm, 'Scenes')
+  await gm.getByTitle('Switch to Emberfall Keep').click()
+  await press(gm, 'Battle map')
+  await press(gm, 'Lights')
+  await see(gm, btn(gm, 'Edit light 1'))
+  await eventually(
+    async () => (await lampSpot()) > 100 && (await heroSpot()) < 50 && (await nextSpot()) > 100,
+    'The original scene retains both lights',
+  )
 })

@@ -39,7 +39,16 @@ Drag an unlocked TV map to pan just that screen. Choose Player display >
 TV setup > Use physical miniatures, then Lock table before placing pieces.
 Use Reposition miniatures to move the map safely during play.
 
-Open Battle map > More > Lighting > Try a torchlit dungeon for a walled example.
+On the battle map, Pan and Ruler stay at the top left. Choose Tokens, View,
+Draw or Map to open a category. Turn off Settings > Appearance > Group map
+tools to use the previous toolbar.
+
+Walls shows construction lines. Choose Door, then Locked or Secret before
+placing a door. Choose Done to hide the lines. Click a door marker to use it.
+Lights places radial lights. Drag to set range. Tap a bulb to change its
+brightness, color or shape. Choose Vision, then click a token to set sight
+and darkvision. Global lights all ground in sight. Walls still block sight.
+Use View > Lighting > Try a torchlit dungeon for a walled example.
 Map assets lets you place props or images. Use Place hidden for secrets.
 Select a token > Hide token to hide it in this scene. Use Manage tokens
 or Map assets > On map to reveal hidden items. Preview sight before play.
@@ -56,9 +65,9 @@ Visibility controls shared information on the TV and online. Seat cards >
 Seat party adds optional character cards. Skip them if using paper sheets.
 For one-inch squares, open TV setup > Grid size. Enable auto-sizing and enter
 the TV diagonal. Measure all three reference squares. Aim for 76.2 mm total.
-For printed squares, trace a 3 x 3 block in More > Map settings > Align printed
-grid. On the left choose Minis. In Individual mode, press 1-9 and tap a
-destination to move a hero.
+For printed squares, trace a 3 x 3 block in Map > Map settings > Align printed
+grid. Choose Tokens > Track miniatures. In Individual mode, press 1-9
+and tap a destination to move a hero.
 See docs/TABLETOP.md for the complete setup.
 
 Open Files on the right for artwork, handouts, sheets and folders.

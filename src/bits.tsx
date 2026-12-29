@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact'
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { ArrowLeft, ImagePlus, X, type LucideIcon } from 'lucide-preact'
 import { back, close, failure, game, imageSrc, ui } from './state'
 import { clamp, timeLabel, torchLeft, type Actor, type Torch } from './model'
@@ -478,16 +478,22 @@ export function TorchTime({ timer }: { timer: Torch }) {
   const left = torchLeft(timer)
   return <span class={left < 300 ? 'red' : ''}>{timeLabel(left)}</span>
 }
-export function useSize<T extends HTMLElement>() {
+export function useSize<T extends HTMLElement>(layout?: boolean) {
   const ref = useRef<T>(null)
   const [size, set] = useState({ width: 0, height: 0 })
-  useEffect(() => {
+  // Read a changed tool panel before the next pointer event. Waiting for
+  // ResizeObserver alone can leave an old map scale for one frame.
+  useLayoutEffect(() => {
     const el = ref.current!
-    const measure = () => set({ width: el.clientWidth, height: el.clientHeight })
+    const measure = () => {
+      const width = el.clientWidth,
+        height = el.clientHeight
+      set(prev => (prev.width === width && prev.height === height ? prev : { width, height }))
+    }
     const obs = new ResizeObserver(measure)
     obs.observe(el)
     measure()
     return () => obs.disconnect()
-  }, [])
+  }, [layout])
   return [ref, size] as const
 }

@@ -8,6 +8,7 @@ import {
   shadow,
   gallery,
   maps,
+  mapLightLimit,
   portraits,
   skyNames,
   times,
@@ -132,6 +133,9 @@ export async function writeGame(c: Campaign) {
     })
     tx.objectStore('campaign').put({ ...rest, mediaKeys })
     tx.objectStore('index').put(item)
+    // A pagehide flush can be the last task this tab runs. Commit queued
+    // writes now without waiting for another event loop turn before reload.
+    tx.commit?.()
     await finish(tx)
     saved.set(c.id, fileNames(files))
   } else {
@@ -466,6 +470,25 @@ export function parseCampaign(raw: string, files?: Campaign['files']): Campaign 
         (b.drawWalls === undefined || isBool(b.drawWalls)) &&
         (b.individual === undefined || isBool(b.individual)) &&
         (b.remember === undefined || isBool(b.remember)) &&
+        (b.lights === undefined ||
+          (array(b.lights, mapLightLimit) &&
+            new Set(b.lights.map(l => l?.id)).size === b.lights.length &&
+            b.lights.every(
+              l =>
+                l &&
+                validKey(l.id) &&
+                point(l) &&
+                range(l.brightness, 0, 100, true) &&
+                range(l.arc, 5, 360) &&
+                range(l.direction, 0, 360) &&
+                l.flame &&
+                isBool(l.flame.lit) &&
+                !('timer' in l.flame) &&
+                range(l.flame.range, 0.01, 100000) &&
+                range(l.flame.bright, 0, l.flame.range) &&
+                typeof l.flame.color === 'string' &&
+                /^#[0-9a-f]{6}$/i.test(l.flame.color),
+            ))) &&
         (!b.walls
           ? b.walls === undefined
           : array(b.walls, 1200) &&
@@ -476,7 +499,10 @@ export function parseCampaign(raw: string, files?: Campaign['files']): Campaign 
                 point(w.b) &&
                 (w.a.x !== w.b.x || w.a.y !== w.b.y) &&
                 ['wall', 'door', 'window'].includes(w.kind) &&
-                (w.open === undefined || (w.kind === 'door' && isBool(w.open))),
+                (w.kind === 'door'
+                  ? [w.open, w.locked, w.secret].every(x => x === undefined || isBool(x)) &&
+                    !(w.open && (w.locked || w.secret))
+                  : w.open === undefined && w.locked === undefined && w.secret === undefined),
             )) &&
         b.tokens.every(t => {
           const f = t.flame
@@ -485,6 +511,7 @@ export function parseCampaign(raw: string, files?: Campaign['files']): Campaign 
             (t.hidden === undefined || isBool(t.hidden)) &&
             (t.sight === undefined || isBool(t.sight)) &&
             validTrail(t.explored) &&
+            (t.sightRange === undefined || range(t.sightRange, 0, 100000)) &&
             (t.darkvision === undefined || range(t.darkvision, 0, 100000)) &&
             (f === undefined ||
               (f &&

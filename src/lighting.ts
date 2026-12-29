@@ -1,9 +1,17 @@
-import { explorationSize, fogRuns, type Actor, type Board, type Barrier, type Point } from './model'
-import { dynamic, partySight, visibility, visionKey, type Sight } from './vision'
+import {
+  explorationSize,
+  fogRuns,
+  type Actor,
+  type Board,
+  type Barrier,
+  type MapLight,
+  type Point,
+} from './model'
+import { dynamic, nightRange, partySight, visibility, visionKey, type Sight } from './vision'
 
 type Context = CanvasRenderingContext2D
 const night = '#080a10'
-function surface(canvas: HTMLCanvasElement, width: number, height: number) {
+function surface(canvas: HTMLCanvasElement, width: number, height: number, clear = true) {
   if (canvas.width !== width || canvas.height !== height) {
     canvas.width = width
     canvas.height = height
@@ -12,7 +20,7 @@ function surface(canvas: HTMLCanvasElement, width: number, height: number) {
   ctx.setTransform(1, 0, 0, 1, 0, 0)
   ctx.globalCompositeOperation = 'source-over'
   ctx.globalAlpha = 1
-  ctx.clearRect(0, 0, width, height)
+  if (clear) ctx.clearRect(0, 0, width, height)
   return ctx
 }
 function grid(ctx: Context, b: Board) {
@@ -65,7 +73,7 @@ export function paintWalls(ctx: Context, b: Board, walls: Barrier[], edit = fals
     }
     const gold = draft ? '#ffffe0' : '#ffd07c'
     const frame = '#1c1720'
-    if (w.kind === 'wall') {
+    if (w.kind === 'wall' || (!edit && w.secret)) {
       ctx.beginPath()
       ctx.moveTo(0, 0)
       ctx.lineTo(len, 0)
@@ -100,7 +108,13 @@ export function paintWalls(ctx: Context, b: Board, walls: Barrier[], edit = fals
         ctx.rotate(Math.PI / 2)
       }
       const l = w.open ? Math.min(0.62, len) : len
-      ctx.fillStyle = w.open ? '#85d8ad' : gold
+      ctx.fillStyle = w.open
+        ? '#85d8ad'
+        : edit && w.secret
+          ? '#c8acff'
+          : edit && w.locked
+            ? '#ff937a'
+            : gold
       ctx.beginPath()
       ctx.rect(0.03, -0.081, Math.max(0.02, l - 0.06), 0.162)
       stroke(frame, 0.095)
@@ -185,13 +199,23 @@ export class LightingRenderer {
   private view = document.createElement('canvas')
   private mask = document.createElement('canvas')
   private source = document.createElement('canvas')
-  private lamps: { key: string; torch?: HTMLCanvasElement; glow?: HTMLCanvasElement } | undefined
+  private fields: Partial<Record<'torch' | 'glow', { key: string; canvas: HTMLCanvasElement }>> = {}
   constructor(readPixels = false) {
     if (readPixels) {
       this.view.getContext('2d', { willReadFrequently: true })
       this.mask.getContext('2d', { willReadFrequently: true })
       this.source.getContext('2d', { willReadFrequently: true })
     }
+  }
+  previewWalls(out: Context, b: Board, sight: Sight) {
+    // Paint the outline and its center stroke in their normal order before
+    // placing the combined result behind the same shadows as the TV map.
+    const lines = surface(this.source, out.canvas.width, out.canvas.height)
+    paintWalls(lines, b, sight.outlines)
+    out.save()
+    out.globalCompositeOperation = 'destination-over'
+    out.drawImage(this.source, 0, 0)
+    out.restore()
   }
   coverage(b: Board, sight: Sight, width: number, height: number, reuse = false) {
     const view = surface(this.view, width, height)
@@ -201,20 +225,35 @@ export class LightingRenderer {
       p: Point,
       radius = Infinity,
       kind: 'eye' | 'torch' | 'glow' | 'night' = 'eye',
-      bright = 0,
-      color = '',
+      lamp?: MapLight,
     ) => {
-      const ctx = surface(this.source, width, height)
+      // Only occlusion needs a temporary layer. On open ground a light
+      // can be painted straight onto the shared field.
+      const occluded = sight.opaque.length > 0
+      const ctx = occluded ? surface(this.source, width, height, false) : target
       const { x, y } = grid(ctx, b)
-      if (kind === 'eye') {
-        ctx.fillStyle = 'white'
-        ctx.fillRect(0, 0, x, y)
-      } else {
-        const ox = p.x * x,
-          oy = p.y * y
+      const ox = p.x * x,
+        oy = p.y * y
+      const left = Math.max(0, Math.floor(((ox - radius) * width) / x) - 1)
+      const top = Math.max(0, Math.floor(((oy - radius) * height) / y) - 1)
+      const w = Math.min(width, Math.ceil(((ox + radius) * width) / x) + 1) - left
+      const h = Math.min(height, Math.ceil(((oy + radius) * height) / y) + 1) - top
+      if (occluded) {
+        // Clip shadows to the same pixel bounds that will be composited.
+        // A small lamp on a large board never needs a full-size clear.
+        ctx.save()
+        ctx.setTransform(1, 0, 0, 1, 0, 0)
+        ctx.clearRect(left, top, w, h)
+        ctx.beginPath()
+        ctx.rect(left, top, w, h)
+        ctx.clip()
+        grid(ctx, b)
+      }
+      if (kind === 'eye') ctx.fillStyle = 'white'
+      else {
         const grad = ctx.createRadialGradient(ox, oy, 0, ox, oy, radius)
-        const fraction = Math.min(1, bright / radius)
         if (kind === 'glow') {
+          const color = lamp!.flame.color
           grad.addColorStop(0, color + '85')
           grad.addColorStop(0.21, color + '5a')
           grad.addColorStop(0.65, color + '27')
@@ -224,41 +263,60 @@ export class LightingRenderer {
           grad.addColorStop(0.88, '#ffffffae')
           grad.addColorStop(1, '#ffffff72')
         } else {
+          const fraction = Math.min(1, lamp!.flame.bright / lamp!.flame.range)
           grad.addColorStop(0, 'white')
           grad.addColorStop(fraction * 0.9, 'white')
           grad.addColorStop((1 + fraction) / 2, '#ffffffc6')
           grad.addColorStop(1, '#ffffff75')
         }
         ctx.fillStyle = grad
-        ctx.beginPath()
-        ctx.arc(ox, oy, radius, 0, Math.PI * 2)
-        ctx.fill()
       }
-      shadows(ctx, b, p, sight.opaque, radius)
-      target.drawImage(this.source, 0, 0)
-    }
-    for (const t of sight.observers) {
-      single(view, t)
-      if (!sight.opaque.length) break
-    }
-    // A party under individual vision has different eyes in the same
-    // scene. Compute the shared light field once, then clip it per viewer.
-    const key = reuse ? width + 'x' + height + visionKey(b, { ...sight, observers: [] }, false) : ''
-    if (this.lamps?.key !== key) this.lamps = reuse ? { key } : undefined
-    const lamps = (kind: 'torch' | 'glow') => {
-      if (!sight.lamps.length) return
-      const cached = this.lamps?.[kind]
-      if (cached) {
-        mask.drawImage(cached, 0, 0)
+      if (radius === Infinity) ctx.fillRect(0, 0, x, y)
+      else {
+        ctx.beginPath()
+        if (lamp && lamp.arc < 360) {
+          const start = ((lamp.direction - lamp.arc / 2) * Math.PI) / 180
+          ctx.moveTo(ox, oy)
+          ctx.arc(ox, oy, radius, start, start + (lamp.arc * Math.PI) / 180)
+        } else ctx.arc(ox, oy, radius, 0, Math.PI * 2)
+        if (lamp) ctx.globalAlpha = lamp.brightness / 100
+        ctx.fill()
+        ctx.globalAlpha = 1
+      }
+      if (!occluded) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0)
         return
       }
-      const target = this.lamps ? surface(document.createElement('canvas'), width, height) : mask
-      for (const t of sight.lamps)
-        single(target, t, t.flame.range / b.scale, kind, t.flame.bright / b.scale, t.flame.color)
-      if (this.lamps) {
-        this.lamps[kind] = target.canvas
-        mask.drawImage(target.canvas, 0, 0)
+      shadows(ctx, b, p, sight.opaque, radius)
+      ctx.restore()
+      target.drawImage(this.source, left, top, w, h, left, top, w, h)
+    }
+    for (const t of sight.observers) {
+      single(view, t, (t.sightRange || Infinity) / b.scale)
+      if (!sight.opaque.length && !t.sightRange) break
+    }
+    // Keep the fixed lamps on one reusable layer. Walking with a torch
+    // changes the carried sources and the eyes, not the room's lights.
+    // Without fixed lamps, individual views can share the entire field.
+    const split = !reuse ? sight.lamps.length : sight.carried < sight.lamps.length ? sight.carried : 0
+    const shared = sight.lamps.slice(split)
+    const key = shared.length
+      ? width + 'x' + height + visionKey(b, { ...sight, observers: [], lamps: shared }, false)
+      : ''
+    if (!key) this.fields = {}
+    const lamps = (kind: 'torch' | 'glow') => {
+      for (let i = 0; i < split; i++) {
+        const t = sight.lamps[i]
+        single(mask, t, t.flame.range / b.scale, kind, t)
       }
+      if (!key) return
+      const field = (this.fields[kind] ??= { key: '', canvas: document.createElement('canvas') })
+      if (field.key !== key) {
+        const target = surface(field.canvas, width, height)
+        for (const t of shared) single(target, t, t.flame.range / b.scale, kind, t)
+        field.key = key
+      }
+      mask.drawImage(field.canvas, 0, 0)
     }
     const dark = b.vision === 'dark'
     if (dark) {
@@ -266,7 +324,7 @@ export class LightingRenderer {
       mask.globalCompositeOperation = 'destination-in'
       mask.drawImage(this.view, 0, 0)
       mask.globalCompositeOperation = 'source-over'
-      for (const t of sight.observers) if (t.darkvision) single(mask, t, t.darkvision / b.scale, 'night')
+      for (const t of sight.observers) if (t.darkvision) single(mask, t, nightRange(t) / b.scale, 'night')
     }
     return { lamps, mask, dark, visible: dark ? mask : view }
   }

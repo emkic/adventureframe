@@ -248,7 +248,7 @@ async function makePlate(b: Board, sight: Sight, baked: boolean, individual: boo
     for (const v of line.points) ctx.lineTo(v.x * c.width, v.y * c.height)
     ctx.stroke()
   }
-  if (b.walls?.length && b.drawWalls !== false) paintWalls(ctx, b, b.walls)
+  if (b.walls?.length && b.drawWalls) paintWalls(ctx, b, sight.outlines)
   const glow =
     dynamic(b) && b.flicker?.enabled && b.flicker.intensity && sight.lamps.length && !steady()
       ? document.createElement('canvas')
@@ -256,7 +256,17 @@ async function makePlate(b: Board, sight: Sight, baked: boolean, individual: boo
   if (dynamic(b)) {
     dynamicLayer ??= document.createElement('canvas')
     renderer ??= new LightingRenderer()
-    renderer.render(dynamicLayer, b, sight, c.width, c.height, false, backdrop, individual, glow)
+    renderer.render(
+      dynamicLayer,
+      b,
+      sight,
+      c.width,
+      c.height,
+      false,
+      backdrop,
+      individual || !!b.lights?.length,
+      glow,
+    )
     ctx.drawImage(dynamicLayer, 0, 0)
   }
   ctx.fillStyle = '#090a0e'
@@ -464,6 +474,7 @@ async function renderView(
     } else ref(b.image)
     delete b.assets
     delete b.walls
+    delete b.lights
     delete b.vision
     delete b.drawWalls
     delete b.individual

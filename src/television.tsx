@@ -1,3 +1,4 @@
+import { groupedTools } from './tool-preferences'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import {
   ArrowDown,
@@ -395,8 +396,8 @@ export function TVSetup() {
           {pieces}
           {d.minis && (
             <p>
-              On the GM map, choose <strong>Minis</strong>. Pick a hero, then tap the new square. The TV
-              cannot sense where pieces move.
+              On the GM map, choose <strong>{groupedTools ? 'Tokens → Track miniatures' : 'Minis'}</strong>.
+              Pick a hero, then tap the new square. The TV cannot sense where pieces move.
             </p>
           )}
           {lock}

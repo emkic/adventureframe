@@ -304,7 +304,7 @@ function TopActions() {
                 ) : (
                   <Map size={14} />
                 )}
-                {mode === 'dark' ? 'Darkness' : mode === 'day' ? 'Daylight' : 'Manual'}
+                {mode === 'dark' ? 'Darkness' : mode === 'day' ? 'Global light' : 'Manual'}
               </small>
             </button>
           )

@@ -215,3 +215,107 @@
     display: none;
   }
 }
+
+.light-shape button[aria-pressed='true'] {
+  color: var(--bright);
+  border-color: var(--accentLine);
+  background: var(--accentFog);
+}
+.light-brightness {
+  display: grid;
+  grid-template-columns: auto minmax(60px, 1fr) max-content;
+  gap: 14px;
+  align-items: center;
+  font-size: 13px;
+}
+.light-brightness input {
+  width: 100%;
+  min-width: 0;
+}
+.light-brightness strong {
+  white-space: nowrap;
+  min-width: 5ch;
+  color: var(--bright);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.map-light-list summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--bright);
+}
+.map-light-list[open] summary {
+  margin-bottom: 8px;
+}
+.map-light-list .light-list {
+  max-height: 190px;
+  overflow: auto;
+}
+.light-modes button {
+  white-space: normal;
+  line-height: 1.2;
+}
+.tool-lights .board-box {
+  cursor: crosshair;
+}
+.tool-lights.choose-sight .map-token {
+  cursor: pointer;
+}
+.tool-lights.choose-sight .map-token:is(:hover, :focus-visible) {
+  outline: 2px solid var(--bright);
+  outline-offset: 3px;
+  opacity: 1;
+}
+.board-viewport .light-handle {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  color: #fff;
+  background: #131319eb;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  box-shadow:
+    0 0 0 1px #181925a3,
+    0 2px 9px #000b;
+  cursor: grab;
+}
+.board-viewport span.light-handle {
+  pointer-events: none;
+}
+.board-viewport .light-handle.off {
+  color: #b5b8c2;
+}
+.board-viewport button.light-handle:active {
+  transform: translate(-50%, -50%);
+  cursor: grabbing;
+}
+.light-guide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill-opacity: 0.08;
+  stroke-width: 1.5px;
+  stroke-dasharray: 5 4;
+  filter: drop-shadow(0 1px 2px #0009);
+}
+.light-guide :is(circle, path) {
+  vector-effect: non-scaling-stroke;
+}
+@media (max-width: 440px) {
+  .light-modes button {
+    font-size: 11px;
+    padding: 7px 2px;
+  }
+  .board-viewport .light-handle {
+    width: 22px;
+    height: 22px;
+  }
+}

@@ -22,7 +22,7 @@ Only the host needs Node.js. No subscription, login or game account is required.
 
 1. Open **Scene notes** at Emberfall Keep. The goblin scout has a signet ring and a reason to bargain. The players can follow the courier’s scarf or question the ferryman.
 2. Press **K** for the score. In **Audio → Music → Scene sound cues**, switch on **Follow scene changes** if you want music and layers to follow the journey. Select a weather or time label on the scene to change the atmosphere.
-3. Choose **Battle map** to put the party on the bridge. Choose **Move** to drag a token, **Fog** to cover or reveal squares and **Measure** for distances. Shift-click the bridge to center the player maps there.
+3. Choose **Battle map** to put the party on the bridge. Choose **Pan** to drag a token, **View → Fog of war** to cover or reveal squares and **Ruler** for distances. Shift-click the bridge to center the player maps there.
 4. Select a name in **Initiative** to adjust HP or conditions. The three dots next to a figure open its sheet. **Next turn** advances the highlighted combatant and counts rounds. Open **Initiative options → Saved encounters** to save or load a lineup.
 5. If the group meets the ferryman in **The Gilded Stag**, open **Journal → A letter from the abbey** and choose **Show to players**. This shares the entire entry. Click **End handout** to return to the scene.
 6. Click the campaign title and choose **Export current** to keep a portable copy before closing. For your own game, open the same menu and enter a campaign name. Leave the starter adventure switch off for a blank roster.
@@ -39,25 +39,31 @@ Press **F** for **Focus**. Both side panels fold away. On a wide screen the acti
 
 **Press Space** to pause or resume all token movement. The GM and players can still pan, change HP and take turns. Real-time torches continue burning. Use **N** and **Shift + N** for the next and previous turns.
 
-**Shift-click** to center the player view or **Shift-drag** to pan it without moving your GM map. The **Pan TV** tool on the left also works by touch. It reads **Players** when hosting a room. An unlocked TV follows the drag live. Online players receive the final center on release, keep their zoom and can still pan independently. These controls preserve fog and sight rules.
+**Shift-click** to center the player view or **Shift-drag** to pan it without moving your GM map. **View → Pan player view** also works by touch. An unlocked TV follows the drag live. Online players receive the final center on release, keep their zoom and can still pan independently. These controls preserve fog and sight rules.
 
 ## Draw a map and light the dungeon
+
+**Pan** and **Ruler** stay at the top of the left toolbar. Choose **Tokens**, **View**, **Draw** or **Map** to open a column of related tools. **Walls** and **Lights** keep their tools open while you work. To restore the previous layout, turn off **Settings → Appearance → Group map tools**. This choice stays in your browser.
 
 [Maps and torchlight](docs/GUIDE.md) walks through the controls. For an interactive comparison of the GM, TV and two player views, open **Adventure-Frame-Guide.html** in the offline ZIP.
 
 For an English Shadowdark adventure, click the campaign title and choose **Play The Dawn Thief**. This makes a new copy, so any games you already saved keep your own text. You can also import the [campaign backup](examples/The-Dawn-Thief.adventure.json). Open **Journal → Embers Beneath the Sea** for the first scene. The Shadowdark torch starts paused. The adventure includes three maps and shareable clues. Keep the campaign file with the GM.
 
-Choose **Scenes → New map** to build on slate, parchment or an uploaded image. In **Battle map → More → Walls**, drag a room and tap a wall with **Door** to cut an opening. Use the hand to open or close the door. Select a token and choose **Light & vision** for its bright radius, total range, color, optional timer and darkvision. Use **Lighting → Animate torchlight** to enable flicker and adjust its intensity and speed.
+Choose **Scenes → New map** to build on slate, parchment or an uploaded image. In **Battle map → Walls**, drag a room and tap a wall with **Door** to cut an opening. You can make it **Locked**, **Secret** or both. **Done** hides construction lines. Use the small GM door markers to open ordinary doors or change a lock or secret.
 
-Choose **More → GM free move** for moving through walls or off grid. This resets when changing scenes. Players still obey the walls. On the right, **Turns** toggles the turn and sound panel. Expand **Sound** for the mixer. **Scenes → Scene settings** lets you preview the map, adjust grid opacity, choose the opening view, hide a location name, set light and weather, mix a cue and write private notes.
+In **Lights**, click to place a fixed radial source or drag from its center to size it. Click a bulb to set its bright radius, total range, brightness, color or cone. **Vision** sets a token’s sight and darkvision without lighting a torch. **Global** lights all terrain in sight, respecting walls, closed doors and painted fog. Turn it off for darkness.
 
-Try **Battle map → More → Lighting → Try a torchlit dungeon** for an editable example. Choose **More → Preview player sight** to check party or individual sight. See [Walls, light and fog of war](docs/LIGHTING.md) for the full controls.
+For carried light, select a token and choose **Light & vision** for its bright radius, total range, color, optional timer and darkvision. Use **Lighting → Animate torchlight** to enable flicker and adjust its intensity and speed.
+
+Choose **Tokens → GM free move** for moving through walls or off grid. This resets when changing scenes. Players still obey the walls. On the right, **Turns** toggles the turn and sound panel. Expand **Sound** for the mixer. **Scenes → Scene settings** lets you preview the map, adjust grid opacity, choose the opening view, hide a location name, set light and weather, mix a cue and write private notes.
+
+Try **Battle map → View → Lighting → Try a torchlit dungeon** for an editable example. Choose **View → Preview player sight** to check party or individual sight. See [Walls, light and fog of war](docs/LIGHTING.md) for the full controls.
 
 ## Place props and hide surprises
 
-Choose **Battle map → More → Map assets** on the left. Select one of 12 props, find artwork by folder or tag, or upload an image. Turn on **Place hidden** for a trap or clue. Click to place it. The hand moves pieces and opens their size, rotation, opacity, flip and layer controls. Find locked objects in **Map assets → On map**. **Keep placing** lays out repeated copies. Press Escape to finish.
+Choose **Battle map → Map → Map assets** on the left. Select one of 12 props, find artwork by folder or tag, or upload an image. Turn on **Place hidden** for a trap or clue. Click to place it. The hand moves pieces and opens their size, rotation, opacity, flip and layer controls. Find locked objects in **Map assets → On map**. **Keep placing** lays out repeated copies. Press Escape to finish.
 
-Click a token and choose **Hide token** to hide it in this scene. Use **More → Manage tokens → Place new tokens hidden** to set up an ambush. Use **Party** for campaign-wide character visibility. Hidden tokens contribute no light or sight and leave player controls, initiative and TV cards. The GM can see and reveal them. Visible assets respect fog and line of sight. Players get the map pixels, with the source image kept in the GM’s files. A player may retain anything previously shared.
+Click a token and choose **Hide token** to hide it in this scene. Use **Tokens → Manage tokens → Place new tokens hidden** to set up an ambush. Use **Party** for campaign-wide character visibility. Hidden tokens contribute no light or sight and leave player controls, initiative and TV cards. The GM can see and reveal them. Visible assets respect fog and line of sight. Players get the map pixels, with the source image kept in the GM’s files. A player may retain anything previously shared.
 
 ![The GM sees a hidden scout and a concealed chest among the props on the bridge map](https://raw.githubusercontent.com/emkic/adventureframe/downloads/v1.3.0/Adventure-Frame-Assets.png)
 
@@ -74,10 +80,10 @@ Extend the desktop to keep your GM screen private. Choose **Player display → O
 
 ### Put miniatures on a horizontal TV
 
-1. Switch to **Battle map**. If the image has printed squares, choose **More → Map settings → Align printed grid**. Drag across three squares each way. Check the far edge and apply.
+1. Switch to **Battle map**. If the image has printed squares, choose **Map → Map settings → Align printed grid**. Drag across three squares each way. Check the far edge and apply.
 2. In **Player display → TV setup**, switch on **Use physical miniatures**. In **Grid size**, turn on **Auto-size grid for miniatures**, enter the screen diagonal in inches and select the base size. For one-inch squares, the three reference squares should span **76.2 mm**. Enter the actual measurement and choose **Calibrate** if needed.
 3. If you want cards, choose **Seat cards → Seat party**. Return to **TV setup → Map position** to center the room. Turn on **Lock table** before setting down the pieces. The lock keeps the map in place even when the GM directs online players. **Block dragging on TV** only blocks drags on the TV.
-4. Choose **Minis** on the GM map. In **Individual**, choose a character or press **1–9** and tap their new square. **Party marker** moves the group’s shared sight and light. **Manual fog** lets you paint cover or reveal squares.
+4. Choose **Tokens → Track miniatures** on the GM map. In **Individual**, choose a character or press **1–9** and tap their new square. **Party marker** moves the group’s shared sight and light. **Manual fog** lets you paint cover or reveal squares.
 5. To pan mid-session, use **Reposition miniatures**. Lift the pieces, change the view, then put each visible piece on its numbered ring and select **Finish & lock**.
 
 See the [TV setup and troubleshooting guide](docs/TABLETOP.md) and [illustrated guide chapters](docs/GUIDE.md) for a practice encounter and mixed online play.

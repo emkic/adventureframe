@@ -1,4 +1,4 @@
-import type { ComponentChildren } from 'preact'
+import { GMTools, PlayerTools, navigateTools, toggleFreedom, type Tool } from './map-tools'
 import { useMemo, useRef, useState, useEffect, useLayoutEffect } from 'preact/hooks'
 import { movementBlocked } from '../server/geometry.mjs'
 import {
@@ -23,44 +23,33 @@ import { GridOpacity, torchStyle } from './scene-controls'
 import { GridAlignment } from './alignment'
 import { steady } from './performance'
 import { AddVault, preview } from './lights'
+import { LightHandles, LightPalette, commitLight, planLight, type LightTool } from './map-lights'
 import { monitor } from './television'
 import { dragCenter, viewportOnMap, type PlacementGuide } from './tabletop'
 import { TokenHUD } from './token-hud'
 import { MiniatureBar, miniatureSeats, moveMiniature } from './miniatures'
-import { Barriers, Construction, WallPalette, toggleDoor } from './barriers'
+import { Barriers, Construction, WallPalette, toggleDoor, editDoor, DoorControls } from './barriers'
 import {
   BrickWall,
-  Ellipsis,
   Check,
-  CloudFog,
   MonitorUp,
   Crosshair,
   Pause,
-  Play,
   Eye,
   EyeOff,
   Flame,
-  Footprints,
   X,
-  Eraser,
   Grid3X3,
-  Hand,
   Ghost,
   MapPin,
-  Package,
   MapPlus,
   Minus,
-  Pencil,
   Plus,
-  Redo2,
-  Ruler,
   Scan,
   Settings2,
   Trash2,
-  Undo2,
   UserPlus,
   UsersRound,
-  type LucideIcon,
 } from 'lucide-preact'
 import {
   clamp,
@@ -80,6 +69,7 @@ import {
   type Point,
   type Token,
   type MapAsset,
+  type MapLight,
 } from './model'
 import {
   addMapToken,
@@ -89,7 +79,6 @@ import {
   hooks,
   movementPaused,
   tableProtected,
-  toggleMovement,
   back,
   board,
   change,
@@ -97,7 +86,6 @@ import {
   chooseScene,
   confirm,
   game,
-  history,
   imageSrc,
   net,
   open,
@@ -107,333 +95,14 @@ import {
   toast,
   toggleToken,
   ui,
-  undo,
   upload,
 } from './state'
 import { Button, CheckLine, Field, FileBtn, IconBtn, Modal, Num, Section, TorchTime, useSize } from './bits'
 
-type Tool =
-  | 'move'
-  | 'draw'
-  | 'erase'
-  | 'measure'
-  | 'hide'
-  | 'reveal'
-  | 'ping'
-  | 'walls'
-  | 'place'
-  | 'asset'
-  | 'camera'
-  | 'minis'
-const guestTools: [Tool, LucideIcon, string][] = [
-  ['move', Hand, 'Move tokens and pan'],
-  ['measure', Ruler, 'Measure distance'],
-  ['ping', MapPin, 'Ping the map'],
-]
 const colors = ['#efc076', '#e67372', '#68cacf', '#74dc9a', '#fbfcff']
 export type Pin = Point & { at: number; label: string }
 export const pins = { current: null as Pin | null, send: (_p: Pin) => {} }
 let pingTimer = 0
-const toolTips: Record<string, string> = {
-  'Move tokens and pan': 'Drag a piece, right-click a token for actions, or pan empty space.',
-  'Measure distance': 'Drag between two points on the map.',
-  Draw: 'Choose a color and draw freehand.',
-  'Erase a drawing': 'Touch a stroke to erase it.',
-  'Fog of war': 'Cover or reveal the map, one area at a time.',
-  'Ping the map': 'Click to signal a location without changing the view.',
-  'Pan player view': 'Shift-click to center the TV and online maps. Shift-drag to pan.',
-  'Track miniatures': 'Pick a seat or press 1–9, then tap a square. Drag to pan your own map.',
-  'Pause token movement': 'Space · Lock all tokens. Leave the camera and timers running.',
-  'Resume token movement': 'Space · Allow the table to move tokens again.',
-  'More map tools': 'Draw, ping, edit walls, adjust lighting or manage tokens and the grid.',
-  Walls: 'Draw rooms and barriers. Add doors or windows.',
-  Lighting: 'Set visibility, torch ranges, timers and flicker.',
-  'Map assets': 'Place props and artwork, reveal secrets or edit layers.',
-  'Manage tokens': 'Place, reposition or remove characters.',
-  'GM free move': 'Ignore walls and grid snapping for GM moves.',
-  'Preview player sight': 'Check party sight or select one character.',
-  'Toggle grid': 'Show or hide grid lines. Snapping stays the same.',
-  'Map settings': 'Grid opacity, snapping, distance and background.',
-  'Undo map change': 'Ctrl or Cmd + Z',
-  'Redo map change': 'Ctrl or Cmd + Shift + Z',
-}
-// Keep common play tools in the same order. Map preparation and drawing
-// commands only mount when the GM asks for them.
-type ToolAction = {
-  name: string
-  short?: string
-  icon: LucideIcon
-  run: () => void
-  pressed?: boolean
-  disabled?: boolean
-}
-type ToolGroup = { title: string; items: ToolAction[] }
-
-function ToolKey({ action, full }: { action: ToolAction; full?: boolean }) {
-  const { name, short, icon: Icon, run, pressed, disabled } = action
-  return (
-    <button
-      class={(full ? 'tool-command' : 'icon-btn tool-key') + (pressed ? ' active' : '')}
-      aria-label={name}
-      aria-pressed={pressed}
-      disabled={disabled}
-      onClick={run}
-      title={full ? toolTips[name] : name}
-    >
-      <Icon size={18} />
-      <span>{full ? name : short}</span>
-    </button>
-  )
-}
-
-function MapTools({
-  children,
-  groups,
-  active,
-}: {
-  children: ComponentChildren
-  groups?: ToolGroup[]
-  active?: ToolAction
-}) {
-  const host = !!groups
-  const [expanded, expand] = useState(false)
-  const drawer = useRef<HTMLDivElement>(null)
-  const trigger = useRef<HTMLButtonElement>(null)
-  const [hint, show] = useState<{ name: string; top: number } | null>(null)
-  function dismiss() {
-    expand(false)
-    trigger.current?.focus({ preventScroll: true })
-    show(null)
-  }
-  useEffect(() => {
-    if (!expanded) return
-    const outside = (e: Event) => {
-      if (
-        e.target instanceof Node &&
-        !drawer.current?.contains(e.target) &&
-        !trigger.current?.contains(e.target)
-      )
-        expand(false)
-    }
-    const escape = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      e.preventDefault()
-      e.stopImmediatePropagation()
-      dismiss()
-    }
-    document.addEventListener('pointerdown', outside, true)
-    document.addEventListener('focusin', outside, true)
-    document.addEventListener('keydown', escape, true)
-    drawer.current
-      ?.querySelector<HTMLButtonElement>('.tool-command:not(:disabled)')
-      ?.focus({ preventScroll: true })
-    return () => {
-      document.removeEventListener('pointerdown', outside, true)
-      document.removeEventListener('focusin', outside, true)
-      document.removeEventListener('keydown', escape, true)
-    }
-  }, [expanded])
-  function explain(target: EventTarget | null, keyboard = false) {
-    const button = target instanceof Element ? target.closest('button') : null
-    const name = button?.getAttribute('aria-label')
-    if (!button || !name || (keyboard && !button.matches(':focus-visible'))) return show(null)
-    const group = button.closest('.tools-wrap')
-    if (!group) return
-    const box = button.getBoundingClientRect(),
-      bounds = group.getBoundingClientRect()
-    show({ name, top: clamp(box.top - bounds.top + box.height / 2, 35, Math.max(35, bounds.height - 35)) })
-  }
-  function navigate(e: KeyboardEvent & { currentTarget: HTMLDivElement }) {
-    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return
-    const buttons = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'))
-    const i = buttons.indexOf(e.target as HTMLButtonElement)
-    if (i < 0) return
-    e.stopPropagation()
-    e.preventDefault()
-    const n = buttons.length
-    buttons[
-      e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : (i + n + (e.key === 'ArrowDown' ? 1 : -1)) % n
-    ].focus()
-  }
-  return (
-    <>
-      <div
-        class={'map-tools glass' + (host ? ' play-tools' : '')}
-        role="toolbar"
-        aria-orientation="vertical"
-        aria-label="Map tools"
-        onPointerOver={e => {
-          if (e.pointerType !== 'touch') explain(e.target)
-        }}
-        onPointerLeave={() => show(null)}
-        onFocusIn={e => explain(e.target, true)}
-        onFocusOut={() => show(null)}
-        onScroll={() => show(null)}
-        onClick={() => show(null)}
-        onKeyDown={navigate}
-      >
-        {children}
-        {host && (
-          <>
-            {active && <ToolKey action={active} />}
-            <button
-              ref={trigger}
-              class={'icon-btn tool-key' + (expanded ? ' active' : '')}
-              aria-expanded={expanded}
-              aria-label="More map tools"
-              onClick={() => expand(!expanded)}
-            >
-              <Ellipsis size={19} />
-              <span>More</span>
-            </button>
-            <div class="undo-tools">
-              <IconBtn
-                label="Undo map change"
-                icon={Undo2}
-                size={15}
-                onClick={() => undo()}
-                disabled={!history.undo.length}
-              />
-              <IconBtn
-                label="Redo map change"
-                icon={Redo2}
-                size={15}
-                onClick={() => undo(true)}
-                disabled={!history.redo.length}
-              />
-            </div>
-          </>
-        )}
-      </div>
-      {groups && expanded && (
-        <>
-          <div class="drawer-shade" aria-hidden="true" />
-          <div
-            ref={drawer}
-            class="map-drawer"
-            role="group"
-            aria-label="More map tools"
-            onKeyDown={navigate}
-            onClick={e => {
-              if (e.target instanceof Element && e.target.closest('.tool-command')) dismiss()
-            }}
-          >
-            <IconBtn label="Close map tools" icon={X} onClick={dismiss} size={16} />
-            {groups.map(group => (
-              <div key={group.title} class="command-group">
-                <strong>{group.title}</strong>
-                {group.items.map(item => (
-                  <ToolKey key={item.name} action={item} full />
-                ))}
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-      {hint && !expanded && (
-        <div aria-hidden="true" class="tool-tip" style={{ top: hint.top + 'px' }}>
-          <strong>{hint.name}</strong>
-          <small>
-            {!host && hint.name === 'Move tokens and pan'
-              ? 'Drag your assigned token or pan empty space. Shift-click to ping.'
-              : hint.name === 'Pan player view' && game.display.tableLock
-                ? net.room
-                  ? 'Pan the online view. The TV is locked.'
-                  : 'Use TV setup to reposition a locked map.'
-                : toolTips[hint.name]}
-          </small>
-        </div>
-      )}
-    </>
-  )
-}
-function GMTools({
-  tool,
-  fog,
-  paused,
-  free,
-  pick,
-}: {
-  tool: Tool
-  fog: boolean
-  paused: boolean
-  free: boolean
-  pick: (t: Tool) => void
-}) {
-  const b = board(),
-    locked = !!game.display.tableLock
-  function option(key: Tool, name: string, short: string, icon: LucideIcon, toggle = false): ToolAction {
-    const pressed = key === tool || (key === 'hide' && fog)
-    return { name, short, icon, pressed, run: () => pick(toggle && pressed ? 'move' : key) }
-  }
-  const primary: ToolAction[] = [
-    option('move', 'Move tokens and pan', 'Move', Hand),
-    option('measure', 'Measure distance', 'Measure', Ruler),
-    option('hide', 'Fog of war', 'Fog', CloudFog),
-    option('minis', 'Track miniatures', 'Minis', Footprints, true),
-    {
-      ...option('camera', 'Pan player view', net.room ? 'Players' : 'Pan TV', MonitorUp, true),
-      disabled: locked && !net.room,
-    },
-    {
-      name: paused ? 'Resume token movement' : 'Pause token movement',
-      short: paused ? 'Resume' : 'Pause',
-      icon: paused ? Play : Pause,
-      pressed: paused,
-      run: toggleMovement,
-    },
-  ]
-  const walls = option('walls', 'Walls', 'Walls', BrickWall, true)
-  const drawing = [
-    option('draw', 'Draw', 'Draw', Pencil),
-    option('erase', 'Erase a drawing', 'Erase', Eraser),
-    option('ping', 'Ping the map', 'Ping', MapPin),
-  ]
-  const groups: ToolGroup[] = [
-    { title: 'Draw & mark', items: drawing },
-    {
-      title: 'Map setup',
-      items: [
-        walls,
-        { name: 'Lighting', icon: Flame, run: () => open('lighting') },
-        { name: 'Map assets', icon: Package, run: () => open('assets') },
-        {
-          name: 'Toggle grid',
-          icon: Grid3X3,
-          pressed: b.grid,
-          run: () => {
-            checkpoint()
-            b.grid = !b.grid
-            change()
-          },
-        },
-        { name: 'Map settings', icon: Settings2, run: () => open('boardSettings') },
-      ],
-    },
-    {
-      title: 'Characters',
-      items: [
-        { name: 'Manage tokens', icon: UsersRound, run: () => open('tokens') },
-        {
-          name: 'GM free move',
-          icon: Ghost,
-          disabled: paused || tool === 'minis',
-          pressed: free,
-          run: toggleFreedom,
-        },
-        { name: 'Preview player sight', icon: Eye, run: () => preview() },
-      ],
-    },
-  ]
-  return (
-    <MapTools groups={groups} active={walls.pressed ? walls : drawing.find(t => t.pressed)}>
-      {primary.map(item => (
-        <ToolKey action={item} key={item.name} />
-      ))}
-    </MapTools>
-  )
-}
-
 export function ping(p: Point, label: string, send = true) {
   const pin = { x: p.x, y: p.y, label, at: Date.now() }
   pins.current = pin
@@ -481,12 +150,6 @@ export function fogAll(fill: boolean) {
   const b = board()
   b.fog = fill ? coveredGrid(b) : []
   change()
-}
-function toggleFreedom() {
-  ui.ignoreWalls = !ui.ignoreWalls
-  toast(
-    ui.ignoreWalls ? 'GM free move on. Walls and snapping are bypassed.' : 'GM movement follows the map.',
-  )
 }
 function tokenTarget(b: Board, p: Point, size: number, free: boolean) {
   return positionOnBoard(free ? { ...b, snap: false } : b, p, size)
@@ -554,7 +217,6 @@ export function MapSurface({
   const previewFrame = useRef(0)
   const hudToken = hud && host && b.tokens.find(t => t.id === hud.id)
   const hudActor = hudToken && actor(hudToken.id)
-  const [box, size] = useSize<HTMLDivElement>()
   const plane = useRef<HTMLDivElement>(null)
   const viewing = host && !!ui.eyes
   const placing = host ? people.find(a => ui.placement === a.id) : undefined
@@ -570,6 +232,7 @@ export function MapSurface({
       : viewing || (chosen === 'camera' && locked && !net.room)
         ? 'move'
         : chosen
+  const [box, size] = useSize<HTMLDivElement>(tool === 'lights' || tool === 'walls')
   const mini = host && tool === 'minis'
   const physical = host && game.display.minis
   const free = host && !paused && ui.ignoreWalls && !mini
@@ -578,7 +241,10 @@ export function MapSurface({
   const roster = useMemo(() => (physical ? miniatureSeats(b) : []), [physical, b, revision])
   const selected = roster.find(s => s.a.id === selectedMini)
   const shared = physical && b.tracking === 'party' && b.partyMarker
+  const [lightTool, setLightTool] = useState<LightTool>('place')
+  const [lightDraft, draftLight] = useState<MapLight | null>(null)
   const [wallTool, setWallTool] = useState<WallTool>('wall')
+  const [door, flags] = useState({ locked: false, secret: false })
   const [wallSnap, snapWalls] = useState(true)
   const [anchor, setAnchor] = useState<Point | null>(null)
   const [walls, drawWalls] = useState<Barrier[]>([])
@@ -596,6 +262,7 @@ export function MapSurface({
     token?: Token
     moveStamp: string
     asset?: MapAsset
+    light?: MapLight
     wallStart: Point
     path: Path
     fog: Set<string>
@@ -698,7 +365,9 @@ export function MapSurface({
       ui.ignoreWalls = false
       toast('Miniature moves follow walls and painted fog.')
     }
+    if (t === 'lights' && tool !== 'lights') setLightTool('place')
     toolSet(t)
+    draftLight(null)
     setAnchor(null)
     drawWalls([])
     measure([])
@@ -739,7 +408,7 @@ export function MapSurface({
         pick('minis')
         return
       }
-      if (e.key === 'Escape' && !ui.stack.length && mini) {
+      if (e.key === 'Escape' && !ui.stack.length && (mini || tool === 'lights')) {
         e.preventDefault()
         gesture.current = null
         pick('move')
@@ -828,7 +497,7 @@ export function MapSurface({
     let additions: Barrier[]
     if (!moved && !anchor && hit && (wallTool === 'door' || wallTool === 'window')) {
       if (hit.kind === 'door' && wallTool === 'door') {
-        toggleDoor(hit)
+        editDoor(hit)
         return
       }
       additions = [opening(b, hit, p, wallTool)]
@@ -842,6 +511,7 @@ export function MapSurface({
       toast('Use Remove to delete an edge.')
       return
     }
+    if (wallTool === 'door') additions = additions.map(w => ({ ...w, ...door }))
     const kept = wallTool === 'adjust' ? { ...b, walls: b.walls?.filter(w => !joins(b, w, start)) } : b
     const next = buildWalls(kept, additions)
     if (next.length > 1200) {
@@ -852,7 +522,7 @@ export function MapSurface({
     b.walls = next
     if (!b.vision) {
       b.vision = 'day'
-      toast('Daylight sight on. Use Lighting to change the player view.')
+      toast('Global illumination on. Use Lights to change the player view.')
     }
     change()
   }
@@ -910,6 +580,12 @@ export function MapSurface({
               ? 'reveal'
               : 'hide'
             : tool
+    const lightNode =
+      mode === 'lights' &&
+      lightTool === 'place' &&
+      (e.target as Element).closest<HTMLElement>('[data-map-light]')
+    const light = lightNode ? b.lights?.find(l => l.id === lightNode.dataset.mapLight) : undefined
+    if (mode === 'lights' && !plane.current?.contains(e.target as Element)) return
     const prop = (e.target as Element).closest<HTMLElement>('[data-asset]')
     const asset =
       mode === 'move' && e.button === 0 && host && !viewing && prop && !token
@@ -920,6 +596,7 @@ export function MapSurface({
     const g = {
       id: e.pointerId,
       asset,
+      light,
       start: first,
       origin: mode === 'camera' ? cameraStart() : pan,
       moveStamp,
@@ -999,6 +676,8 @@ export function MapSurface({
           y: clamp(g.origin.y + dy, y0 - h - size.height * 0.32, y0 + size.height * 0.32),
         })
       }
+    } else if (g.mode === 'lights' && lightTool === 'place') {
+      draftLight(planLight(b, g.path.points[0], p, true, g.light))
     } else if (g.mode === 'walls') {
       drawWalls(construction(g.wallStart, anchor || g.path.points[0], p, e.altKey))
     } else if (g.mode === 'draw' && g.path.points.length < 1500) {
@@ -1034,7 +713,13 @@ export function MapSurface({
         } else if (host) directCamera(point)
       } else if (host) hooks.panTV(null)
     } else if (e.type === 'pointerup') {
-      if (g.mode === 'asset' && host && ui.assetDraft) {
+      if (g.mode === 'lights' && tool === 'lights' && host) {
+        if (lightTool === 'vision') {
+          if (g.token) open('tokenVision', g.token.id)
+          else toast('Choose a token to edit its sight.')
+        } else if (g.light && !g.moved) open('mapLight', g.light.id)
+        else commitLight(b, planLight(b, g.path.points[0], p, g.moved, g.light))
+      } else if (g.mode === 'asset' && host && ui.assetDraft) {
         commitAsset(assetPosition(b, p, free || e.altKey))
         if (!ui.assetDraft) pick('move')
       } else if (g.mode === 'minis' && physical && !g.moved && g.moveStamp === moveStamp) {
@@ -1090,6 +775,7 @@ export function MapSurface({
       }
     }
     gesture.current = null
+    draftLight(null)
     drawWalls([])
     setGhost(null)
     dragAsset(null)
@@ -1116,6 +802,8 @@ export function MapSurface({
   const miniFog = mini && physical && b.tracking === 'manual'
   const isFog = tool === 'hide' || tool === 'reveal' || miniFog
   const making = tool === 'walls'
+  const lighting = host && tool === 'lights'
+  const choosingSight = lighting && lightTool === 'vision'
   const origin = ghost && b.tokens.find(t => t.id === ghost.id)
   const blocked =
     !free && origin && ghost && movementBlocked(b, origin, ghost) ? { from: origin, to: ghost } : null
@@ -1153,7 +841,14 @@ export function MapSurface({
       style={margins}
       data-paused={paused ? 'true' : undefined}
       data-drag-screen={screen && panDisplay ? 'true' : undefined}
-      class={'board-viewport mode-' + mode + ' tool-' + tool + (viewing ? ' previewing' : '')}
+      class={
+        'board-viewport mode-' +
+        mode +
+        ' tool-' +
+        tool +
+        (viewing ? ' previewing' : '') +
+        (choosingSight ? ' choose-sight' : '')
+      }
     >
       <div
         class="board-box"
@@ -1316,24 +1011,9 @@ export function MapSurface({
                   {b.unit}
                 </div>
               )}
-              {(tool === 'move' || (mini && !miniFog)) &&
-                b.walls
-                  ?.filter(w => w.kind === 'door')
-                  .map((door, i) => (
-                    <button
-                      class="door-hit"
-                      title={door.open ? 'Close door' : 'Open door'}
-                      aria-label={(door.open ? 'Close' : 'Open') + ' door ' + (i + 1)}
-                      style={{
-                        left: (door.a.x + door.b.x) * 50 + '%',
-                        top: (door.a.y + door.b.y) * 50 + '%',
-                        width: Math.min((w / cols) * 0.55, 25) + 'px',
-                      }}
-                      onClick={e => {
-                        if (!e.detail) toggleDoor(door)
-                      }}
-                    />
-                  ))}
+              {(making || tool === 'move' || (mini && !miniFog)) && (
+                <DoorControls b={b} width={w / cols} edit={making} />
+              )}
             </>
           )}
           {b.tokens.map(t => {
@@ -1384,6 +1064,12 @@ export function MapSurface({
                     showHUD({ id: t.id, x: r.x + r.width / 2, y: r.y + r.height / 2 })
                     return
                   }
+                  if (choosingSight && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault()
+                    e.stopPropagation()
+                    open('tokenVision', t.id)
+                    return
+                  }
                   if (e.key === 'Enter' && host) {
                     open('quick', t.id)
                     return
@@ -1423,6 +1109,7 @@ export function MapSurface({
               </button>
             )
           })}
+          {lighting && !choosingSight && <LightHandles b={b} draft={lightDraft} sight={sight} />}
           {shared && !viewing && (
             <span
               class="party-marker"
@@ -1551,7 +1238,7 @@ export function MapSurface({
               </div>
             </div>
           ) : (
-            <div class="tools-wrap">
+            <div class="tools-wrap" onKeyDown={navigateTools}>
               {tool === 'camera' && host && (
                 <div class="tool-extra glass camera-tool">
                   <MonitorUp size={16} />
@@ -1563,8 +1250,23 @@ export function MapSurface({
                   </button>
                 </div>
               )}
+              {lighting && (
+                <LightPalette
+                  tool={lightTool}
+                  pick={t => {
+                    pick('lights')
+                    setLightTool(t)
+                  }}
+                  finish={() => pick('move')}
+                  draft={lightDraft}
+                  sight={sight}
+                />
+              )}
               {making && (
                 <WallPalette
+                  door={door}
+                  flags={flags}
+                  finish={() => pick('move')}
                   tool={wallTool}
                   set={t => {
                     pick('walls')
@@ -1632,18 +1334,7 @@ export function MapSurface({
               {host ? (
                 <GMTools tool={tool} fog={isFog && !mini} paused={paused} free={free} pick={pick} />
               ) : (
-                <MapTools>
-                  {guestTools.map(([k, Icon, title]) => (
-                    <IconBtn
-                      key={k}
-                      label={title}
-                      icon={Icon}
-                      active={k === tool}
-                      pressed={k === tool}
-                      onClick={() => pick(k)}
-                    />
-                  ))}
-                </MapTools>
+                <PlayerTools tool={tool} pick={pick} />
               )}
             </div>
           )}
@@ -1864,6 +1555,7 @@ export function BoardSettings() {
               checkpoint()
               b.tokens = []
               b.walls = []
+              delete b.lights
               delete b.vision
               delete b.drawWalls
               delete b.individual
@@ -2027,7 +1719,7 @@ export function NewMap({ initial = '' }: { initial?: string }) {
     toast(
       cover
         ? 'Map covered. Use Fog of war to reveal it.'
-        : 'Daylight sight is on. Place a hero to reveal the map.',
+        : 'Global illumination on. Place a hero to reveal the map.',
     )
   }
   if (aligning)
@@ -2100,8 +1792,8 @@ export function NewMap({ initial = '' }: { initial?: string }) {
         set={setCover}
       />
       <small>
-        This creates a separate scene and opens the wall tools. Daylight reveals only what your party can
-        see. Change this under Lighting.
+        This opens the new scene in Walls. Global illumination lights everything in the party’s line of
+        sight. Use Lights to switch to darkness.
       </small>
     </Modal>
   )

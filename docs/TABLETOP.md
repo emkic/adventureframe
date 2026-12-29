@@ -13,7 +13,15 @@ For physical miniatures and paper sheets, start with **Overview** and **TV setup
 | **Seat cards** | Add optional character cards around the TV. | Anyone at the TV can see them. |
 | **Visibility** | Choose whether to share the scene name, turns, enemies, HP, rolls and timers. | TV and online players. |
 
-**Overview** shows the shared view. With the TV closed, it uses a sample widescreen size. Use **More → Preview player sight** on the GM map to inspect an individual character’s vision. The **Map position** navigator is a private GM tool that can show hidden map art.
+**Overview** shows the shared view. With the TV closed, it uses a sample widescreen size. Use **View → Preview player sight** on the GM map to inspect an individual character’s vision. The **Map position** navigator is a private GM tool that can show hidden map art.
+
+## Prepare sight and lighting
+
+On the left, choose **Walls** to trace a room and add doors. Choose **Done** to hide the guides. The small door markers belong to the GM. Under **Lights**, tap to place a radial source or drag to set its range. Tap the bulb to edit it. Move the shared party marker or an individual miniature to check that carried light travels with the token and fixed lights stay in place.
+
+Use **Lights → Vision** to choose a token and limit how far it sees. **Global** lights all ground in sight. Closed doors and walls still block sight. Turn Global off to require light or darkvision. Preview the party before exposing the TV. The TV always uses shared sight. The controls and markers stay on the GM screen.
+
+This guide uses the grouped toolbar. To use the previous layout, turn off **Settings → Appearance → Group map tools**. Open **More** for Walls, Lights and Lighting, and use **Minis** on the left for tracking.
 
 ## Show two clues side by side
 
@@ -35,13 +43,13 @@ For a touch TV or a second mouse, choose **Arrange on TV** in Overview. Each cha
 4. Turn on **Show reference squares**. For a one-inch grid, check that three squares span 76.2 mm. Calibrate if needed.
 5. If you want visible character information, arrange **Seat cards** before locking. Use **Visibility** to choose what gets shared.
 6. Open **TV setup → Map position** and center the room. Check the physical size one last time, turn on **Lock table** and place your miniatures.
-7. Choose **Done** to return to the GM controls. On the left, use **Minis** to tell the app where pieces move. **Close display** shuts the TV window.
+7. Choose **Done** to return to the GM controls. On the left, use **Tokens → Track miniatures** to tell the app where pieces move. **Close display** shuts the TV window.
 
 ## Align a map with a printed grid
 
 Map alignment tells Adventure Frame where the squares are in an image. TV calibration sets the size of each square on the glass. Changing either setting leaves the other intact.
 
-1. Before locking, open **More → Map settings → Align printed grid** on an image. The editor is also available in **New map** after choosing an image and under **Scene settings → Map**.
+1. Before locking, open **Map → Map settings → Align printed grid** on an image. The editor is also available in **New map** after choosing an image and under **Scene settings → Map**.
 2. Pick a clear intersection on the printed grid. Drag to the opposite corner of a block **three squares wide and three squares high**. You can drag in either direction. Use **Zoom into artwork** and **Pan** for a small grid, then return to **Trace 3 × 3**.
 3. Inspect the lines far from the sample. A constant offset calls for **First line X (px)** and **First line Y (px)** or the one-pixel arrows. If the error grows across the image, adjust **Cell size (px)**. Measurements refer to the stored image, which may be resized during import.
 4. Choose **Apply alignment**. In Scene settings, also choose **Save scene**. **Cancel** discards the preview. **Reset grid** returns to an edge-aligned whole-column grid. Turn **Show grid** off if you prefer just the printed lines. Snapping, fog, walls and distances still use the aligned grid.
@@ -56,13 +64,13 @@ For example, a span of 80 mm at the one-inch setting is about 5% too wide. Enter
 
 The browser reports screen dimensions in CSS pixels. Adventure Frame divides the pixel diagonal by the physical diagonal, then multiplies by the base size in inches. A 55-inch 1920 × 1080 screen uses about 40.1 pixels per inch at native scale. The same 55-inch screen at 3840 × 2160 uses about 80.1. Full screen accounts for the browser’s current viewport. Windows, OS scaling, browser zoom and TV overscan can affect the reading. Use 100% browser zoom and check with a ruler on the intended screen. The physical size is saved with the campaign. Recalibrate or update the diagonal for a different TV.
 
-The map’s **Units per cell** controls in-game distance. A five-foot square can still be one inch across. Adjust line opacity from **Scenes → Scene settings → Map**. Use **More → Map settings** to adjust it live.
+The map’s **Units per cell** controls in-game distance. A five-foot square can still be one inch across. Adjust line opacity from **Scenes → Scene settings → Map**. Use **Map → Map settings** to adjust it live.
 
 ## Position a large map
 
 A 55-inch widescreen TV is about 48 × 27 inches before reserving space for cards. A 60-column dungeon will crop when you use one-inch bases. The TV keeps the physical scale.
 
-- **Shift + left click** on the GM map centers both the display and online players. **Shift + drag** moves the player map as you drag, then sends the final center to online players. Your GM map stays still. The **Pan TV** tool on the left (**Players** when hosting a room) does the same with mouse or touch. The rectangle shows the visible part of the TV. Escape cancels a drag.
+- **Shift + left click** on the GM map centers both the display and online players. **Shift + drag** moves the player map as you drag, then sends the final center to online players. Your GM map stays still. The **View → Pan player view** tool does the same with mouse or touch. The rectangle shows the visible part of the TV. Escape cancels a drag.
 - Drag the player display itself to pan just the TV. This also works with a 180° rotation and a calibrated grid. Moving the camera stops **Center on active token**. You can switch it back on under **TV setup → Map position**.
 - **Map position → Fine adjustments → Block dragging on TV** stops accidental drags on the TV itself. The GM can still direct the TV. For real pieces, use **Lock table** instead.
 - Under **TV setup → Map position**, click or drag the preview to center an area on the TV. Use arrow keys while the preview has focus to move by one square. The rectangle shows the visible footprint, including the effect of reserved space. This overview is for the GM and can show private map art.
@@ -75,23 +83,23 @@ A 55-inch widescreen TV is about 48 × 27 inches before reserving space for card
 
 **Lock table** fixes the TV center, scale, rotation and space reserved around the map. Active-token follow stops. Drag to pan the GM map as usual. If you also host a room, Shift commands can still direct online players. Blackout, handouts, changing turns, updating cards and hiding a character leave the locked map in place when it returns.
 
-Use **B** to black out the display or reveal it. This works in the Player display and repositioning panels as well. **Space** pauses token and marker movement independently. Torches keep burning. Use the clock in **More → Lighting** to pause a torch for a break.
+Use **B** to black out the display or reveal it. This works in the Player display and repositioning panels as well. **Space** pauses token and marker movement independently. Torches keep burning. Use the clock in **View → Lighting** to pause a torch for a break.
 
 Lift the pieces before unlocking to change a scene, background, grid dimensions, rotation or screen setup. The lock is saved with the campaign. On a new display, unlock before entering full screen and recheck the ruler. Changes outside the app, including TV zoom, operating system scaling and moving the browser window, can change the real-world alignment. A smaller window can crop a locked view.
 
 ## Update the physical positions
 
-Adventure Frame does not sense the pieces. With **Use physical miniatures** on, choose **Minis** on the left. Each map remembers its tracking mode.
+Adventure Frame does not sense the pieces. With **Use physical miniatures** on, choose **Tokens → Track miniatures** on the left. Each map remembers its tracking mode.
 
 | Mode | GM action | Effect on the table |
 | --- | --- | --- |
 | **Individual** | Pick a hero or ally from the strip or **Seating plan**, or press **1–9** with the hand or miniature tool. Tap the destination. | The corresponding token moves, taking its sight and lights with it. This updates assigned online players too. |
 | **Party marker** | Select the intended starting hero first. Switch modes and tap to place the group at each new position. | One viewpoint carries the party’s eligible lights and darkvision on the TV. It keeps separate explored ground. Individual positions, personal sight and burn timers stay with each token. |
-| **Manual fog** | Use **Cover** and **Reveal** to paint squares. **Cover all** hides the map and selects the reveal brush. | Existing lighting still applies. For painted fog alone, cover secrets first and choose **More → Lighting → Manual**. |
+| **Manual fog** | Use **Cover** and **Reveal** to paint squares. **Cover all** hides the map and selects the reveal brush. | Existing lighting still applies. For painted fog alone, cover secrets first and choose **View → Lighting → Manual**. |
 
 Place a visible hero or ally with sight before starting a party marker. Hidden or fogged tokens supply no light or sight. Changing back to Individual restores the original token positions. Bring them up to date before using those positions for combat. In mixed games, online players continue to see through their tokens even while the TV follows a marker.
 
-Open a door before crossing it. Take long moves around corners in stages. Both position modes respect painted destinations, walls, token size, snapping and movement pause. **More → GM free move** is for setup with the hand. In Individual or Party marker mode, drag to pan your own map. Press **Escape** to return to the hand.
+Open a door before crossing it. Take long moves around corners in stages. Both position modes respect painted destinations, walls, token size, snapping and movement pause. **Tokens → GM free move** is for setup with the hand. In Individual or Party marker mode, drag to pan your own map. Press **Escape** to return to the hand.
 
 ## Move a locked map mid-session
 
@@ -116,7 +124,7 @@ The TV window is silent. Connect the GM computer’s audio output to your prefer
 
 ## Practice with The Dawn Thief
 
-Open a fresh copy from the campaign menu. Choose **More → Lighting**, resume Liv Reed’s paused torch and extinguish Runa’s light to isolate Liv’s flame. Switch off **Remember explored ground** if you want to see exactly what the torch reaches. Seat the party, calibrate the TV and lock the table.
+Open a fresh copy from the campaign menu. Choose **View → Lighting**, resume Liv Reed’s paused torch and extinguish Runa’s light to isolate Liv’s flame. Switch off **Remember explored ground** if you want to see exactly what the torch reaches. Seat the party, calibrate the TV and lock the table.
 
 Press **1** to select Liv. Move her just above the south door, try to cross it while closed, then open it and tap the floor below the doorway. The floor beyond should light up. Press **Space** to check that movement pauses while her timer keeps counting. Resume movement. Start combat, then end it. The previous crawling turn should return. The TV map should stay registered with a base throughout, and the hidden opposition and private notes should stay off the TV.
 

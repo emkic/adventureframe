@@ -8,6 +8,7 @@ import {
   type Barrier,
   type Board,
   type Point,
+  type MapLight,
   type Token,
   type TokenLight,
 } from './model'
@@ -23,46 +24,103 @@ export const distanceInCells = (b: Board, a: Point, z: Point) =>
 export const unobstructed = (walls: Barrier[], a: Point, p: Point) =>
   !walls.some(w => crosses(a, p, w.a, w.b))
 
+// Angles run clockwise from the right edge of the map. Work in square cells
+// so the same cone fits wide maps and portrait maps.
+export const heading = (b: Board, t: Point, p: Point) =>
+  ((Math.atan2((p.y - t.y) / b.aspect, p.x - t.x) * 180) / Math.PI + 360) % 360
+export function inLight(b: Board, t: MapLight, p: Point) {
+  const distance = distanceInCells(b, t, p) * b.scale
+  if (distance > t.flame.range + 1e-7) return false
+  if (!distance || t.arc === 360) return true
+  return Math.abs(((heading(b, t, p) - t.direction + 540) % 360) - 180) <= t.arc / 2 + 1e-7
+}
+export const nightRange = (t: Token) => Math.min(t.darkvision || 0, t.sightRange || Infinity)
+
+// Hide the two cuts as well as the symbol. Stroking the three pieces
+// separately can leave darker caps at the ends of an otherwise hidden door.
+// Only the sight and player outlines use these joined runs. Editing keeps
+// the original endpoints and the separate door.
+function wallOutlines(walls: Barrier[]) {
+  if (!walls.some(w => w.secret)) return walls
+  const result = new Set<Barrier>()
+  const ends = new Map<string, Set<Barrier>>()
+  const key = (p: Point) => p.x.toFixed(9) + ',' + p.y.toFixed(9)
+  const add = (w: Barrier) => {
+    result.add(w)
+    if (w.kind !== 'wall') return
+    for (const p of [w.a, w.b]) {
+      const k = key(p)
+      if (!ends.has(k)) ends.set(k, new Set())
+      ends.get(k)!.add(w)
+    }
+  }
+  for (const w of walls) if (!w.secret) add(w)
+  for (const door of walls) {
+    if (!door.secret) continue
+    const extend = (a: Point, b: Point) => {
+      const at = key(a)
+      for (const edge of ends.get(at) || []) {
+        const z = key(edge.a) === at ? edge.b : edge.a
+        const u = b.x - a.x,
+          v = b.y - a.y,
+          x = z.x - a.x,
+          y = z.y - a.y
+        if (x * u + y * v >= 0 || Math.abs(x * v - y * u) > 1e-9 * Math.hypot(x, y) * Math.hypot(u, v))
+          continue
+        result.delete(edge)
+        ends.get(at)!.delete(edge)
+        ends.get(key(z))!.delete(edge)
+        return z
+      }
+      return a
+    }
+    add({ kind: 'wall', a: extend(door.a, door.b), b: extend(door.b, door.a) })
+  }
+  return [...result]
+}
+
 // The board has one source of truth for both raster masks and actor disclosure.
 // "viewer" limits which pairs of eyes are shared, never which lamps give light.
 export function visibility(b: Board, people: Figure[], viewer = '') {
   const actors = new Map(people.filter(a => !a.hidden).map(a => [a.id, a]))
   const fog = new Set(b.fog)
   const placed = b.tokens.filter(t => !t.hidden && actors.has(t.id) && !fog.has(fogCell(b, t)))
-  const opaque = b.walls?.filter(blocksSight) || []
+  const outlines = wallOutlines(b.walls || [])
+  const opaque = outlines.filter(blocksSight)
   // A segment passing exactly through an eye has no well-defined side.
   // Keep the piece movable but never grant sight into both rooms.
-  const embedded = new Set(
-    placed
-      .filter(t =>
-        opaque.some(w => {
-          const u = projected(b, w, t)
-          return u >= -1e-9 && u <= 1 + 1e-9 && distanceInCells(b, t, between(w.a, w.b, u)) < 1e-6
-        }),
-      )
-      .map(t => t.id),
-  )
+  const insideWall = (t: Point) =>
+    opaque.some(w => {
+      const u = projected(b, w, t)
+      return u >= -1e-9 && u <= 1 + 1e-9 && distanceInCells(b, t, between(w.a, w.b, u)) < 1e-6
+    })
+  const embedded = new Set(placed.filter(insideWall).map(t => t.id))
   const eyes = placed.filter(t => (!viewer || t.id === viewer) && hasSight(t, actors.get(t.id)!))
   const observers = eyes.filter(t => !embedded.has(t.id))
-  const lamps = placed.filter(isLit).filter(t => !embedded.has(t.id))
+  const lamps: MapLight[] = placed
+    .filter(isLit)
+    .filter(t => !embedded.has(t.id))
+    .map(({ id, x, y, flame }) => ({ id, x, y, flame, arc: 360, direction: 0, brightness: 100 }))
+  const carried = lamps.length
+  const blockedLights = new Set<string>()
+  for (const l of b.lights || []) {
+    if (!l.flame.lit || !l.brightness || fog.has(fogCell(b, l))) continue
+    if (insideWall(l)) blockedLights.add(l.id)
+    else lamps.push(l)
+  }
   const canSee = (p: Point) => {
     if (!dynamic(b)) return true
     let seen = false
     for (const t of observers) {
-      if (!unobstructed(opaque, t, p)) continue
-      if (b.vision === 'day' || (t.darkvision && distanceInCells(b, t, p) * b.scale <= t.darkvision + 1e-7))
-        return true
+      const distance = t.sightRange || t.darkvision ? distanceInCells(b, t, p) * b.scale : 0
+      if ((t.sightRange && distance > t.sightRange + 1e-7) || !unobstructed(opaque, t, p)) continue
+      if (b.vision === 'day' || (t.darkvision && distance <= t.darkvision + 1e-7)) return true
       seen = true
     }
-    return (
-      seen &&
-      lamps.some(
-        t => distanceInCells(b, t, p) * b.scale <= t.flame.range + 1e-7 && unobstructed(opaque, t, p),
-      )
-    )
+    return seen && lamps.some(t => inLight(b, t, p) && unobstructed(opaque, t, p))
   }
   const visible = new Set(placed.filter(t => eyes.includes(t) || canSee(t)).map(t => t.id))
-  return { observers, lamps, opaque, visible, canSee, embedded }
+  return { observers, lamps, carried, opaque, outlines, visible, canSee, embedded, blockedLights }
 }
 export type Sight = ReturnType<typeof visibility>
 
@@ -77,7 +135,10 @@ export function partySight(b: Board, people: Figure[]) {
   const group = b.tokens.filter(t => members.has(t.id) && !t.hidden && !fog.has(fogCell(b, t)))
   const eyes = group.filter(t => hasSight(t, members.get(t.id)!))
   const tokens: Token[] = b.tokens.filter(t => !members.has(t.id)).map(t => ({ ...t, sight: false }))
-  const darkvision = Math.max(0, ...eyes.map(t => t.darkvision || 0))
+  // Each range must be capped before merging, or a second token could
+  // accidentally extend the darkvision of a short-sighted companion.
+  const darkvision = Math.max(0, ...eyes.map(nightRange))
+  const sightRange = eyes.some(t => !t.sightRange) ? 0 : Math.max(0, ...eyes.map(t => t.sightRange!))
   for (const t of group) {
     tokens.push({
       ...t,
@@ -85,6 +146,7 @@ export function partySight(b: Board, people: Figure[]) {
       y: marker.y,
       sight: t === eyes[0],
       darkvision,
+      sightRange,
       explored: marker.explored,
     })
   }
@@ -104,8 +166,23 @@ export function visionKey(b: Board, sight: Sight, includeHistory = true) {
     b.scale,
     b.drawWalls,
     b.walls,
-    sight.observers.map(t => [t.x, t.y, t.darkvision, includeHistory && b.remember && t.explored]),
-    sight.lamps.map(t => [t.x, t.y, t.flame.bright, t.flame.range, t.flame.color]),
+    sight.observers.map(t => [
+      t.x,
+      t.y,
+      t.sightRange,
+      t.darkvision,
+      includeHistory && b.remember && t.explored,
+    ]),
+    sight.lamps.map(t => [
+      t.x,
+      t.y,
+      t.flame.bright,
+      t.flame.range,
+      t.flame.color,
+      t.brightness,
+      t.arc,
+      t.direction,
+    ]),
   ])
 }
 

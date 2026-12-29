@@ -18,6 +18,8 @@ const { outputFiles } = await build({
 })
 const {
   makeBoard,
+  partySight,
+  mapLightLimit,
   visibility,
   buildWalls,
   draftWalls,
@@ -411,4 +413,227 @@ test('a token hidden for this scene is no longer an observer or a light source',
   assert.equal(actors[0].hidden, false)
   b.vision = 'off'
   assert.ok(!visibility(b, actors).visible.has(hero.id))
+})
+
+function lamp(x, y, options = {}) {
+  return {
+    ...p(x, y),
+    id: 'brazier',
+    flame: torchPreset('5e', 5),
+    brightness: 100,
+    direction: 0,
+    arc: 360,
+    ...options,
+  }
+}
+
+test('locked and secret doors stay closed to movement, global sight and light until explicitly opened', () => {
+  const { b, actors } = sample()
+  const [a, ally, enemy] = b.tokens
+  const door = opening(b, b.walls[0], p(10, 5.5), 'door')
+  b.walls = buildWalls(b, [door])
+  b.lights = [lamp(8, 5.5)]
+  // A separate eye on the far side can see light from the other side
+  // only if the beam has a clear path through the opening.
+  Object.assign(ally, p(12.5, 5.5))
+  for (const [secret, locked, open] of [
+    [true, true, false],
+    [true, false, false],
+    [false, true, false],
+    [false, false, false],
+    [true, false, true],
+    [false, true, true],
+    [false, false, true],
+  ]) {
+    Object.assign(door, { secret, locked, open })
+    const clear = open && !secret && !locked
+    assert.equal(movementBlocked(b, a, enemy), !clear)
+    assert.equal(blocksSight(door), !clear)
+    b.vision = 'day'
+    assert.equal(visibility(b, actors, 'a').visible.has('c'), clear)
+    b.vision = 'dark'
+    assert.equal(visibility(b, actors, 'b').visible.has('c'), clear)
+  }
+})
+
+test('fixed lights require active, uncovered sources and uncovered eyes, even with global illumination', () => {
+  const { b, actors } = sample()
+  b.vision = 'dark'
+  const l = lamp(14, 6)
+  b.lights = [l]
+  const see = () => visibility(b, actors)
+  assert.equal(see().lamps.length, 1)
+  assert.ok(!see().visible.has('c'))
+  b.walls[0].kind = 'window'
+  assert.ok(see().visible.has('c'))
+  l.flame.lit = false
+  assert.equal(see().lamps.length, 0)
+  l.flame.lit = true
+  l.brightness = 0
+  assert.ok(!see().visible.has('c'))
+  l.brightness = 65
+  b.fog = [fogCell(b, l)]
+  assert.equal(see().lamps.length, 0)
+  b.fog = [fogCell(b, b.tokens[2])]
+  assert.ok(!see().visible.has('c'))
+  b.vision = 'day'
+  assert.ok(!see().visible.has('c'))
+  b.fog = b.tokens.slice(0, 2).map(t => fogCell(b, t))
+  assert.equal(see().visible.size, 0)
+  b.vision = 'dark'
+  b.fog = []
+  b.walls[0].kind = 'wall'
+  Object.assign(l, p(10, 4))
+  assert.ok(see().blockedLights.has('brazier'))
+  assert.equal(see().lamps.length, 0)
+  assert.ok(!see().canSee(p(9, 4)))
+})
+
+test('light cones use square units at every heading and invalidate cached masks after edits', () => {
+  const { b, actors } = sample()
+  b.walls = []
+  b.vision = 'dark'
+  const l = lamp(10, 5, { arc: 90 })
+  l.flame.range = 20
+  b.lights = [l]
+  const see = () => visibility(b, actors)
+  const key = () => visionKey(b, see())
+  const keys = new Set([key()])
+  assert.ok(see().canSee(l))
+  assert.ok(see().canSee(p(14, 5)))
+  assert.ok(!see().canSee(p(14.1, 5)))
+  assert.ok(see().canSee(p(12, 7)))
+  assert.ok(!see().canSee(p(12, 7.1)))
+  assert.ok(!see().canSee(p(8, 5)))
+  l.direction = 270
+  keys.add(key())
+  assert.ok(see().canSee(p(10, 1)))
+  assert.ok(!see().canSee(p(10, 9)))
+  l.direction = 350
+  l.arc = 30
+  keys.add(key())
+  assert.ok(see().canSee(p(14, 5)))
+  assert.ok(!see().canSee(p(13, 6)))
+  l.arc = 360
+  keys.add(key())
+  assert.ok(see().canSee(p(6, 5)))
+  l.brightness = 20
+  keys.add(key())
+  b.tokens[0].sightRange = 4
+  keys.add(key())
+  assert.equal(keys.size, 6)
+})
+
+test('each eye has independent sight and darkvision ranges and cannot share darkvision as a light source', () => {
+  const { b, actors } = sample()
+  const [a, ally] = b.tokens
+  a.sightRange = 10
+  a.darkvision = 60
+  ally.sightRange = 20
+  b.vision = 'dark'
+  const here = p(6.5, 5.5)
+  assert.ok(visibility(b, actors, 'a').canSee(here))
+  assert.ok(!visibility(b, actors, 'b').canSee(here))
+  assert.ok(!visibility(b, actors).canSee(p(6.4, 5.5)))
+  assert.ok(!visibility(b, actors, 'a').canSee(p(10.1, 5.5)))
+  assert.equal(visibility(b, actors).lamps.length, 0)
+  b.vision = 'day'
+  assert.ok(!visibility(b, actors, 'a').canSee(p(6.4, 5.5)))
+  assert.ok(visibility(b, actors).canSee(p(6.4, 5.5)))
+  assert.ok(!visibility(b, actors).canSee(p(1.4, 4.5)))
+  ally.sightRange = 0
+  assert.ok(visibility(b, actors).canSee(p(0.1, 4.5)))
+  assert.ok(!visibility(b, actors).canSee(p(14, 4.5)))
+  b.vision = 'dark'
+  b.lights = [lamp(5, 5)]
+  assert.ok(visibility(b, actors).canSee(p(1.4, 4.5)))
+  assert.ok(!visibility(b, actors, 'a').canSee(p(1.4, 4.5)))
+  ally.sight = false
+  assert.ok(!visibility(b, actors).canSee(p(1.4, 4.5)))
+})
+
+test('party tracking moves carried torches only and merges capped night and day ranges separately', () => {
+  const { b, actors } = sample()
+  b.vision = 'dark'
+  b.tracking = 'party'
+  b.partyMarker = p(5, 5)
+  const [a, ally] = b.tokens
+  a.sightRange = 5
+  a.darkvision = 40
+  ally.sightRange = 15
+  ally.darkvision = 0
+  b.lights = [lamp(14, 6)]
+  const see = () => partySight(b, actors)
+  assert.ok(see().canSee(p(6, 5)))
+  assert.ok(!see().canSee(p(6.2, 5)))
+  b.vision = 'day'
+  assert.ok(see().canSee(p(8, 5)))
+  assert.ok(!see().canSee(p(8.1, 5)))
+  ally.sightRange = 0
+  assert.ok(see().canSee(p(9, 5)))
+  assert.ok(!see().canSee(p(11, 5)))
+  b.vision = 'dark'
+  a.flame = torchPreset('5e', 5)
+  const carried = see().lamps.find(l => l.id === 'a')
+  const fixed = see().lamps.find(l => l.id === 'brazier')
+  assert.equal(carried.x, b.partyMarker.x)
+  assert.equal(fixed.x, p(14, 6).x)
+  assert.equal(a.x, p(8.5, 5.5).x)
+  assert.ok(see().canSee(p(9, 5)))
+  assert.ok(!see().canSee(p(11, 5)))
+})
+
+test('backups preserve map lights, doors and range limits and reject malformed settings', async () => {
+  const c = newCampaign(),
+    b = c.scenes[0].board
+  b.walls = [{ ...edge(2, 2, 3, 3, 'door'), locked: true, secret: true, open: false }]
+  b.lights = [lamp(5, 5, { brightness: 89, direction: 17.5, arc: 120 })]
+  b.tokens[0].sightRange = 15
+  const restored = await readBackup(campaignBackup(c))
+  assert.deepEqual(restored.scenes[0].board, b)
+  for (const breakIt of [
+    b => (b.walls[0].open = true),
+    b => (b.walls[0].secret = 'true'),
+    b => (b.walls[0].kind = 'window'),
+    b => (b.tokens[0].sightRange = -2),
+    b => (b.tokens[0].sightRange = 1e7),
+    b => (b.lights[0].x = 2),
+    b => (b.lights[0].brightness = 101),
+    b => (b.lights[0].arc = 0),
+    b => (b.lights[0].direction = -5),
+    b => (b.lights[0].flame.bright = 999),
+    b => (b.lights[0].flame.timer = {}),
+    b => (b.lights[0].flame.color = 'red'),
+    b => (b.lights[0].flame.lit = 1),
+    b => b.lights.push(b.lights[0]),
+    b => (b.lights = Array.from({ length: mapLightLimit + 1 }, (_, i) => lamp(1, 1, { id: 'l' + i }))),
+  ]) {
+    const bad = structuredClone(c)
+    breakIt(bad.scenes[0].board)
+    assert.throws(() => parseCampaign(JSON.stringify(bad)), /lighting and walls/)
+  }
+})
+
+test('a secret door leaves no gaps or outline joints, including on diagonals and beside another secret door', () => {
+  const { b, actors } = sample()
+  for (const [from, to] of [
+    [p(10, 1), p(10, 9)],
+    [p(18, 9), p(1, 2)],
+    [p(5, 1), p(5, 9)],
+  ]) {
+    const wall = { kind: 'wall', a: from, b: to }
+    const at = t => ({ x: from.x + t * (to.x - from.x), y: from.y + t * (to.y - from.y) })
+    b.walls = [wall]
+    b.walls = buildWalls(b, [
+      { kind: 'door', a: at(0.3), b: at(0.4), secret: true, locked: true },
+      { kind: 'door', a: at(0.5), b: at(0.4), secret: true },
+    ])
+    const { outlines } = visibility(b, actors)
+    assert.equal(b.walls.length, 4)
+    assert.equal(outlines.length, 1)
+    assert.equal(outlines[0].kind, 'wall')
+    assert.deepEqual(new Set([outlines[0].a, outlines[0].b]), new Set([from, to]))
+    b.walls.push({ kind: 'wall', a: at(0.3), b: p(1, 1) })
+    assert.equal(visibility(b, actors).outlines.length, 2)
+  }
 })

@@ -39,7 +39,7 @@ export function positionOnBoard(board, p, size = 1) {
   }
   return { x: axis(p.x, board.columns, board.gridOrigin?.x), y: axis(p.y, rows, board.gridOrigin?.y) }
 }
-export const blocksMovement = wall => !(wall.kind === 'door' && wall.open)
+export const blocksMovement = wall => !(wall.kind === 'door' && wall.open && !wall.locked && !wall.secret)
 export const blocksSight = wall => wall.kind !== 'window' && blocksMovement(wall)
 const cross = (a, b, p) => (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)
 

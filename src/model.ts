@@ -54,12 +54,21 @@ export type TokenLight = {
   color: string
   timer?: Torch
 }
+export const mapLightLimit = 64
+export type LightSettings = {
+  flame: Omit<TokenLight, 'timer'>
+  brightness: number
+  arc: number
+  direction: number
+}
+export type MapLight = Point & LightSettings & { id: string }
 export type Token = Point & {
   id: string
   size: number
   hidden?: boolean
   flame?: TokenLight
   sight?: boolean
+  sightRange?: number
   darkvision?: number
   explored?: string
 }
@@ -75,7 +84,14 @@ export type MapAsset = Point & {
   locked: boolean
   flip?: boolean
 }
-export type Barrier = { a: Point; b: Point; kind: 'wall' | 'door' | 'window'; open?: boolean }
+export type Barrier = {
+  a: Point
+  b: Point
+  kind: 'wall' | 'door' | 'window'
+  open?: boolean
+  locked?: boolean
+  secret?: boolean
+}
 export type VisionMode = 'off' | 'day' | 'dark'
 export type Tracking = 'manual' | 'party' | 'individual'
 export type Path = { color: string; points: Point[] }
@@ -95,6 +111,7 @@ export type Board = {
   paths: Path[]
   fog: string[]
   walls?: Barrier[]
+  lights?: MapLight[]
   vision?: VisionMode
   individual?: boolean
   drawWalls?: boolean

@@ -481,7 +481,6 @@
   text-align: center;
 }
 .board-viewport .tools-wrap > .player-preview,
-.board-viewport .tools-wrap > .wall-controls,
 .board-viewport .tools-wrap > .tool-extra {
   position: absolute;
   left: 50%;
@@ -525,12 +524,6 @@
   .board-viewport.mode-gm {
     --tool-top: 65px;
     --tool-bottom: 62px;
-  }
-  .board-viewport .wall-controls > small {
-    display: none;
-  }
-  .board-viewport.mode-gm .wall-palette button {
-    padding: 5px 6px;
   }
   .map-stage .stage-buttons .icon-btn {
     width: 28px;
@@ -586,7 +579,6 @@
     position: absolute;
   }
   .board-viewport.mode-gm .tools-wrap > .tool-extra,
-  .board-viewport.mode-gm .tools-wrap > .wall-controls,
   .board-viewport.mode-gm .tools-wrap > .player-preview {
     bottom: -45px;
     max-width: calc(100% - 140px);

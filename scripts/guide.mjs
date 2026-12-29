@@ -11,7 +11,7 @@ if (!process.argv.includes('--captured')) {
     process.execPath,
     [
       '--test',
-      '--test-name-pattern=multiple handouts|display overview|a seating preview|focus keeps|The Dawn Thief hybrid handoff|map props can be placed|the GM radial token HUD|Shift-click and pan player view|imported grid traces|miniature seats|hard table lock|offline Digital Table',
+      '--test-name-pattern=grouped tools|offline wall building|fixed map lights|token vision limits|multiple handouts|display overview|a seating preview|focus keeps|The Dawn Thief hybrid handoff|map props can be placed|the GM radial token HUD|Shift-click and pan player view|imported grid traces|miniature seats|hard table lock|offline Digital Table',
       'tests/browser.mjs',
     ],
     {
@@ -89,6 +89,21 @@ for (const [index, source] of sections.entries()) {
   const pair = {
     map: [
       [
+        'grouped-tools',
+        'Grouped tools',
+        'The Tokens list opens next to the toolbar. Pan and Ruler stay above the categories.',
+      ],
+      [
+        'build-walls',
+        'Build walls',
+        'The room hides the goblin. Both Locked and Secret are on for the new door. Done hides these construction lines.',
+      ],
+      [
+        'secret-door',
+        'Door settings',
+        'Turn off Secret door to reveal the doorway. The lock can stay in place until someone opens it.',
+      ],
+      [
         'game-props',
         'GM view',
         'The GM sees a faded chest on the left and the goblin scout on the bridge. Both have a crossed eye.',
@@ -102,6 +117,28 @@ for (const [index, source] of sections.entries()) {
         'trace-in-progress',
         'Trace the printed grid',
         'The highlighted block spans three printed squares in each direction. The brown border stays on the map.',
+      ],
+    ],
+    light: [
+      [
+        'map-lights',
+        'Light the map',
+        'The GM places a blue radial light and a red cone. Move a bulb by dragging it or click to edit it.',
+      ],
+      [
+        'lights-tv',
+        'Light on the TV',
+        'The same lights reach the locked table. The bulb markers stay with the GM. The empty grid is ready for miniatures.',
+      ],
+      [
+        'light-editor',
+        'Adjust a light',
+        'Change brightness, color and the bright and total radii. Select Cone for a directional beam.',
+      ],
+      [
+        'token-vision',
+        'Token vision',
+        'Lyra can see lit ground within 10 feet. Her darkvision reaches 5 feet without a light source.',
       ],
     ],
     turns: [

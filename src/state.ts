@@ -11,6 +11,7 @@ import {
   type Actor,
   type Board,
   type MapAsset,
+  type LightSettings,
   type Token,
   type Point,
   type Campaign,
@@ -62,6 +63,9 @@ export type Menu =
   | 'room'
   | 'atmosphere'
   | 'boardSettings'
+  | 'mapLight'
+  | 'tokenVision'
+  | 'door'
   | 'lighting'
   | 'tokenLight'
   | 'tokens'
@@ -101,6 +105,7 @@ export const ui = {
   hideNewAssets: false,
   hideNewTokens: false,
   wallEditor: '',
+  lightDefaults: null as LightSettings | null,
   roll: null as Entry | null,
   confirm: null as { title: string; message: string; label: string; do: () => void } | null,
   lastEffect: '',
@@ -452,6 +457,7 @@ export function setTurn(delta: number) {
 }
 export const history = { undo: [] as Board[], redo: [] as Board[] }
 export function clearHistory() {
+  ui.lightDefaults = null
   ui.assetDraft = null
   ui.assetRepeat = ui.hideNewAssets = ui.hideNewTokens = false
   ui.ignoreWalls = false

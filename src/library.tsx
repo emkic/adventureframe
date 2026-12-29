@@ -1,3 +1,4 @@
+import { groupedTools, groupTools } from './tool-preferences'
 import type { ComponentChildren } from 'preact'
 import { useState, useEffect } from 'preact/hooks'
 import {
@@ -298,7 +299,7 @@ export function ScenesMenu() {
                   {s.board.vision === 'dark'
                     ? 'Darkness'
                     : s.board.vision === 'day'
-                      ? 'Daylight'
+                      ? 'Global light'
                       : 'Manual'}
                 </small>
               </div>
@@ -370,6 +371,7 @@ export function EditScene({ id }: { id: string }) {
       next.assets = current.assets
       next.tokens = current.tokens
       next.walls = current.walls
+      next.lights = current.lights
       next.paths = current.paths
       next.fog = remapFog(current, b)
     }
@@ -638,8 +640,9 @@ export function EditScene({ id }: { id: string }) {
               <small>Changing the map background covers it completely until you reveal it.</small>
             )}
             <small>
-              {b.tokens.length} tokens · {b.assets?.length || 0} assets · {b.walls?.length || 0} barriers ·{' '}
-              {b.fog.length} covered cells. Resize the grid without exposing covered terrain.
+              {b.tokens.length} tokens · {b.assets?.length || 0} assets · {b.lights?.length || 0} lights ·{' '}
+              {b.walls?.length || 0} barriers · {b.fog.length} covered cells. Resize the grid without
+              exposing covered terrain.
             </small>
           </Section>
         </>
@@ -651,21 +654,22 @@ export function EditScene({ id }: { id: string }) {
             value={b.vision || 'off'}
             items={[
               ['off', 'Manual fog'],
-              ['day', 'Daylight and walls'],
-              ['dark', 'Darkness and torchlight'],
+              ['day', 'Global illumination with walls'],
+              ['dark', 'Darkness and light sources'],
             ]}
             set={vision => grid({ vision: vision as VisionMode })}
           />
           <CheckLine
-            label="Show barriers on the map"
-            value={b.drawWalls !== false}
+            label="Draw barriers for players"
+            hint="Optional outlines for the player view. A secret door looks like a wall."
+            value={!!b.drawWalls}
             set={drawWalls => grid({ drawWalls })}
           />
           <CheckLine
             label="Remember explored ground"
             value={!!b.remember}
             set={remember => grid({ remember })}
-            hint="In daylight or darkness, dim previously seen ground as the party moves."
+            hint="Keep explored ground dimly visible as the party moves."
           />
           <CheckLine
             label="Individual player sight"
@@ -675,8 +679,8 @@ export function EditScene({ id }: { id: string }) {
           />
           <TorchEffects b={b} set={flicker => grid({ flicker })} />
           <small>
-            Configure light radius, colour and optional timers on the map using Lighting. Painted fog always
-            hides covered ground.
+            Use Lights on the map for fixed sources. Select a token for its torch and timer. Painted fog
+            always hides covered ground.
           </small>
         </>
       )}
@@ -1274,6 +1278,12 @@ export function SettingsMenu() {
             <ChevronRight size={16} />
           </button>
           <CheckLine
+            label="Group map tools"
+            hint="Show categories beside Pan and Ruler. Turn off for the original toolbar with More. This browser only."
+            value={groupedTools}
+            set={groupTools}
+          />
+          <CheckLine
             label="Scene strip"
             hint="Keep thumbnails at the bottom of the table."
             value={game.dock}
@@ -1431,6 +1441,8 @@ function HelpTopic({ title, children }: { title: string; children: ComponentChil
 }
 
 export function Help() {
+  const command = (group: string, item: string) => (groupedTools ? group : 'More') + ' → ' + item
+  const lights = groupedTools ? 'Lights' : 'More → Lights'
   return (
     <Modal
       title="Table guide"
@@ -1440,8 +1452,11 @@ export function Help() {
     >
       <Section title="At the table">
         <p>
-          <strong>F</strong> hides the side panels. Press it again to bring them back. On the battle map,{' '}
-          <strong>More</strong> holds drawing tools, walls, lighting and token settings.
+          <strong>F</strong> hides the side panels. Press it again to bring them back.
+          {groupedTools
+            ? ' Pan and Ruler stay on the left. Choose a category below them to open its tools.'
+            : ' More opens drawing tools, walls, lighting and token settings.'}{' '}
+          Switch layouts under <strong>Settings → Appearance → Group map tools</strong>.
         </p>
         <p>
           <strong>B</strong> blacks out the TV and online views.
@@ -1482,8 +1497,8 @@ export function Help() {
         </HelpTopic>
         <HelpTopic title="Physical miniatures">
           <p>
-            For a printed grid, use <strong>More → Map settings → Align printed grid</strong>. Trace three
-            squares across and three down. Check the far edge and apply.
+            For a printed grid, use <strong>{command('Map', 'Map settings')} → Align printed grid</strong>.
+            Trace three squares across and three down. Check the far edge and apply.
           </p>
           <p>
             Open the TV in full screen. Under <strong>Player display → TV setup</strong>, turn on
@@ -1493,9 +1508,10 @@ export function Help() {
           </p>
           <p>
             Choose <strong>Lock table</strong> before placing your pieces. The TV cannot detect movement.
-            Use <strong>Minis</strong> on the GM map to tell it where the pieces are. In Individual mode
-            select a seat or press <strong>1–9</strong> and tap a destination. You can also move one party
-            marker or paint manual fog. Doors, walls and movement pause still apply.
+            Use <strong>{groupedTools ? 'Tokens → Track miniatures' : 'Minis'}</strong> on the GM map to
+            tell it where the pieces are. In Individual mode select a seat or press <strong>1–9</strong> and
+            tap a destination. You can also move one party marker or paint manual fog. Doors, walls and
+            movement pause still apply.
           </p>
           <p>
             Use <strong>Reposition miniatures</strong> to move the locked map. Lift pieces before moving,
@@ -1543,12 +1559,14 @@ export function Help() {
         </HelpTopic>
         <HelpTopic title="Map controls">
           <p>
-            Drag a token or pan empty space. Zoom with the wheel or pinch. Choose <strong>Fog</strong> to
-            paint fog, <strong>Measure</strong> for distance or <strong>More → Ping the map</strong> to
-            point something out. Right-click empty space to leave a tool. Undo works on movement, walls,
-            lights, assets, drawings and fog. Changing a map during live play covers the replacement. Use{' '}
-            <strong>Fog → Reveal</strong> to uncover it. Anything you already revealed may have been saved
-            by the players. <strong>More → GM free move</strong> ignores walls and grid snapping until you
+            Drag a token or pan empty space. Zoom with the wheel or pinch. Choose{' '}
+            <strong>{groupedTools ? 'View → Fog of war' : 'Fog'}</strong> to paint fog,{' '}
+            <strong>{groupedTools ? 'Ruler' : 'Measure'}</strong> for distance or{' '}
+            <strong>{command('Draw', 'Ping the map')}</strong> to point something out. Right-click empty
+            space to leave a tool. Undo works on movement, walls, lights, assets, drawings and fog. Changing
+            a map during live play covers the replacement. Use <strong>Fog → Reveal</strong> to uncover it.
+            Anything you already revealed may have been saved by the players.{' '}
+            <strong>{command('Tokens', 'GM free move')}</strong> ignores walls and grid snapping until you
             switch scenes or click the badge. Players still follow movement rules.
           </p>
         </HelpTopic>
@@ -1566,8 +1584,8 @@ export function Help() {
           <p>
             <strong>Shift-click</strong> to center player maps on a point. <strong>Shift-drag</strong> to
             pan the TV live and send the final view to online players. You can also choose{' '}
-            <strong>Pan TV</strong> on the left (<strong>Players</strong> when hosting). The frame shows the
-            connected TV’s view.
+            <strong>{groupedTools ? 'View → Pan player view' : net.room ? 'Players' : 'Pan TV'}</strong> on
+            the left. The frame shows the connected TV’s view.
           </p>
           <p>
             Drag an unlocked TV to pan just that view.{' '}
@@ -1577,9 +1595,9 @@ export function Help() {
         </HelpTopic>
         <HelpTopic title="Map assets and secret pieces">
           <p>
-            Click <strong>More → Map assets</strong>. Choose a prop, pick artwork from Files or upload an
-            image. Set <strong>Place hidden</strong> before placing a secret. Click the map to place it. Use{' '}
-            <strong>Keep placing</strong> for repeated copies and Escape to finish.
+            Click <strong>{command('Map', 'Map assets')}</strong>. Choose a prop, pick artwork from Files or
+            upload an image. Set <strong>Place hidden</strong> before placing a secret. Click the map to
+            place it. Use <strong>Keep placing</strong> for repeated copies and Escape to finish.
           </p>
           <p>
             Drag with the hand to move an asset. Click it to resize, rotate, hide or lock it. Use{' '}
@@ -1589,31 +1607,55 @@ export function Help() {
           <p>
             Click a token and choose <strong>Hide token</strong> for this scene. It leaves player
             initiative, sight and control until you reveal it. Use{' '}
-            <strong>More → Manage tokens → Place new tokens hidden</strong> for an ambush. Hiding the
-            character in Party affects all scenes.
+            <strong>{command('Tokens', 'Manage tokens')} → Place new tokens hidden</strong> for an ambush.
+            Hiding the character in Party affects all scenes.
           </p>
         </HelpTopic>
-        <HelpTopic title="Walls and torches">
+        <HelpTopic title="Walls and doors">
           <p>
             Choose <strong>Scenes → New map</strong> for slate, parchment or an upload. Under{' '}
-            <strong>More → Walls</strong>, drag to draw a wall or room. Tap a wall with the door or window
-            tool. The hand opens and closes doors. Windows pass light and stop movement. Choose{' '}
-            <strong>Adjust</strong> to drag a corner.
+            <strong>{groupedTools ? 'Walls' : 'More → Walls'}</strong>, drag to draw a wall or room. Tap a
+            wall with the door or window tool. The hand opens and closes doors. Windows pass light and stop
+            movement. Choose <strong>Adjust</strong> to drag a corner. <strong>Done</strong> hides the
+            construction lines.
           </p>
           <p>
-            Use <strong>More → Manage tokens</strong> to place a hero. Select a token and choose{' '}
-            <strong>Light & vision</strong> to change its radius, tint, darkvision or optional timer. A
-            spent torch goes out. Use <strong>Pass torch to</strong> to keep the remaining time when
+            Choose <strong>Door</strong> and turn on <strong>Locked</strong>, <strong>Secret</strong> or
+            both before placing it. Tap an existing door with that tool to change it. Secret doors look like
+            walls to players. Reveal and unlock a door before opening it. The GM can also right-click any
+            door marker to edit it.
+          </p>
+        </HelpTopic>
+        <HelpTopic title="Lights, vision and torches">
+          <p>
+            In <strong>{lights} → Place</strong>, tap to add a radial light or drag to set its range. Drag a
+            bulb to move it. Tap it to change brightness, color, range or shape.
+            <strong> Defaults</strong> sets up the next lights. Drag from a cone’s source to aim it as you
+            place it.
+          </p>
+          <p>
+            Under <strong>{lights} → Vision</strong>, choose a token. Sight range limits how far it can see.
+            Use 0 for unlimited distance on lit ground. Darkvision is the distance it can see without light.
+            Use 0 to require light. This gives the token no torch.
+          </p>
+          <p>
+            Turn on <strong>Global</strong> for a bright map. Walls and closed doors block sight. Turn it
+            off for darkness. <strong>Options → Manual</strong> lets you control visibility with painted fog
+            alone.
+          </p>
+          <p>
+            Use <strong>{command('Tokens', 'Manage tokens')}</strong> to place a hero. Select a token and
+            choose <strong>Light & vision</strong> to change its radius, tint, darkvision or optional timer.
+            A spent torch goes out. Use <strong>Pass torch to</strong> to keep the remaining time when
             changing bearers. The Shadowdark party timer runs separately. In{' '}
-            <strong>More → Lighting</strong>, switch on <strong>Animate torchlight</strong> to change
-            flicker intensity and speed. <strong>Settings → Performance → Battery</strong> keeps lights
-            steady and reduces map resolution.
+            <strong>{command('View', 'Lighting')}</strong>, switch on <strong>Animate torchlight</strong> to
+            change flicker intensity and speed. <strong>Settings → Performance → Battery</strong> keeps
+            lights steady and reduces map resolution.
           </p>
           <p>
-            Under <strong>Lighting</strong>, choose Daylight or Darkness. Enable{' '}
-            <strong>Remember explored ground</strong> for dim terrain.{' '}
-            <strong>More → Preview player sight</strong> checks party or individual sight. Painted fog
-            always covers a square. For a working example, try{' '}
+            Under <strong>Lighting</strong>, enable <strong>Remember explored ground</strong> for dim
+            terrain. <strong>{command('View', 'Preview player sight')}</strong> checks party or individual
+            sight. Painted fog always covers a square. For a working example, try{' '}
             <strong>Lighting → Try a torchlit dungeon</strong>.
           </p>
         </HelpTopic>

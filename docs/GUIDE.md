@@ -4,31 +4,33 @@
 
 Dawn is three days late. The lighthouse still burns, but a wolf howls every time the keeper tries to ring in the morning. Can the party bring back the dawn?
 
-Press **F** for Focus to hide both side panels during play. Press it again to bring them back. On the battle map, **More** opens drawing tools, walls, lighting and token controls.
+Press **F** for Focus to hide both side panels during play. Press it again to bring them back. On the battle map, **Pan** and **Ruler** are always at the top left. Pick **Tokens**, **View**, **Draw** or **Map** below them to open the related tools. Pick **Walls** or **Lights** to keep a second column open while you edit.
+
+These instructions use grouped tools. Switch to the previous layout under **Settings → Appearance → Group map tools**. With grouping off, **Minis**, **Fog** and **Pan TV** are on the left. Open **More** for wall, light, drawing, map and token commands.
 
 Allow **45–75 minutes** for two to four players and a GM. The Shadowdark adventure includes four heroes, three maps, two saved encounters, three shareable clues and scene music.
 
 1. Click the campaign title and choose **Play The Dawn Thief** to create a fresh copy. You can also use **Import backup** with `The-Dawn-Thief.adventure.json` from the examples folder.
 2. Press **J** and read **Embers Beneath the Sea** privately. When the party finds a clue, select its individual handout and choose **Show to players**. Keep the campaign file with the GM.
-3. Press **K** for music. Under **More → Lighting**, resume Liv Reed’s paused sixty-minute torch when play begins. Runa Gale’s blue nightglass stays lit indefinitely.
-4. Choose **More → Preview player sight** and select Runa. Compare her view with Liv’s before and after opening the door by the stairs.
+3. Press **K** for music. Under **View → Lighting**, resume Liv Reed’s paused sixty-minute torch when play begins. Runa Gale’s blue nightglass stays lit indefinitely.
+4. Choose **View → Preview player sight** and select Runa. Compare her view with Liv’s before and after opening the door by the stairs.
 
 ## Explore the vault
 
-For practice in another campaign, use **Battle map → More → Lighting → Try a torchlit dungeon → Add scene**. The Ember Vault gets its own map. The previous location remains under **Scenes**.
+For practice in another campaign, use **Battle map → View → Lighting → Try a torchlit dungeon → Add scene**. The Ember Vault gets its own map. The previous location remains under **Scenes**.
 
-1. Open **More → Preview player sight** and select an observer. **Party sight** combines the party’s views.
+1. Open **View → Preview player sight** and select an observer. **Party sight** combines the party’s views.
 2. Choose **Exit preview** and use the hand tool to open the golden door by the southern stairs.
 3. Drag the torchbearer through. Watch the columns cast shadows, close the door and try to move back.
-4. Open **More → Lighting**. Click the clock to pause a timer or the flame to extinguish a light.
+4. Open **View → Lighting**. Click the clock to pause a timer or the flame to extinguish a light.
 
 ## Draw a map
 
 Choose **Scenes → New map** on the right. Pick slate, parchment or an uploaded image. Set dimensions and units, then select **Create map**. Trace barriers over a picture yourself. The pencil leaves freehand marks that do not affect movement.
 
-**Align a printed grid.** Choose **Align printed grid** on a new image or in **More → Map settings**. Drag between opposite corners of a block three squares wide and three high. Zoom in for accuracy. Check the lines near both ends of the map. If they drift, adjust **Cell size (px)**. If the spacing matches, use the arrows or **First line X** and **First line Y** to shift the overlay. Choose **Apply alignment**. The preview stays on the GM screen. Narrow borders count as partial squares and the original art stays intact.
+**Align a printed grid.** Choose **Align printed grid** on a new image or in **Map → Map settings**. Drag between opposite corners of a block three squares wide and three high. Zoom in for accuracy. Check the lines near both ends of the map. If they drift, adjust **Cell size (px)**. If the spacing matches, use the arrows or **First line X** and **First line Y** to shift the overlay. Choose **Apply alignment**. The preview stays on the GM screen. Narrow borders count as partial squares and the original art stays intact.
 
-| Tool under **More → Walls** | How it works |
+| Tool under **Walls** | How it works |
 | --- | --- |
 | **Wall** | Drag or tap two endpoints. Solid walls block movement, sight and light. |
 | **Room** | Drag from corner to opposite corner to draw four walls. |
@@ -37,9 +39,11 @@ Choose **Scenes → New map** on the right. Pick slate, parchment or an uploaded
 | **Adjust** | Drag a corner to move connected segments together. |
 | **Remove** | Click a wall, window or door to remove that segment. |
 
-Hold **Alt** to draw off grid. Use **Ctrl/Cmd + Z** to undo. Under **More → Manage tokens**, use **Place** to find a clear spot near the center or the pin to choose a square. Large tokens need wider doors. Move in stages around corners.
+**Doors during play.** In **Walls → Door**, turn on **Locked** or **Secret** before tapping an existing wall. Use both for a hidden, locked door. Tap a door with the same tool to edit it. Choose **Done** to hide the construction lines. On the GM map, click a door marker to open it or change its lock. Right-click any marker for all door settings. A secret door looks like a wall to players. Reveal it and unlock it before opening.
 
-**Place a prop.** Choose **More → Map assets** on the left. Select a built-in prop, open **Artwork** to find a file or choose **Upload image** for a new picture. Use **Place hidden** to prepare an ambush. Click the map to place it. With **Keep placing** on, click for each copy, then press Escape. Hold Alt as you place or drag to ignore snapping.
+Hold **Alt** to draw off grid. Use **Ctrl/Cmd + Z** to undo. Under **Tokens → Manage tokens**, use **Place** to find a clear spot near the center or the pin to choose a square. Large tokens need wider doors. Move in stages around corners.
+
+**Place a prop.** Choose **Map → Map assets** on the left. Select a built-in prop, open **Artwork** to find a file or choose **Upload image** for a new picture. Use **Place hidden** to prepare an ambush. Click the map to place it. With **Keep placing** on, click for each copy, then press Escape. Hold Alt as you place or drag to ignore snapping.
 
 **Edit a prop.** Drag with the hand to move it. Click for size, rotation, flip, opacity, duplication, layer order, locking and visibility. **Map assets → On map** lists even locked, overlapping and hidden items. Hide and reveal act immediately. Use Undo to reverse a change. Props are scenery. Add walls separately to block movement or sight.
 
@@ -49,13 +53,17 @@ Hold **Alt** to draw off grid. Use **Ctrl/Cmd + Z** to undo. Under **More → Ma
 
 **Change conditions.** Select **Conditions** and toggle an effect, type a custom one or choose **Clear all**. Escape returns to the wheel. Press Escape again or click outside to close it. **Details** opens the full combatant controls.
 
-**Hide a token.** Select the token, then **Hide token**. This affects only this scene. To add opponents privately, turn on **More → Manage tokens → Place new tokens hidden** before placing them. Use the eye in that list to reveal them. The separate character visibility control in **Party** applies across scenes.
+**Hide a token.** Select the token, then **Hide token**. This affects only this scene. To add opponents privately, turn on **Tokens → Manage tokens → Place new tokens hidden** before placing them. Use the eye in that list to reveal them. The separate character visibility control in **Party** applies across scenes.
 
-**More → GM free move** lets you move pieces through walls and off the grid within the board. Click the badge to return to normal movement. Changing scenes resets this option. Players continue to follow movement rules.
+**Tokens → GM free move** lets you move pieces through walls and off the grid within the board. Click the badge to return to normal movement. Changing scenes resets this option. Players continue to follow movement rules.
 
-## Light a token
+## Place lights and carry torches
 
-Right-click the token and choose **Light torch**. The first use adds the active system’s default torch. If map lighting is off, this also enables Darkness. In Daylight the map stays bright. **Extinguish** saves the remaining time. Lighting a spent torch starts a fresh timer.
+**Place a fixed light.** Choose **Lights → Place** and click the map for a radial light, or drag outward from its center to set the range. The first light on a manual map turns on darkness. On a bright map, turn off **Global** to see the shadows. Tap a bulb to change its brightness, color and radii or to remove it. Drag a bulb to move it. Choose **Done** to hide the markers.
+
+**Aim a cone.** Choose **Lights → Defaults → Cone**, set the beam width and choose **Use for new lights**. Drag from the source toward the area to illuminate. To change an existing beam, click the bulb and adjust **Direction**. Zero degrees points right and 90° points down. Choose **Radial** to shine in all directions again.
+
+**Light a token.** Right-click the token and choose **Light torch**. The first use adds the active system’s default torch. If map lighting is off, this also enables Darkness. With global illumination the map stays bright. **Extinguish** saves the remaining time. Lighting a spent torch starts a fresh timer.
 
 Click a token with the hand tool and choose **Light & vision**. **Bright light** is the inner radius. **Total range** runs from the token center to the outermost edge, including the dim area. Both use the map’s distance units.
 
@@ -65,13 +73,15 @@ Click a token with the hand tool and choose **Light & vision**. **Bright light**
 - **Pass torch to** transfers the remaining time and light to a token without its own light source on this map.
 - **Darkvision** helps an observer see in darkness without lighting the ground for others.
 
-Each map stores its own token lights. Under **More → Lighting**, turn on **Animate torchlight** and set **Flicker intensity** and **Animation speed**. These are visual controls. Range, sight and burn time stay constant. **Show torch countdowns** controls public clock labels. The shared **Systems → Shadowdark → Torch timer** is a separate reminder.
+Each map stores its own token lights. Under **View → Lighting**, turn on **Animate torchlight** and set **Flicker intensity** and **Animation speed**. These are visual controls. Range, sight and burn time stay constant. **Show torch countdowns** controls public clock labels. The shared **Systems → Shadowdark → Torch timer** is a separate reminder.
 
 ## Control visibility
 
-Use **More → Lighting → Daylight** for sight until a barrier blocks it. **Darkness** requires light or darkvision. **Manual** lets you paint the visible area with **Fog of war**. Walls still constrain movement in manual mode.
+**Lights → Global** switches between global illumination and darkness. Under **Lights → Options**, choose **Global illumination** for bright ground within sight, **Darkness** to require light or darkvision, or **Manual** to control the view with painted fog. Walls and closed doors block sight in both lighting modes. They block movement in all three modes.
 
-**Remember explored ground** leaves dim terrain behind without revealing creatures that moved out of sight. **Fog of war → Cover** takes priority. **Reveal all** clears painted fog. If the board is still dark, check that a visible party member contributes sight and can see some light.
+**Lights → Vision.** Select a token. Set **Sight range** to cap all vision, or use 0 for unlimited distance on lit ground. Set **Darkvision** to the distance this token sees without a light. Use 0 to need a light source. For example, put 30 ft in Sight range and 10 ft in Darkvision. In darkness the token sees 10 ft around it, plus any lit ground up to 30 ft away with a clear line of sight. **Preview** lets you compare the party with a single observer.
+
+**Remember explored ground** leaves dim terrain behind without revealing creatures that moved out of sight. **View → Fog of war → Cover** takes priority. **Reveal all** clears painted fog. If the board is still dark, check that a visible party member contributes sight and can see some light.
 
 **Individual sight online** gives each player the view from their assigned character. An unassigned guest gets no terrain in this mode. The external player display combines party sight. Keep digital tokens in sync with real miniatures so lighting follows the party.
 
@@ -113,11 +123,11 @@ On the right, open **Scenes → Scene settings**. Changes to the form take effec
 4. Choose **Show to players**. While sharing, use **Edit handouts → Update display** to apply a new arrangement. Under blackout, **Keep hidden** prepares the selection for the next reveal. Online players see the published handouts too.
 5. For direct adjustment, choose **Arrange on TV**. Drag on the player screen and choose **Done** there to hide the handles. These changes go live on release. **End handouts** restores the previous view with the table lock intact.
 
-**Track miniatures** by choosing **Minis** on the left of the GM map. The TV cannot sense where the pieces are. In **Individual**, select a seat on the GM plan or press **1–9**. Tap the new position to move its sight and carried light. Open doors first and move in stages around corners. Drag to pan your own view. **Party marker** moves shared sight and light as a group, keeping individual token positions for later. **Manual fog** lets you paint **Cover** or **Reveal**. For painted fog alone, first cover any secrets and set **Lighting → Manual**.
+Choose **Tokens → Track miniatures** on the left of the GM map. The TV cannot sense where the pieces are. In **Individual**, select a seat on the GM plan or press **1–9**. Tap the new position to move its sight and carried light. Open doors first and move in stages around corners. Drag to pan your own view. **Party marker** moves shared sight and carried light as a group. Fixed lights stay on the map. Individual token positions are kept for later. **Manual fog** lets you paint **Cover** or **Reveal**. For painted fog alone, first cover any secrets and set **Lighting → Manual**.
 
 **Reposition miniatures** under **TV setup** lets you move the locked TV view. Match visible pieces to the numbered rings. Once everyone has lifted their pieces, click **Pieces lifted**. Drag the preview or use its arrow keys. Choose **Place pieces** and put the miniatures on their matching rings. Keep off-screen pieces aside. Choose **Finish & lock**. Real-time clocks keep running while movement is paused.
 
-**Direct the group.** With the table unlocked, Shift-click to center the TV and online maps on a spot. Shift-drag to pan them while your map stays still. The TV follows live. Online players see the new center on release and keep their zoom. **Pan TV** (labeled **Players** when hosting) offers the same controls by touch. Drag directly on the TV to move just that view. **Map position → Fine adjustments → Block dragging on TV** prevents touch bumps while allowing the GM to move the TV. Online players can still pan independently.
+**Direct the group.** With the table unlocked, Shift-click to center the TV and online maps on a spot. Shift-drag to pan them while your map stays still. The TV follows live. Online players see the new center on release and keep their zoom. **View → Pan player view** offers the same controls by touch. Drag directly on the TV to move just that view. **Map position → Fine adjustments → Block dragging on TV** prevents touch bumps while allowing the GM to move the TV. Online players can still pan independently.
 
 ## Run the turn order
 

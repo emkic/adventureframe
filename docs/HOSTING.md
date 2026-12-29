@@ -31,7 +31,7 @@ If you have the **source** ZIP, run `npm ci` once and `npm start` from the proje
 
 On the battle map, **Space** on the GM keyboard pauses or resumes token movement across the table. The host and GM both reject stale moves, including a drag sent before a pause. When updating Adventure Frame, upgrade the host and reload the browser tabs together before starting a new room.
 
-The GM can **Shift-click** to center the player maps or **Shift-drag** to pan them. Online guests receive the final point on release. The GM’s own map stays still. Guests keep their zoom and can pan or fit their own maps. Player Shift-click still sends a ping. Use **More → Ping the map** to ping as GM.
+The GM can **Shift-click** to center the player maps or **Shift-drag** to pan them. Online guests receive the final point on release. The GM’s own map stays still. Guests keep their zoom and can pan or fit their own maps. Player Shift-click still sends a ping. Use **Draw → Ping the map** to ping as GM.
 
 Wi-Fi isolation on a guest network can prevent devices from seeing one another. A host firewall may ask whether to accept incoming connections. Choose a trusted private network. If no LAN address appears, make sure the server is listening on a LAN interface. A nearby device can also open the printed LAN address and enter the room code under **Online room**.
 
