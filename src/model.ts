@@ -1,4 +1,5 @@
 import { rollDice } from '../server/dice.mjs'
+import type { Announcement, Calendar, Danger } from './almanac'
 import type { HandoutSet } from './handouts'
 import { positionOnBoard as snapPoint, gridBounds, fogCell } from '../server/geometry.mjs'
 export { gridBounds, fogCell }
@@ -128,6 +129,7 @@ export type Scene = {
   board: Board
   mapFirst?: boolean
   hideTitle?: boolean
+  danger?: Danger
   tvCenter?: Point
   note: string
   cue?: Pick<Mixer, 'track' | 'loops' | 'repeat'>
@@ -235,6 +237,7 @@ export type PlayPhase = 'idle' | 'crawl' | 'combat'
 export type Folder = { id: string; name: string; parent: string }
 export type FileLabel = { folder?: string; star?: boolean; tags?: string[] }
 export type DisplaySettings = {
+  announcement?: Announcement
   table?: TableSettings
   title: boolean
   initiative: boolean
@@ -265,6 +268,7 @@ export type Mixer = {
   repeat: boolean
 }
 export type Campaign = {
+  calendar?: Calendar
   version: 1
   id: string
   name: string

@@ -1,0 +1,277 @@
+/* Player overlays never participate in the map's layout or hit testing. */
+.announcement {
+  position: absolute;
+  inset: 5% 5%;
+  z-index: 22;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.with-turns > .announcement {
+  bottom: calc(var(--strip) + 4%);
+}
+.announcement.at-Top {
+  justify-content: flex-start;
+}
+.announcement.at-Bottom {
+  justify-content: flex-end;
+}
+.announcement > div {
+  padding: 0.26em 0.5em 0.29em;
+  flex: none;
+  max-width: 100%;
+  border-block: 0.035em solid #e7bb78;
+  border-radius: 0.07em;
+  background: linear-gradient(115deg, #171317f5, #0c0e13e8);
+  color: #fff3d8;
+  line-height: 1.13;
+  font-weight: 650;
+  text-align: center;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  box-shadow: 0 0.12em 0.5em #0008;
+}
+.announcement-sample {
+  position: relative;
+  width: min(100%, 42vh);
+  aspect-ratio: 16/9;
+  background: #08080a;
+  align-self: center;
+  overflow: hidden;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  flex: none;
+}
+.announcement-sample img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.83;
+}
+.announcement-editor .modal-foot {
+  flex-wrap: wrap;
+}
+.announcement-editor .field input[type='range'] {
+  width: 100%;
+}
+.scene-almanac {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.42em 1em;
+  font:
+    550 clamp(14px, 1.45cqw, 44px)/1.3 Inter,
+    sans-serif;
+  text-shadow: 0 2px 5px #000;
+  color: #f9f6ef;
+  overflow-wrap: anywhere;
+}
+.scene-almanac strong {
+  padding: 0.17em 0.54em;
+  font-size: 0.91em;
+  border-radius: 4px;
+  color: var(--severity);
+  border: 1px solid color-mix(in srgb, currentColor 48%, transparent);
+  background: #111116ba;
+}
+[data-danger] {
+  --severity: #ffd997;
+}
+[data-danger='Deadly'] {
+  --severity: #ffa194;
+}
+[data-danger='Risky'] {
+  --severity: #ffb578;
+}
+[data-danger='Safe'] {
+  --severity: #8cddb6;
+}
+.projection-board .scene-almanac {
+  font-size: clamp(12px, 1.1cqw, 24px);
+}
+.scene-almanac + h1 {
+  margin-top: 0.18em;
+}
+.projection-art .stage-title:has(.scene-almanac) {
+  background: linear-gradient(transparent, #07090bcc 45%, #07090bf5);
+}
+@media (max-width: 500px) {
+  .announcement-editor .modal-foot .fill {
+    display: none;
+  }
+  .announcement-editor .modal-foot .btn {
+    flex: auto;
+    padding-inline: 8px;
+  }
+}
+
+.gm-date {
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: normal;
+  gap: 12px;
+  padding: 4px 9px;
+  border-left: 1px solid var(--accentLine);
+  text-shadow: inherit;
+  color: var(--text);
+  max-width: 100%;
+}
+.gm-date span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.scene-kicker:has(.gm-date) {
+  max-width: 100%;
+}
+.scene-kicker > span {
+  flex: none;
+}
+.gm-date strong {
+  color: var(--severity);
+}
+.gm-date:hover {
+  background: #0007;
+}
+.calendar-title,
+.calendar-step,
+.calendar-share,
+.date-fields,
+.journey-danger,
+.month-edit,
+.travel-calendar {
+  display: grid;
+  gap: 10px;
+  align-items: center;
+}
+.calendar-title {
+  grid-template-columns: 36px minmax(0, 1fr) 36px;
+  text-align: center;
+}
+.calendar-title h3,
+.journey-heading h3 {
+  font: 600 27px/1.12 var(--serif);
+  margin: 2px 0;
+  color: var(--bright);
+}
+.calendar-title small,
+.journey-heading small {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.date-fields {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1.16fr);
+}
+.date-grid {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  max-height: min(38vh, 310px);
+  overflow: auto;
+}
+.date-grid button {
+  min-height: 36px;
+  padding: 0;
+  border-radius: var(--radius);
+  background: var(--subtle);
+  font-variant-numeric: tabular-nums;
+}
+.date-grid button:hover {
+  background: var(--accentFog);
+}
+.date-grid button[aria-pressed='true'] {
+  font-weight: 650;
+  background: var(--gold);
+  color: var(--ink);
+}
+.calendar-step,
+.journey-danger {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.journey-danger small {
+  align-self: end;
+  padding-bottom: 3px;
+}
+.calendar-step .btn {
+  padding-inline: 5px;
+}
+.month-list {
+  display: grid;
+  gap: 6px;
+}
+.month-edit {
+  grid-template-columns: minmax(0, 1fr) 75px repeat(3, 32px);
+  gap: 6px;
+}
+.month-edit input,
+.month-edit .num.compact {
+  width: 100%;
+  min-width: 0;
+}
+.month-edit.current-month input {
+  border-color: var(--accentLine);
+}
+.month-edit.headings small {
+  font-weight: 600;
+}
+.calendar-share {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.calendar-share small {
+  display: block;
+}
+.calendar-example {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: 13px;
+  color: var(--dim);
+  background: var(--field);
+}
+.travel-menu .modal-body {
+  gap: 15px;
+}
+.travel-calendar {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.travel-calendar .touch-item:only-child {
+  grid-column: 1/-1;
+}
+.travel-calendar .touch-item {
+  min-width: 0;
+}
+@media (max-width: 500px) {
+  .travel-calendar,
+  .journey-danger {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .month-edit {
+    grid-template-columns: minmax(0, 1fr) 53px repeat(3, 27px);
+    gap: 3px;
+  }
+  .month-edit .icon-btn {
+    width: 27px;
+    min-width: 0;
+  }
+  .month-edit input {
+    padding-inline: 6px;
+  }
+  .date-grid {
+    gap: 2px;
+  }
+  .date-fields {
+    gap: 6px;
+  }
+  .calendar-menu .tabs button {
+    font-size: 12px;
+    padding-inline: 4px;
+  }
+  .gm-date {
+    font-size: 10px;
+  }
+}

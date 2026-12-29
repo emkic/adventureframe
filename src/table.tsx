@@ -1,3 +1,4 @@
+import { calendarLabel } from './almanac'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import {
   ArrowRight,
@@ -12,6 +13,7 @@ import {
   ChevronRight,
   CircleHelp,
   CloudRain,
+  Compass,
   Ellipsis,
   EyeOff,
   Flame,
@@ -24,6 +26,7 @@ import {
   Maximize,
   Minimize,
   Monitor,
+  Megaphone,
   LockKeyhole,
   Moon,
   Sun,
@@ -135,7 +138,13 @@ export function Header() {
           aria-label="Player display"
           title={d.tableLock ? 'Table locked · Player display' : 'Preview or open the TV window'}
         >
-          {d.tableLock ? <LockKeyhole size={17} /> : <Monitor size={17} />}
+          {ui.announcing ? (
+            <Megaphone size={17} />
+          ) : d.tableLock ? (
+            <LockKeyhole size={17} />
+          ) : (
+            <Monitor size={17} />
+          )}
           <span>Player display</span>
           {net.display && (
             <small class="tv-state">
@@ -173,6 +182,7 @@ export function Rail() {
     [Images, 'Scenes', () => go('scenes')],
     [UsersRound, 'Party', () => go('party')],
     [BookOpenText, 'Journal', () => go('journal')],
+    [Compass, 'Travel', () => go('travel')],
     [D20, 'Dice', () => go('dice')],
     [AudioLines, 'Audio', () => go('audio')],
     [FolderOpen, 'Files', () => go('files')],
@@ -412,7 +422,14 @@ function SceneCaption() {
       <div class="scene-kicker">
         <Gem />
         <span>Scene {String(i + 1).padStart(2, '0')}</span>
-        <i />
+        {game.calendar || s.danger ? (
+          <button class="gm-date" onClick={() => open('travel')} title="Travel and time">
+            {game.calendar && <span>{calendarLabel(game.calendar)}</span>}
+            {s.danger && <strong data-danger={s.danger}>{s.danger}</strong>}
+          </button>
+        ) : (
+          <i />
+        )}
       </div>
       <div class="caption-main">
         <button class="scene-title" title="Edit current scene" onClick={() => open('editScene', s.id)}>

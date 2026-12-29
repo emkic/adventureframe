@@ -38,6 +38,9 @@ import { storeHandouts, autoLayout, type Handout, type HandoutLayout } from './h
 export let game: Campaign
 export type Menu =
   | 'campaigns'
+  | 'travel'
+  | 'calendar'
+  | 'announcement'
   | 'files'
   | 'performance'
   | 'scenes'
@@ -82,6 +85,7 @@ export type Menu =
 export type Page = { name: Menu; id: string }
 export const ui = {
   stack: [] as Page[],
+  announcing: false,
   toast: '',
   error: false,
   temporary: false,
@@ -247,6 +251,7 @@ export async function switchGame(target: Campaign | string) {
     ui.camera = null
     ui.temporary = volatile
     c.display.blank = false
+    ui.announcing = false
     ui.handoutSession = ''
     storeHandouts(c.display, [])
     ui.focused = false

@@ -20,6 +20,7 @@ import {
   type Torch,
   uid,
 } from './model'
+import { calendarLabel, type Danger, type Announcement } from './almanac'
 import { audioState, currentTrack, player } from './audio'
 import { game, imageSrc, inHandout, publicRoll, scene, ui } from './state'
 import { content, type HandoutSet } from './handouts'
@@ -68,6 +69,9 @@ export type ScoreState = {
   duration: number
 }
 export type Frame = {
+  date?: string
+  danger?: Danger
+  announcement?: Announcement
   title: string
   theme: Theme
   boardId: string
@@ -370,7 +374,13 @@ async function renderView(
     return person
   })
   const pin = pins.current && Date.now() - pins.current.at < 2700 ? pins.current : null
+  const message = ui.announcing && kind !== 'blank' && !guide && !ui.calibrate && d.announcement
   const frame: Frame = {
+    date: normal && !guide && c.calendar?.visible ? calendarLabel(c.calendar) : undefined,
+    danger: normal && !guide ? s.danger : undefined,
+    announcement: message
+      ? { text: message.text, font: message.font, size: message.size, position: message.position }
+      : undefined,
     capturedAt: Date.now(),
     title: c.name,
     theme: c.theme,

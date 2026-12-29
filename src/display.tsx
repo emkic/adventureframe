@@ -19,6 +19,7 @@ import {
   LockKeyhole,
   Map,
   Maximize,
+  Megaphone,
   Monitor,
   Move,
   MonitorOff,
@@ -50,6 +51,7 @@ import { builtIn } from './storage'
 import { Button, CheckLine, Modal, Sigil, TorchTime, useSize } from './bits'
 import { Backdrop, RollToast } from './art'
 import { MapSurface, type Pin } from './map'
+import { AnnouncementBanner, endAnnouncement } from './announcements'
 import { HandoutStage } from './handout-stage'
 import { autoLayout, displayedItems, readLayout, storeHandouts, type HandoutLayout } from './handouts'
 
@@ -439,7 +441,10 @@ export function DisplayMenu() {
           <>
             <div class="screen-heading">
               <h3>{net.display ? 'On the TV' : 'TV preview'}</h3>
-              <span>{showing}</span>
+              <span>
+                {showing}
+                {ui.announcing && !d.blank && ' · Announcement'}
+              </span>
             </div>
             <ScreenPreview />
             <div class="wrap screen-sharing">
@@ -467,6 +472,12 @@ export function DisplayMenu() {
                 icon={Image}
                 click={() => open('handouts')}
               />
+              <Button
+                label={ui.announcing ? 'Edit announcement' : 'Announce'}
+                icon={Megaphone}
+                click={() => open('announcement')}
+              />
+              {ui.announcing && <Button label="End announcement" click={endAnnouncement} />}
               {handout && net.display && !d.blank && (
                 <button
                   class={'btn' + (ui.handoutSession ? ' primary' : '')}
@@ -628,13 +639,16 @@ export function PlayerStage({
   if (f.kind === 'blank') return <div class="blackout" aria-label="Screen blacked out" />
   if (f.kind === 'handout')
     return (
-      <HandoutStage
-        key={arrange ? 'editing' : 'published'}
-        items={[{ image: f.image, caption: f.scene, body: f.body }, ...(f.handouts?.others || [])]}
-        layout={f.handouts?.layout || autoLayout}
-        src={src}
-        arrange={arrange}
-      />
+      <>
+        <HandoutStage
+          key={arrange ? 'editing' : 'published'}
+          items={[{ image: f.image, caption: f.scene, body: f.body }, ...(f.handouts?.others || [])]}
+          layout={f.handouts?.layout || autoLayout}
+          src={src}
+          arrange={arrange}
+        />
+        {f.announcement && <AnnouncementBanner message={f.announcement} />}
+      </>
     )
   return (
     <div
@@ -697,11 +711,18 @@ export function PlayerStage({
             : 'Moving the map · Keep pieces off the table'}
         </div>
       )}
-      {!f.reposition && f.showTitle && f.scene && (
+      {!f.reposition && !f.calibrate && ((f.showTitle && f.scene) || f.danger || f.date) && (
         <div class="stage-title">
-          <h1>{f.scene}</h1>
+          {(f.danger || f.date) && (
+            <div class="scene-almanac">
+              {f.date && <span>{f.date}</span>}
+              {f.danger && <strong data-danger={f.danger}>Danger · {f.danger}</strong>}
+            </div>
+          )}
+          {f.showTitle && f.scene && <h1>{f.scene}</h1>}
         </div>
       )}
+      {f.announcement && <AnnouncementBanner message={f.announcement} />}
       {!f.reposition && f.torch && (
         <div class="glass torch" title="Party torch timer">
           <Flame size={19} />

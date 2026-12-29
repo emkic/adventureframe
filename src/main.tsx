@@ -2,6 +2,9 @@ import { PerformanceMenu, initPerformance } from './performance'
 import { render } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
 import { Files } from './files'
+import { CalendarMenu } from './calendar'
+import { TravelMenu } from './travel'
+import { AnnouncementEditor } from './announcements'
 import { Handouts } from './handout-editor'
 import { Header, Rail, Stage, Sidebar } from './table'
 import { Sigil } from './bits'
@@ -81,6 +84,12 @@ function Panel() {
       return <PerformanceMenu />
     case 'confirm':
       return <Confirmation />
+    case 'travel':
+      return <TravelMenu />
+    case 'calendar':
+      return <CalendarMenu />
+    case 'announcement':
+      return <AnnouncementEditor />
     case 'campaigns':
       return <Campaigns />
     case 'rename':
@@ -176,7 +185,7 @@ function onKey(e: KeyboardEvent) {
   }
   if (sheet()) {
     if (
-      ['display', 'reposition', 'handouts'].includes(sheet()!.name) &&
+      ['display', 'reposition', 'handouts', 'announcement'].includes(sheet()!.name) &&
       e.key.toLowerCase() === 'b' &&
       !e.metaKey &&
       !e.ctrlKey &&

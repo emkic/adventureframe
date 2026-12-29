@@ -40,6 +40,7 @@ import {
   X,
 } from 'lucide-preact'
 import { GridOpacity, TorchEffects } from './scene-controls'
+import { DangerPicker } from './travel'
 import { GridAlignment } from './alignment'
 import {
   activeSystem,
@@ -493,6 +494,14 @@ export function EditScene({ id }: { id: string }) {
               items={[...skyNames]}
               set={sky => update({ sky: sky as Mood })}
             />
+          </div>
+          <div class="journey-danger">
+            <DangerPicker value={draft.danger} set={danger => update({ danger })} />
+            <small>
+              {draft.danger
+                ? 'Players will see this danger level on scenes and maps.'
+                : 'Show the scene’s danger level to players.'}
+            </small>
           </div>
           <CheckLine
             label="Open on the battle map"

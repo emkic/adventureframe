@@ -1,3 +1,4 @@
+import { validCalendar, validAnnouncement, dangerLevels } from './almanac'
 import { content, maxHandouts, readLayout } from './handouts'
 import {
   ambiences,
@@ -366,6 +367,7 @@ export function parseCampaign(raw: string, files?: Campaign['files']): Campaign 
       string(c.gm),
     'campaign',
   )
+  requireData(c.calendar === undefined || validCalendar(c.calendar), 'calendar')
   const array = (a: unknown, max: number) => Array.isArray(a) && a.length <= max
   requireData(
     array(c.scenes, 300) &&
@@ -417,6 +419,7 @@ export function parseCampaign(raw: string, files?: Campaign['files']): Campaign 
         s.art &&
         times.includes(s.light) &&
         skyNames.includes(s.sky) &&
+        (s.danger === undefined || dangerLevels.includes(s.danger)) &&
         (s.mapFirst === undefined || isBool(s.mapFirst)) &&
         (s.hideTitle === undefined || isBool(s.hideTitle)) &&
         (s.tvCenter === undefined || point(s.tvCenter)) &&
@@ -777,6 +780,7 @@ export function parseCampaign(raw: string, files?: Campaign['files']): Campaign 
   requireData(
     d &&
       isBool(d.title, d.initiative, d.rolls, d.enemyHP, d.enemyOrder, d.torch, d.tokenTimers, d.blank) &&
+      (d.announcement === undefined || validAnnouncement(d.announcement)) &&
       (d.lockPan === undefined || isBool(d.lockPan)) &&
       range(d.zoom, 25, 400) &&
       range(d.offset?.x, -200, 200) &&

@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "name": "The Wayfarer's Year",
+  "year": 147,
+  "month": 3,
+  "day": 27,
+  "visible": true,
+  "months": [
+    { "name": "Deep Snow", "days": 35 },
+    { "name": "First Thaw", "days": 30 },
+    { "name": "Rainmoot", "days": 28 },
+    { "name": "Apple Bloom", "days": 32 },
+    { "name": "Long Sun", "days": 40 },
+    { "name": "The Lantern Feast", "days": 5 },
+    { "name": "Amber Fields", "days": 33 },
+    { "name": "Crowfall", "days": 29 },
+    { "name": "Wolfsnow", "days": 34 }
+  ]
+}
