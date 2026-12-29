@@ -1,22 +1,30 @@
 # Adventure Frame downloads
 
-Choose an edition of **Adventure Frame 1.3.0**, a browser tabletop for local and online groups.
-
-Right-click a token to adjust HP, use a torch, manage conditions or hide it. **Space** toggles the table’s movement pause. **Shift-click** centers the player view and **Shift-drag** pans it.
+**1.4.0 · The Digital Table** lets you run a session with physical miniatures on a horizontal TV. Use the offline edition for an in-person table. Choose the host if players also need to join from their own browsers.
 
 | Download | How to start |
 | --- | --- |
-| [Play offline](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.3.0/Adventure-Frame-Offline.zip) | Extract the ZIP and open **Adventure-Frame.html** in a desktop browser. Open **Adventure-Frame-Guide.html** for an illustrated walkthrough and a player’s view of fog, torches and secret props. |
-| [Host a multiplayer room](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.3.0/Adventure-Frame.zip) | Install Node.js 20 or newer. Extract and run `node server/index.mjs`. Guests follow your invitation in their browsers. Use a reachable HTTPS host for internet sessions. |
-| [Get the source](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.3.0/Adventure-Frame-Source.zip) | Extract, run `npm ci`, then `npm start`. |
-| [The Dawn Thief](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.3.0/The-Dawn-Thief.adventure.json) | Optional English Shadowdark adventure. Use **Import backup** or select **Play The Dawn Thief** in the app. |
+| **[Play offline · ZIP](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.4.0/Adventure-Frame-Offline.zip)** | Extract the ZIP and open **Adventure-Frame.html**. Allow pop-ups for the second screen. Open **Workshop-Guide.html** to try the new tools, **Handouts-Guide.html** for sharing clues or **Adventure-Frame-Guide.html** for the full walkthrough. |
+| **[Host a multiplayer room · ZIP](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.4.0/Adventure-Frame.zip)** | Install Node.js 20 or newer, extract the ZIP and run `node server/index.mjs`. Players follow an invitation link. Read the [hosting guide](https://github.com/emkic/adventureframe/blob/v1.4.0/docs/HOSTING.md) before playing over the internet. |
+| **[Build from source · ZIP](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.4.0/Adventure-Frame-Source.zip)** | Extract the project, run `npm ci`, then `npm start` for the host or `npm run portable` for the standalone app. |
 
-[Quick guide](v1.3.0/Adventure-Frame-Guide.md) · [Set up a horizontal TV](v1.3.0/Adventure-Frame-TV.md) · [Files and screenshots](v1.3.0) · [SHA-256 checksums](v1.3.0/SHA256SUMS.txt)
+[Release notes](https://github.com/emkic/adventureframe/releases/tag/v1.4.0) · [SHA-256 checksums](v1.4.0/SHA256SUMS.txt) · [All files and screenshots](v1.4.0) · [Quick guide](v1.4.0/Adventure-Frame-Guide.md) · [TV setup](v1.4.0/Adventure-Frame-TV.md)
 
-See the [project](https://github.com/emkic/adventureframe/tree/main) for building, hosting, rules support and research. For a source-only clone, use `git clone --single-branch --branch main https://github.com/emkic/adventureframe.git`.
+**Upgrading?** Choose the campaign name and **Export current** before switching versions. Keep the backup with the GM. If your campaign is missing at the new location, use **Import backup**.
 
-![The GM token wheel over the bridge](v1.3.0/Adventure-Frame-Token-HUD.png)
+## Try a session
 
-![The GM controls what players see on a connected display](v1.3.0/Adventure-Frame-Player-Camera.png)
+With your desktop extended to the TV, choose **Player display → Overview → Open display**. Move the second window to the TV and double-click it for full screen. In **TV setup**, enable physical miniatures, calibrate the grid with a ruler and select **Lock table** before placing the figures.
 
-[Previous downloads for 1.2.0](v1.2.0)
+| GM map | Player display |
+| --- | --- |
+| ![The GM tracks the party at the bridge](v1.4.0/Miniatures.jpg) | ![The TV leaves space for physical miniatures and puts cards at the edges](v1.4.0/Tabletop-TV.jpg) |
+
+Both example campaigns are in the offline ZIP. To import either example, click the campaign name and select **Import backup**. These files contain private GM notes.
+
+- **[The Lantern Key](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.4.0/The-Lantern-Key.adventure.json)** is a short practice encounter. Compare two characters’ sight, show both clues together and open the secret door.
+- **[The Dawn Thief](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.4.0/The-Dawn-Thief.adventure.json)** is an English Shadowdark adventure with three maps and shareable clues.
+
+[Project and controls](https://github.com/emkic/adventureframe/tree/main#readme) · [Previous downloads for 1.3.0](v1.3.0) · [Previous downloads for 1.2.0](v1.2.0)
+
+To clone the source without the downloads branch, run `git clone --single-branch --branch main https://github.com/emkic/adventureframe.git`.
