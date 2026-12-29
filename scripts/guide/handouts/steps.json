@@ -1,0 +1,56 @@
+[
+  [
+    "Choose",
+    "Pick two clues in private",
+    "choosing",
+    "table",
+    "Go to <b>Player display → Overview → Share handout</b>. Select <b>Whisperwood</b> in Artwork and <b>A letter from the abbey</b> in Journal. Check the full text before sharing.",
+    "Two handouts are selected. Tap an item again to remove it.",
+    "The group still sees the map. The preview and the library stay on your screen."
+  ],
+  [
+    "Share",
+    "Show the clues side by side",
+    "live",
+    "revealed",
+    "Choose <b>Show to players</b>. Automatic puts two clues side by side on a wide TV and stacks them on a tall screen. You can add up to eight items.",
+    "Overview shows the published arrangement. Edit handouts opens a private copy.",
+    "Players see the artwork and the full journal entry. The map and seat cards are temporarily hidden."
+  ],
+  [
+    "Adjust",
+    "Make the letter easier to read",
+    "manual-edit",
+    "revealed",
+    "Open <b>Edit handouts</b>. Drag the lower-right corner of the picture to shrink it. Move the picture to the left and widen the letter. Select <b>Position and size</b> for precise percentages.",
+    "The larger letter is still a draft. Auto arrange resets the layout.",
+    "Both clues stay the same size until you apply your changes. Cancel leaves this view untouched."
+  ],
+  [
+    "Apply",
+    "Publish the new arrangement",
+    "custom-gm",
+    "custom-tv",
+    "Choose <b>Update display</b>. If an item is behind another one, select it from the list in the editor and choose <b>Bring handout to front</b>.",
+    "Overview now matches the TV. You can keep editing without unlocking the table.",
+    "The group sees the custom layout. Online players see the same relative positions."
+  ],
+  [
+    "On the TV",
+    "Adjust directly on the TV",
+    "direct-gm",
+    "direct-tv",
+    "For live changes, choose <b>Arrange on TV</b> in Overview. Use a mouse or touch screen on the player window to drag an item or its corner. Changes go live as you release it.",
+    "Choose Finish arranging to stop direct edits from your computer.",
+    "Only the local player window gets handles. Choose Done here to hide them."
+  ],
+  [
+    "Return",
+    "Bring the map back",
+    "returned",
+    "table",
+    "Choose <b>End handouts</b>. The map returns to its original position and scale. You can leave the physical pieces in place while the table is locked.",
+    "Done on the GM screen closes the menu. Close display shuts the TV window.",
+    "This is the same locked map the players saw at the beginning."
+  ]
+]

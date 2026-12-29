@@ -1,5 +1,7 @@
 import { rollDice } from '../server/dice.mjs'
-import { positionOnBoard as snapPoint } from '../server/geometry.mjs'
+import type { HandoutSet } from './handouts'
+import { positionOnBoard as snapPoint, gridBounds, fogCell } from '../server/geometry.mjs'
+export { gridBounds, fogCell }
 
 export const uid = () => {
   const bytes = crypto.getRandomValues(new Uint8Array(14))
@@ -52,12 +54,21 @@ export type TokenLight = {
   color: string
   timer?: Torch
 }
+export const mapLightLimit = 64
+export type LightSettings = {
+  flame: Omit<TokenLight, 'timer'>
+  brightness: number
+  arc: number
+  direction: number
+}
+export type MapLight = Point & LightSettings & { id: string }
 export type Token = Point & {
   id: string
   size: number
   hidden?: boolean
   flame?: TokenLight
   sight?: boolean
+  sightRange?: number
   darkvision?: number
   explored?: string
 }
@@ -73,13 +84,22 @@ export type MapAsset = Point & {
   locked: boolean
   flip?: boolean
 }
-export type Barrier = { a: Point; b: Point; kind: 'wall' | 'door' | 'window'; open?: boolean }
+export type Barrier = {
+  a: Point
+  b: Point
+  kind: 'wall' | 'door' | 'window'
+  open?: boolean
+  locked?: boolean
+  secret?: boolean
+}
 export type VisionMode = 'off' | 'day' | 'dark'
+export type Tracking = 'manual' | 'party' | 'individual'
 export type Path = { color: string; points: Point[] }
 export type Board = {
   image: string
   aspect: number
   columns: number
+  gridOrigin?: Point
   grid: boolean
   gridOpacity?: number
   flicker?: Flicker
@@ -91,10 +111,13 @@ export type Board = {
   paths: Path[]
   fog: string[]
   walls?: Barrier[]
+  lights?: MapLight[]
   vision?: VisionMode
   individual?: boolean
   drawWalls?: boolean
   remember?: boolean
+  tracking?: Tracking
+  partyMarker?: Point & { explored?: string }
 }
 export type Scene = {
   id: string
@@ -183,6 +206,20 @@ export type System = {
 export type Torch = { duration: number; until: number; remaining: number }
 export type Flicker = { enabled: boolean; intensity: number; speed: number }
 export type Zone = Point & { id: string; angle: 0 | 90 | 180 | 270 }
+export type TableLock = {
+  ribbon: boolean
+  edges: { top: boolean; right: boolean; bottom: boolean; left: boolean }
+  cardScale: number
+}
+export type CardSettings = {
+  layout: 'auto' | 'exploration' | 'combat'
+  hp: boolean
+  conditions: boolean
+  turns: boolean
+  next: boolean
+  timers: boolean
+  resources: boolean
+}
 export type TableSettings = {
   actualSize: boolean
   diagonal: number
@@ -192,6 +229,7 @@ export type TableSettings = {
   zones: Zone[]
   cardScale: number
   ribbon: boolean
+  cards?: CardSettings
 }
 export type PlayPhase = 'idle' | 'crawl' | 'combat'
 export type Folder = { id: string; name: string; parent: string }
@@ -210,11 +248,13 @@ export type DisplaySettings = {
   offset: Point
   minis: boolean
   lockPan?: boolean
+  tableLock?: TableLock
   rotate: boolean
   follow: boolean
   image: string
   caption: string
   body: string
+  handouts?: HandoutSet
 }
 export type Mixer = {
   track: string
@@ -747,30 +787,39 @@ export function explorationSize(aspect: number) {
   const height = Math.round(512 * Math.min(1 / aspect, 1))
   return { width, height, bytes: Math.ceil((width * height) / 8) }
 }
-export const fogCell = (b: Board, p: Point) =>
-  clamp(Math.floor(p.x * b.columns), 0, b.columns - 1) +
-  ',' +
-  clamp(Math.floor((p.y * b.columns) / b.aspect), 0, Math.ceil(b.columns / b.aspect) - 1)
 export const fogged = (b: Board, t: Point) => b.fog.includes(fogCell(b, t))
 
 // Coordinates in a scene use fractions of the image. When a grid changes,
 // cover every new cell touching an existing mask, including partial edge cells.
-export function coveredGrid(b: Pick<Board, 'columns' | 'aspect'>) {
-  return Array.from(
-    { length: b.columns * Math.ceil(b.columns / b.aspect) },
-    (_, i) => (i % b.columns) + ',' + Math.floor(i / b.columns),
+export type Grid = Pick<Board, 'columns' | 'aspect' | 'gridOrigin'>
+export function sameGrid(a: Grid, b: Grid) {
+  return (
+    a.aspect === b.aspect &&
+    a.columns === b.columns &&
+    (a.gridOrigin?.x || 0) === (b.gridOrigin?.x || 0) &&
+    (a.gridOrigin?.y || 0) === (b.gridOrigin?.y || 0)
   )
 }
-export function remapFog(before: Pick<Board, 'columns' | 'fog' | 'aspect'>, columns: number) {
-  if (before.columns === columns) return before.fog
+export function coveredGrid(b: Grid) {
+  const { cols, rows } = gridBounds(b)
+  return Array.from({ length: cols * rows }, (_, i) => (i % cols) + ',' + Math.floor(i / cols))
+}
+export function remapFog(before: Grid & { fog: string[] }, next: number | Grid) {
+  const after = typeof next === 'number' ? { columns: next, aspect: before.aspect } : next
+  if (sameGrid(before, after) || !before.fog.length) return before.fog
   const covered = new Set<string>()
-  const rows = Math.ceil(columns / before.aspect)
+  const old = gridBounds(before),
+    target = gridBounds(after)
+  const scaleX = after.columns / before.columns
+  const scaleY = (scaleX * before.aspect) / after.aspect
+  const column = (x: number) => (x + old.x) * scaleX - target.x
+  const row = (y: number) => (y + old.y) * scaleY - target.y
   for (const key of before.fog) {
     const [x, y] = key.split(',').map(Number)
-    const left = Math.floor((x * columns) / before.columns),
-      top = Math.floor((y * columns) / before.columns)
-    const right = Math.min(columns, Math.ceil(((x + 1) * columns) / before.columns))
-    const bottom = Math.min(rows, Math.ceil(((y + 1) * columns) / before.columns))
+    const left = Math.max(0, Math.floor(column(x) + 1e-9))
+    const top = Math.max(0, Math.floor(row(y) + 1e-9))
+    const right = Math.min(target.cols, Math.ceil(column(x + 1) - 1e-9))
+    const bottom = Math.min(target.rows, Math.ceil(row(y + 1) - 1e-9))
     for (let v = top; v < bottom; v++) for (let u = left; u < right; u++) covered.add(u + ',' + v)
   }
   return Array.from(covered)
@@ -778,7 +827,9 @@ export function remapFog(before: Pick<Board, 'columns' | 'fog' | 'aspect'>, colu
 
 // A covered board can contain thousands of cells. Merge adjacent cells into
 // horizontal runs for both the SVG overlay and the image sent to players.
-export function fogRuns(cells: string[], columns: number) {
+export function fogRuns(cells: string[], grid: number | Grid) {
+  const bounds = typeof grid === 'number' ? { x: 0, y: 0, cols: grid } : gridBounds(grid)
+  const columns = bounds.cols
   const ordered = cells
     .map(key => {
       const [x, y] = key.split(',').map(Number)
@@ -793,6 +844,11 @@ export function fogRuns(cells: string[], columns: number) {
     if (last && last.y === y && last.x + last.length === x) last.length++
     else lines.push({ x, y, length: 1 })
   }
+  if (bounds.x || bounds.y)
+    for (const line of lines) {
+      line.x += bounds.x
+      line.y += bounds.y
+    }
   return lines
 }
 

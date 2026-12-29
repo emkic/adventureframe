@@ -465,7 +465,6 @@ input[type='range']:hover::-webkit-slider-thumb {
 .campaign span {
   max-width: 23vw;
 }
-.modes,
 .views {
   display: inline-flex;
   align-items: stretch;
@@ -475,10 +474,6 @@ input[type='range']:hover::-webkit-slider-thumb {
   border-radius: calc(var(--radius) + 2px);
   flex: none;
 }
-.modes {
-  height: 40px;
-}
-.modes button,
 .views button {
   position: relative;
   padding: 0 14px;
@@ -490,12 +485,6 @@ input[type='range']:hover::-webkit-slider-thumb {
   white-space: nowrap;
   border: 1px solid transparent;
 }
-.modes button.on {
-  color: var(--bright);
-  border-color: color-mix(in srgb, var(--gold) 25%, transparent);
-  background: var(--accentFog);
-}
-.modes button:hover:not(.on),
 .views button:hover:not(.active) {
   color: #fff;
   background: #ffffff0c;
@@ -1432,14 +1421,6 @@ input[type='range']:hover::-webkit-slider-thumb {
 }
 .focus .art-shade {
   display: none;
-}
-.focus .stage-actions {
-  opacity: 0;
-  transition: opacity 0.24s;
-}
-.focus .stage-actions:hover,
-.focus .stage-actions:focus-within {
-  opacity: 1;
 }
 .mobile-panel-link,
 .mobile-close,

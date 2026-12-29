@@ -453,49 +453,12 @@
     max-width: calc(100% - 106px);
   }
 }
-.build-tool {
-  flex: none;
-  color: #dfdfe2;
-  font-size: 12px;
-  padding: 0 9px;
-  height: 32px;
-  border-radius: 6px;
-  gap: 7px;
-}
-.build-tool.active {
-  color: var(--bright);
-  background: var(--accentFog);
-}
-.build-tool:hover,
 .player-preview button:hover {
   color: var(--bright);
   background: var(--line);
 }
 .board-options .side-building {
   display: none;
-}
-.wall-controls {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  gap: 5px;
-  max-width: 100%;
-}
-.wall-controls > small {
-  max-width: calc(100% - 34px);
-  text-align: center;
-  pointer-events: none;
-  padding: 4px 10px;
-  font-size: 11px;
-  line-height: 1.4;
-  color: #ece6d9;
-  background: #0d0d11ed;
-  border-radius: 7px;
-}
-.wall-palette button {
-  gap: 6px;
-  font-weight: 500;
 }
 .player-preview {
   pointer-events: auto;
@@ -518,29 +481,9 @@
   width: min(35cqw, 178px);
   font-size: 12px;
 }
-@container (max-width:615px) {
-  .build-tool span,
-  .wall-palette button span {
-    display: none;
-  }
-  .build-tool {
-    width: 29px;
-    padding: 0;
-  }
-  .wall-palette button {
-    padding: 7px 10px;
-  }
-}
 @container (max-width:384px) {
   .board-options .side-building {
     display: inline-flex;
-  }
-  .build-tool,
-  .build-gap {
-    display: none;
-  }
-  .wall-palette button {
-    padding: 7px;
   }
 }
 @container (max-width:310px) {
@@ -550,18 +493,11 @@
   .mode-gm .map-tools .vline {
     margin: 0 1px;
   }
-  .wall-palette button {
-    padding: 5px;
-  }
 }
 @media (max-width: 850px) {
   @container (max-width:462px) {
     .board-options .side-building {
       display: inline-flex;
-    }
-    .build-tool,
-    .build-gap {
-      display: none;
     }
   }
   .player-preview {
@@ -573,23 +509,6 @@
   .player-preview {
     margin-right: 0;
     max-width: calc(100% - 12px);
-  }
-}
-@media (max-height: 470px) and (min-width: 470px) {
-  .wall-controls > small {
-    display: none;
-  }
-  .mode-gm .tool-extra.wall-palette span:not(.vline) {
-    display: none;
-  }
-  .mode-gm:has(.wall-palette) .board-options {
-    right: 60px;
-  }
-  .mode-gm .tool-extra.wall-palette button {
-    padding: 4px 6px;
-  }
-  .wall-palette .icon-btn {
-    height: 24px;
   }
 }
 

@@ -1,7 +1,11 @@
-import { useLayoutEffect, useRef, useMemo } from 'preact/hooks'
+import { useLayoutEffect, useRef, useMemo, useState } from 'preact/hooks'
 import {
   BrickWall,
   DoorClosed,
+  DoorOpen,
+  Check,
+  LockKeyhole,
+  EyeOff,
   Eraser,
   Grid3X3,
   Move,
@@ -12,10 +16,10 @@ import {
 import type { Barrier, Board, Point } from './model'
 import { LightingRenderer, paintWalls } from './lighting'
 import { dynamic, visionKey, type Sight, type WallTool } from './vision'
-import { change, checkpoint, toast } from './state'
+import { back, board, change, checkpoint, open, toast } from './state'
 import { quality, steady } from './performance'
 import { torchStyle } from './scene-controls'
-import { IconBtn } from './bits'
+import { Button, CheckLine, Modal } from './bits'
 
 const wallTools: [WallTool, LucideIcon, string, string][] = [
   ['wall', BrickWall, 'Wall', 'Drag a line or tap two endpoints.'],
@@ -25,51 +29,208 @@ const wallTools: [WallTool, LucideIcon, string, string][] = [
   ['adjust', Move, 'Adjust', 'Drag an endpoint to move all the edges joined there.'],
   ['remove', Eraser, 'Remove', 'Tap a barrier to remove it.'],
 ]
+export type DoorFlags = { locked: boolean; secret: boolean }
 export function WallPalette({
   tool,
   set,
   snap,
   toggle,
   started,
+  door,
+  flags,
+  finish,
 }: {
   tool: WallTool
   set: (tool: WallTool) => void
   snap: boolean
   toggle: () => void
   started: boolean
+  door: DoorFlags
+  flags: (next: DoorFlags) => void
+  finish: () => void
 }) {
+  const hint = started
+    ? 'Choose the other endpoint. Escape cancels.'
+    : wallTools.find(x => x[0] === tool)?.[3]
   return (
-    <div class="wall-controls">
-      <small>
-        {started ? 'Choose the other endpoint. Escape cancels.' : wallTools.find(x => x[0] === tool)?.[3]}
-      </small>
-      <div class="tool-extra glass wall-palette">
-        {wallTools.map(([key, Icon, name]) => (
+    <>
+      <div class="mode-palette glass" role="group" aria-label="Build walls">
+        {wallTools.map(([key, Icon, name, hint]) => (
           <button
-            type="button"
+            key={key}
             aria-label={name}
-            title={name}
+            title={name + ' · ' + hint}
             aria-pressed={tool === key}
-            class={tool === key ? 'selected' : ''}
             onClick={() => set(key)}
           >
-            <Icon size={16} />
+            <Icon size={17} />
             <span>{name}</span>
           </button>
         ))}
-        <span class="vline" />
-        <IconBtn label="Snap walls to grid" pressed={snap} active={snap} icon={Grid3X3} onClick={toggle} />
+        <div class="tool-divider" />
+        <button
+          title="Snap walls to grid"
+          aria-label="Snap walls to grid"
+          aria-pressed={snap}
+          onClick={toggle}
+        >
+          <Grid3X3 size={17} />
+          <span>Snap</span>
+        </button>
+        <button title="Finish walls" aria-label="Finish walls" onClick={finish}>
+          <Check size={17} />
+          <span>Done</span>
+        </button>
       </div>
-    </div>
+      <div class="mode-hint tool-extra glass">
+        {tool === 'door' ? (
+          <>
+            <button
+              aria-label="Place locked doors"
+              title="Place locked doors"
+              aria-pressed={door.locked}
+              onClick={() => flags({ ...door, locked: !door.locked })}
+            >
+              <LockKeyhole size={15} /> Locked
+            </button>
+            <button
+              aria-label="Place secret doors"
+              title="Place secret doors"
+              aria-pressed={door.secret}
+              onClick={() => flags({ ...door, secret: !door.secret })}
+            >
+              <EyeOff size={15} /> Secret
+            </button>
+            <small>{started ? hint : 'Tap a wall to add a door or a door to edit it.'}</small>
+          </>
+        ) : (
+          <>
+            <strong>Build walls</strong>
+            <small>{hint}</small>
+          </>
+        )}
+      </div>
+    </>
   )
 }
 
+export function editDoor(w: Barrier) {
+  const index = board().walls?.indexOf(w)
+  if (index !== undefined && index >= 0) open('door', String(index))
+}
 export function toggleDoor(w: Barrier) {
+  if (w.kind !== 'door') return
+  if (w.locked || w.secret) return editDoor(w)
   checkpoint()
   w.open = !w.open
   change()
   toast(w.open ? 'Door opened.' : 'Door closed.')
 }
+export function DoorEditor({ door }: { door: Barrier }) {
+  const [secret, hide] = useState(!!door.secret)
+  const [locked, lock] = useState(!!door.locked)
+  const [opened, swing] = useState(!!door.open)
+  function apply() {
+    checkpoint()
+    door.open = opened && !secret && !locked
+    door.locked = locked
+    door.secret = secret
+    change()
+    back()
+  }
+  return (
+    <Modal
+      title="Door settings"
+      icon={DoorClosed}
+      small
+      footer={
+        <>
+          <Button label="Cancel" click={back} />
+          <Button label="Save door" primary click={apply} />
+        </>
+      }
+    >
+      <CheckLine
+        label="Secret door"
+        value={secret}
+        set={v => {
+          hide(v)
+          if (v) swing(false)
+        }}
+        hint="Players see a wall. Turn this off to reveal the doorway."
+      />
+      <CheckLine
+        label="Locked door"
+        value={locked}
+        set={v => {
+          lock(v)
+          if (v) swing(false)
+        }}
+        hint="A locked door stays closed until you unlock it here."
+      />
+      <CheckLine
+        label="Open door"
+        value={opened}
+        disabled={secret || locked}
+        set={swing}
+        hint={
+          secret || locked
+            ? 'Reveal and unlock the door before opening it.'
+            : 'An open door lets movement, sight and light pass through.'
+        }
+      />
+    </Modal>
+  )
+}
+
+export function DoorControls({ b, width, edit }: { b: Board; width: number; edit: boolean }) {
+  return (
+    <>
+      {b.walls
+        ?.filter(w => w.kind === 'door')
+        .map((door, i) => {
+          const Icon = door.secret ? EyeOff : door.locked ? LockKeyhole : door.open ? DoorOpen : DoorClosed
+          const label =
+            (door.secret ? 'Secret' : door.locked ? 'Locked' : door.open ? 'Close' : 'Open') +
+            ' door ' +
+            (i + 1)
+          const style = {
+            left: (door.a.x + door.b.x) * 50 + '%',
+            top: (door.a.y + door.b.y) * 50 + '%',
+            width: Math.min(Math.max(width * 0.56, 14), 27) + 'px',
+          }
+          const cls =
+            'door-hit ' + (door.secret ? 'secret' : door.locked ? 'locked' : door.open ? 'opened' : '')
+          const symbol = <Icon size={15} />
+          if (edit)
+            return (
+              <span key={i} class={cls} aria-hidden="true" style={style}>
+                {symbol}
+              </span>
+            )
+          return (
+            <button
+              key={i}
+              class={cls}
+              title={label + ' · Right-click for door settings'}
+              aria-label={label}
+              style={style}
+              onPointerDown={e => e.stopPropagation()}
+              onClick={() => toggleDoor(door)}
+              onContextMenu={e => {
+                e.preventDefault()
+                e.stopPropagation()
+                editDoor(door)
+              }}
+            >
+              {symbol}
+            </button>
+          )
+        })}
+    </>
+  )
+}
+
 export function Barriers({
   b,
   sight,
@@ -113,24 +274,18 @@ export function Barriers({
         height,
         !preview,
         art,
-        false,
+        !!b.lights?.length,
         motion.current || undefined,
       )
-      if (!preview && b.walls?.length) paintWalls(ctx, b, b.walls, edit)
-      // Player outlines belong behind the opaque fog.
-      if (preview && b.drawWalls !== false && b.walls?.length) {
-        ctx.save()
-        ctx.globalCompositeOperation = 'destination-over'
-        paintWalls(ctx, b, b.walls)
-        ctx.restore()
-      }
+      if (edit && !preview && b.walls?.length) paintWalls(ctx, b, b.walls, true)
+      if (preview && b.drawWalls && sight.outlines.length) renderer.current!.previewWalls(ctx, b, sight)
     }
     paint()
     if (!art || art.complete || !b.remember || !preview) return
     art.addEventListener('load', paint)
     return () => art.removeEventListener('load', paint)
   }, [stamp, edit, preview, width, height, b.grid, b.gridOpacity, b.image, b.remember, animate, b.fog])
-  if (!dynamic(b) && !b.walls?.length && !edit) return null
+  if (!dynamic(b) && !edit && !(preview && b.drawWalls && b.walls?.length)) return null
   return (
     <>
       <canvas ref={element} class="light-layer" aria-hidden="true" />

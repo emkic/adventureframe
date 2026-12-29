@@ -1,11 +1,14 @@
+import { content, maxHandouts, readLayout } from './handouts'
 import {
   ambiences,
   explorationSize,
+  gridBounds,
   base,
   dnd,
   shadow,
   gallery,
   maps,
+  mapLightLimit,
   portraits,
   skyNames,
   times,
@@ -130,6 +133,9 @@ export async function writeGame(c: Campaign) {
     })
     tx.objectStore('campaign').put({ ...rest, mediaKeys })
     tx.objectStore('index').put(item)
+    // A pagehide flush can be the last task this tab runs. Commit queued
+    // writes now without waiting for another event loop turn before reload.
+    tx.commit?.()
     await finish(tx)
     saved.set(c.id, fileNames(files))
   } else {
@@ -428,10 +434,18 @@ export function parseCampaign(raw: string, files?: Campaign['files']): Campaign 
       )
     }
     const b = s.board
+    const validTrail = (trail?: string) =>
+      trail === undefined ||
+      (typeof trail === 'string' &&
+        trail.length <= 43700 &&
+        /^[A-Za-z0-9+/]+={0,2}$/.test(trail) &&
+        trail.length % 4 === 0 &&
+        atob(trail).length === explorationSize(b.aspect).bytes)
     requireData(
       b &&
         images.includes(b.image) &&
-        range(b.columns, 4, 80, true) &&
+        range(b.columns, 4, 80, b.gridOrigin === undefined) &&
+        (b.gridOrigin === undefined || (point(b.gridOrigin) && b.gridOrigin.x < 1 && b.gridOrigin.y < 1)) &&
         range(b.aspect, 1 / 6, 6) &&
         isBool(b.grid, b.snap) &&
         (b.gridOpacity === undefined || range(b.gridOpacity, 0, 100)) &&
@@ -447,11 +461,34 @@ export function parseCampaign(raw: string, files?: Campaign['files']): Campaign 
         strings(b.fog, 40000),
       'map',
     )
+    const bounds = gridBounds(b)
     requireData(
       (b.vision === undefined || ['off', 'day', 'dark'].includes(b.vision)) &&
+        (b.tracking === undefined || ['individual', 'manual', 'party'].includes(b.tracking)) &&
+        (b.tracking !== 'party' || !!b.partyMarker) &&
+        (b.partyMarker === undefined || (point(b.partyMarker) && validTrail(b.partyMarker.explored))) &&
         (b.drawWalls === undefined || isBool(b.drawWalls)) &&
         (b.individual === undefined || isBool(b.individual)) &&
         (b.remember === undefined || isBool(b.remember)) &&
+        (b.lights === undefined ||
+          (array(b.lights, mapLightLimit) &&
+            new Set(b.lights.map(l => l?.id)).size === b.lights.length &&
+            b.lights.every(
+              l =>
+                l &&
+                validKey(l.id) &&
+                point(l) &&
+                range(l.brightness, 0, 100, true) &&
+                range(l.arc, 5, 360) &&
+                range(l.direction, 0, 360) &&
+                l.flame &&
+                isBool(l.flame.lit) &&
+                !('timer' in l.flame) &&
+                range(l.flame.range, 0.01, 100000) &&
+                range(l.flame.bright, 0, l.flame.range) &&
+                typeof l.flame.color === 'string' &&
+                /^#[0-9a-f]{6}$/i.test(l.flame.color),
+            ))) &&
         (!b.walls
           ? b.walls === undefined
           : array(b.walls, 1200) &&
@@ -462,7 +499,10 @@ export function parseCampaign(raw: string, files?: Campaign['files']): Campaign 
                 point(w.b) &&
                 (w.a.x !== w.b.x || w.a.y !== w.b.y) &&
                 ['wall', 'door', 'window'].includes(w.kind) &&
-                (w.open === undefined || (w.kind === 'door' && isBool(w.open))),
+                (w.kind === 'door'
+                  ? [w.open, w.locked, w.secret].every(x => x === undefined || isBool(x)) &&
+                    !(w.open && (w.locked || w.secret))
+                  : w.open === undefined && w.locked === undefined && w.secret === undefined),
             )) &&
         b.tokens.every(t => {
           const f = t.flame
@@ -470,12 +510,8 @@ export function parseCampaign(raw: string, files?: Campaign['files']): Campaign 
           return (
             (t.hidden === undefined || isBool(t.hidden)) &&
             (t.sight === undefined || isBool(t.sight)) &&
-            (t.explored === undefined ||
-              (typeof t.explored === 'string' &&
-                t.explored.length <= 43700 &&
-                /^[A-Za-z0-9+/]+={0,2}$/.test(t.explored) &&
-                t.explored.length % 4 === 0 &&
-                atob(t.explored).length === explorationSize(b.aspect).bytes)) &&
+            validTrail(t.explored) &&
+            (t.sightRange === undefined || range(t.sightRange, 0, 100000)) &&
             (t.darkvision === undefined || range(t.darkvision, 0, 100000)) &&
             (f === undefined ||
               (f &&
@@ -520,8 +556,8 @@ export function parseCampaign(raw: string, files?: Campaign['files']): Campaign 
         b.fog.every(
           x =>
             /^\d{1,3},\d{1,3}$/.test(x) &&
-            Number(x.split(',')[0]) < b.columns &&
-            Number(x.split(',')[1]) < Math.ceil(b.columns / b.aspect),
+            Number(x.split(',')[0]) < bounds.cols &&
+            Number(x.split(',')[1]) < bounds.rows,
         ),
       'map tools',
     )
@@ -673,11 +709,54 @@ export function parseCampaign(raw: string, files?: Campaign['files']): Campaign 
     m = c.mixer,
     t = c.torch
   if (d) {
+    if (d.handouts !== undefined) {
+      const set = d.handouts
+      requireData(
+        (d.image || d.body) &&
+          safeRecord(set) &&
+          array(set.others, maxHandouts - 1) &&
+          set.others.every(
+            item =>
+              safeRecord(item) &&
+              images.includes(item.image) &&
+              item.image !== 'paper' &&
+              string(item.caption) &&
+              string(item.body, 50000) &&
+              (item.image || item.body),
+          ),
+        'handouts',
+      )
+      const layout = readLayout(set.layout, set.others.length + 1)
+      requireData(layout, 'handout layout')
+      d.handouts = { others: set.others.map(content), layout }
+    }
+    if (d.tableLock !== undefined) {
+      const lock = d.tableLock
+      requireData(
+        lock &&
+          lock.edges &&
+          isBool(lock.ribbon, lock.edges.top, lock.edges.bottom, lock.edges.left, lock.edges.right) &&
+          range(lock.cardScale, 60, 175),
+        'table lock',
+      )
+    }
     if (d.table !== undefined) {
       const table = d.table
+      const cards = table?.cards
       requireData(
         table &&
           isBool(table.actualSize, table.areas, table.ribbon) &&
+          (cards === undefined ||
+            (cards &&
+              ['auto', 'exploration', 'combat'].includes(cards.layout) &&
+              isBool(
+                cards.hp,
+                cards.conditions,
+                cards.turns,
+                cards.next,
+                cards.timers,
+                cards.resources,
+              ))) &&
           (table.reserve === undefined || isBool(table.reserve)) &&
           range(table.diagonal, 5, 400) &&
           range(table.cellMM, 10, 100) &&

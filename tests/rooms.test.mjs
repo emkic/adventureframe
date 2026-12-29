@@ -259,3 +259,19 @@ test('movement pause blocks online moves and stale requests, including after a f
     ],
   )
 })
+
+test('hosted moves use the same clipped margin cells as painted fog on an aligned map', async t => {
+  const { one, act, publish } = await table(t)
+  const board = {
+    ...stage.board,
+    columns: 10.4,
+    aspect: 2,
+    snap: true,
+    gridOrigin: { x: 0.35, y: 0.25 },
+    fog: ['3,2'],
+  }
+  await publish({ ...stage, board }, { [one.id]: figure('t1') })
+  const move = (x, y) => act(one, { type: 'move', id: 't1', p: { x: x / 10.4, y: y / 5.2 } })
+  await assert.rejects(move(2.8, 1.7), /covered/)
+  await move(3.8, 1.7)
+})

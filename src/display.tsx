@@ -1,34 +1,32 @@
 import {
   AreaControls,
   areaInsets,
-  MapPosition,
-  ScaleControls,
+  TVSetup,
   SeatCards,
+  monitor,
   reportDisplay,
   screenReport,
 } from './television'
-import { physicalCell } from './tabletop'
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { physicalCell, type ScreenReport } from './tabletop'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
+  ChevronRight,
   Eye,
   EyeOff,
   Flame,
+  Footprints,
   Image,
+  LockKeyhole,
+  Map,
   Maximize,
-  Minus,
   Monitor,
+  Move,
   MonitorOff,
   MonitorUp,
-  Plus,
-  RotateCcw,
   ScreenShare,
-  SlidersHorizontal,
   Swords,
   Tv,
+  UsersRound,
 } from 'lucide-preact'
 import { clamp, uid, type Point } from './model'
 import {
@@ -36,23 +34,24 @@ import {
   aimCamera,
   hooks,
   change,
+  clearHandouts,
   game,
-  imageSrc,
   inHandout,
   net,
   open,
   refresh,
-  scene,
   ui,
-  showHandout,
+  endReposition,
   toast,
   toggleBlackout,
 } from './state'
-import { snapshot, type Frame } from './frame'
+import { snapshot, type Frame, type Snapshot } from './frame'
 import { builtIn } from './storage'
-import { Button, CheckLine, IconBtn, Modal, Num, Section, Sigil, Slider, Tabs, TorchTime } from './bits'
+import { Button, CheckLine, Modal, Sigil, TorchTime, useSize } from './bits'
 import { Backdrop, RollToast } from './art'
 import { MapSurface, type Pin } from './map'
+import { HandoutStage } from './handout-stage'
+import { autoLayout, displayedItems, readLayout, storeHandouts, type HandoutLayout } from './handouts'
 
 const origin = location.protocol === 'file:' || location.origin === 'null' ? '*' : location.origin
 const orphaned = 'This player window has lost its GM. Reopen it from Player display.'
@@ -61,9 +60,11 @@ let channel = '',
   watch = 0,
   generation = 0
 let sent = new Set<string>()
+let preview: ((shot: Snapshot) => void) | undefined
 export function initDisplay() {
+  hooks.updateTV = () => void sendDisplay()
   hooks.panTV = p => {
-    if (external && !external.closed && net.display) {
+    if ((!p || !game.display.tableLock) && external && !external.closed && net.display) {
       external.postMessage({ type: 'pan', channel, boardId: game.scene, center: p }, origin)
     }
   }
@@ -75,10 +76,35 @@ export function initDisplay() {
       (origin !== '*' && e.origin !== origin)
     )
       return
+    if (e.data.type === 'handout-layout') {
+      // Only the GM can supply content. The current display may return
+      // coordinates while the GM explicitly allows this editing session.
+      if (
+        !net.display ||
+        !ui.handoutSession ||
+        ui.handoutSession !== e.data.session ||
+        !inHandout() ||
+        game.display.blank
+      )
+        return
+      if (e.data.done === true) {
+        ui.handoutSession = ''
+        refresh()
+        hooks.updateTV()
+        return
+      }
+      const items = displayedItems(game.display)
+      const layout = readLayout(e.data.layout, items.length)
+      if (!layout) return
+      storeHandouts(game.display, items, layout)
+      change()
+      return
+    }
     if (e.data.type === 'pan') {
       const p = e.data.center
       if (
         !game.display.lockPan &&
+        !game.display.tableLock &&
         game.view === 'board' &&
         !game.display.blank &&
         !inHandout() &&
@@ -103,18 +129,33 @@ export function initDisplay() {
   })
 }
 export async function sendDisplay() {
-  if (!external || external.closed || !net.display) return
+  if (!preview && (!external || external.closed || !net.display)) return
   const rev = ++generation
-  const { frame, media } = await snapshot()
-  if (!external || rev !== generation) return
+  const shot = await snapshot()
+  if (rev !== generation) return
+  preview?.(shot)
+  if (!external || external.closed || !net.display) return
+  const { frame, media } = shot
   const fresh = Object.fromEntries(Object.entries(media).filter(([name]) => !sent.has(name)))
-  external.postMessage({ type: 'frame', channel, frame, media: fresh }, origin)
+  external.postMessage(
+    {
+      type: 'frame',
+      channel,
+      frame,
+      media: fresh,
+      handoutSession: frame.kind === 'handout' ? ui.handoutSession : '',
+    },
+    origin,
+  )
   sent = new Set(Object.keys(media))
 }
 export function closeDisplay() {
   if (external && !external.closed) external.close()
   external = null
   net.display = false
+  ui.handoutSession = ''
+  // Preserve a view where pieces may already have been put back.
+  if (ui.reposition) endReposition(ui.reposition.step !== 'move')
   reportDisplay(null)
   ui.calibrate = false
   sent.clear()
@@ -240,19 +281,98 @@ export function AudienceControls() {
     </div>
   )
 }
-export function DisplayMenu() {
-  const [tab, pick] = useState('Display')
-  const d = game.display
-  function nudge(x: number, y: number) {
-    d.offset = { x: clamp(d.offset.x + x, -150, 150), y: clamp(d.offset.y + y, -150, 150) }
-    change()
+// Render only the same filtered snapshot the TV receives. Subscribe while the
+// Overview is visible and reuse outgoing updates, even with no second monitor.
+function ScreenPreview() {
+  const [shot, setShot] = useState<Snapshot | null>(null)
+  const [failed, fail] = useState(false)
+  const [box, size] = useSize<HTMLDivElement>()
+  useLayoutEffect(() => {
+    const receive = (s: Snapshot) => setShot(s)
+    preview = receive
+    const rev = generation
+    void snapshot()
+      .then(s => {
+        if (preview === receive && rev === generation) receive(s)
+      })
+      .catch(() => {
+        if (preview === receive && rev === generation) fail(true)
+      })
+    return () => {
+      if (preview === receive) preview = undefined
+    }
+  }, [])
+  const screen = monitor ?? {
+    width: 1280,
+    height: 720,
+    viewportWidth: 1280,
+    viewportHeight: 720,
+    full: false,
+    guidePx: 0,
   }
-  const { zoom } = d
-  const live = inHandout()
-  useEffect(
+  const { viewportWidth: w, viewportHeight: h } = screen
+  const scale = Math.min(size.width / w, size.height / h)
+  return (
+    <div ref={box} class="screen-preview" role="img" aria-label="TV preview">
+      {game.display.blank ? (
+        <div class="screen-hidden">
+          <EyeOff size={26} />
+          <strong>Screen blacked out</strong>
+          <small>The TV and online players see a black screen.</small>
+        </div>
+      ) : shot && shot.frame.kind !== 'blank' ? (
+        <div
+          class="preview-content"
+          inert
+          aria-hidden="true"
+          style={{
+            width: w + 'px',
+            height: h + 'px',
+            transform: 'translate(-50%, -50%) scale(' + scale + ')',
+          }}
+        >
+          <PlayerStage
+            frame={shot.frame}
+            src={k => shot.media[k] || builtIn(k)}
+            screen={(shot.frame.tableLocked && monitor?.frozen) || screen}
+            still
+          />
+        </div>
+      ) : (
+        <small>{failed ? 'Preview unavailable' : 'Preparing preview…'}</small>
+      )}
+    </div>
+  )
+}
+
+const displayPages = [
+  ['Overview', Monitor, 'Preview & share'],
+  ['TV setup', Tv, 'Scale, position & lock'],
+  ['Seat cards', UsersRound, 'Around the TV'],
+  ['Visibility', Eye, 'TV & online players'],
+] as const
+
+export function DisplayMenu() {
+  const [tab, pick] = useState(ui.stack.at(-1)?.id || 'Overview')
+  const d = game.display
+  const handout = inHandout()
+  const board = game.view === 'board'
+  const count = (d.handouts?.others.length || 0) + 1
+  const showing = d.blank
+    ? 'Blackout'
+    : handout
+      ? count > 1
+        ? count + ' handouts'
+        : 'Handout'
+      : board
+        ? 'Battle map'
+        : 'Scene artwork'
+  useLayoutEffect(
     () => () => {
-      ui.calibrate = false
-      void sendDisplay()
+      if (ui.handoutSession) {
+        ui.handoutSession = ''
+        hooks.updateTV()
+      }
     },
     [tab],
   )
@@ -260,226 +380,168 @@ export function DisplayMenu() {
     <Modal
       title="Player display"
       icon={Monitor}
+      cls="display-menu"
+      wide
       footer={
         <>
+          <button
+            class={'btn screen-blank' + (d.blank ? ' active' : '')}
+            aria-label={d.blank ? 'Reveal screen' : 'Black out'}
+            title="Hide or reveal the TV and online views (B)"
+            onClick={toggleBlackout}
+          >
+            {d.blank ? <Eye size={16} /> : <EyeOff size={16} />}
+            {d.blank ? 'Reveal screen' : 'Black out'} <kbd>B</kbd>
+          </button>
+          <div class="fill" />
           {net.display ? (
-            <Button label="Close display" danger icon={MonitorOff} click={closeDisplay} />
+            <>
+              <Button label="Close display" icon={MonitorOff} cls="close-display" click={closeDisplay} />
+              <Button label="Done" primary click={back} />
+            </>
           ) : (
             <Button label="Open display" icon={MonitorUp} primary click={openDisplay} />
           )}
-          <div class="fill" />
-          <Button label="Done" primary={net.display} click={back} />
         </>
       }
     >
-      <Tabs value={tab} set={pick} items={['Display', 'Visibility', 'Projector', 'Areas']} />
-      {tab === 'Display' && (
-        <>
-          <div class="display-preview">
-            {d.blank ? (
-              <div class="blackout">
-                <EyeOff size={21} />
-                Screen blacked out
-              </div>
-            ) : live ? (
-              <div class="preview-picture">
-                {d.image ? <img src={imageSrc(d.image)} alt="Handout" /> : <p>{d.caption || 'Handout'}</p>}
-              </div>
-            ) : game.view === 'art' ? (
-              <Backdrop
-                art={imageSrc(scene().art)}
-                sky={scene().sky}
-                light={scene().light}
-                name={scene().name}
-              />
-            ) : (
-              <div class="preview-picture">
-                <p>Battle map · {scene().name}</p>
-              </div>
-            )}
-            <span class="pill">
-              <span class={'state-light ' + (net.display ? 'connected' : '')} />
-              {net.display ? 'Display open' : 'Preview'}
+      <nav class="display-pages" aria-label="Display settings">
+        {displayPages.map(([name, Icon, hint]) => (
+          <button key={name} aria-label={name} aria-pressed={tab === name} onClick={() => pick(name)}>
+            <Icon size={18} />
+            <span>
+              {name}
+              <small>{hint}</small>
             </span>
-          </div>
-          <div class="wrap">
-            <Button
-              label={d.blank ? 'Reveal screen' : 'Black out'}
-              icon={d.blank ? Eye : EyeOff}
-              click={toggleBlackout}
-            />
-            <Button label="Show artwork" icon={Image} click={() => open('handouts')} />
-            {live && <Button label="End handout" click={() => showHandout('')} />}
-          </div>
-          <div class="hint">
-            <Tv size={18} />
-            <div>
-              <strong>Using a TV or second monitor</strong>
-              <br />
-              Choose extended desktop mode. Open the player display, drag it to your other screen and
-              double-click for full screen. Sound plays only on this device.
+          </button>
+        ))}
+        <div class="screen-status" role="status">
+          <strong>
+            <i class={'state-light ' + (net.display ? 'connected' : '')} />
+            {net.display ? 'Display open' : 'Display closed'}
+          </strong>
+          {net.display && monitor && (
+            <small>
+              {monitor.full ? 'Full screen' : 'Windowed'} · {monitor.viewportWidth} ×{' '}
+              {monitor.viewportHeight}
+            </small>
+          )}
+          {net.room && <small>Online room connected</small>}
+          {d.tableLock && (
+            <small>
+              <LockKeyhole size={13} /> Table locked
+            </small>
+          )}
+        </div>
+      </nav>
+      <div class="display-page" key={tab}>
+        {tab === 'Overview' && (
+          <>
+            <div class="screen-heading">
+              <h3>{net.display ? 'On the TV' : 'TV preview'}</h3>
+              <span>{showing}</span>
             </div>
-          </div>
-          {net.display && 'getScreenDetails' in window && (
-            <Button label="Move to second screen" icon={ScreenShare} click={() => void placeWindow()} />
-          )}
-          <small>
-            What players see also applies to an online room. Individual sheets, unrevealed characters and GM
-            notes stay private.
-          </small>
-        </>
-      )}
-      {tab === 'Visibility' && <AudienceControls />}
-      {tab === 'Areas' && <AreaControls />}
-      {tab === 'Projector' && (
-        <>
-          <p>
-            Set the size of the external battle map. Your GM view and online players keep their own zoom.
-          </p>
-          {game.view !== 'board' || live || d.blank ? (
-            <Button
-              label="Show battle map"
-              icon={Monitor}
-              click={() => {
-                game.view = 'board'
-                d.blank = false
-                showHandout('')
-              }}
-            />
-          ) : (
-            <CheckLine
-              label="Show reference squares"
-              hint="The guide disappears when you leave this panel."
-              value={ui.calibrate}
-              set={v => {
-                ui.calibrate = v
-                refresh()
-                void sendDisplay()
-              }}
-            />
-          )}
-          <ScaleControls />
-          {!d.table?.actualSize && (
-            <Section title={'Map scale · ' + zoom + '%'}>
-              <div class="line">
-                <IconBtn
-                  label="Reduce scale by 1%"
-                  icon={Minus}
-                  onClick={() => {
-                    d.zoom = Math.max(25, zoom - 1)
+            <ScreenPreview />
+            <div class="wrap screen-sharing">
+              {handout ? (
+                <Button
+                  label={count > 1 ? 'End handouts' : 'End handout'}
+                  click={() => {
+                    clearHandouts()
                     change()
                   }}
                 />
-                <Slider
-                  label="Projection scale"
-                  min={25}
-                  max={400}
-                  step={1}
-                  value={zoom}
-                  set={n => {
-                    d.zoom = n
+              ) : (
+                <Button
+                  label={board ? 'Show scene art' : 'Show battle map'}
+                  icon={board ? Image : Map}
+                  disabled={d.blank}
+                  click={() => {
+                    game.view = board ? 'art' : 'board'
                     change()
                   }}
                 />
-                <IconBtn
-                  label="Increase scale by 1%"
-                  icon={Plus}
-                  onClick={() => {
-                    d.zoom = Math.min(400, zoom + 1)
-                    change()
-                  }}
-                />
-              </div>
-            </Section>
-          )}
-          <Section title="Map position">
-            <MapPosition />
-            <div class="line">
-              <Num
-                label="Horizontal %"
-                value={d.offset.x}
-                min={-150}
-                max={150}
-                set={v => {
-                  d.offset.x = v
-                  change()
-                }}
-              />
-              <Num
-                label="Vertical %"
-                value={d.offset.y}
-                min={-150}
-                max={150}
-                set={v => {
-                  d.offset.y = v
-                  change()
-                }}
-              />
-            </div>
-            <div class="wrap">
-              <IconBtn label="Nudge left" class="btn" icon={ArrowLeft} onClick={() => nudge(-1, 0)} />
-              <IconBtn label="Nudge up" class="btn" icon={ArrowUp} onClick={() => nudge(0, -1)} />
-              <IconBtn label="Nudge down" class="btn" icon={ArrowDown} onClick={() => nudge(0, 1)} />
-              <IconBtn label="Nudge right" class="btn" icon={ArrowRight} onClick={() => nudge(1, 0)} />
+              )}
               <Button
-                label="Reset"
-                icon={RotateCcw}
-                click={() => {
-                  delete scene().tvCenter
-                  d.follow = false
-                  d.zoom = 100
-                  d.offset = { x: 0, y: 0 }
-                  change()
-                }}
+                label={handout ? 'Edit handouts' : 'Share handout'}
+                icon={Image}
+                click={() => open('handouts')}
               />
+              {handout && net.display && !d.blank && (
+                <button
+                  class={'btn' + (ui.handoutSession ? ' primary' : '')}
+                  aria-pressed={!!ui.handoutSession}
+                  onClick={() => {
+                    ui.handoutSession = ui.handoutSession ? '' : uid()
+                    refresh()
+                    hooks.updateTV()
+                  }}
+                >
+                  <Move size={16} />
+                  {ui.handoutSession ? 'Finish arranging' : 'Arrange on TV'}
+                </button>
+              )}
+              {net.display && 'getScreenDetails' in window && !d.tableLock && !handout && (
+                <Button label="Move to second screen" icon={ScreenShare} click={() => void placeWindow()} />
+              )}
             </div>
-          </Section>
-          <Section title="At the physical table">
-            <CheckLine
-              label="Use physical miniatures"
-              hint="Hide tokens and keep the board in place when combat ends or a character is hidden."
-              value={d.minis}
-              set={v => {
-                d.minis = v
-                change()
-              }}
-            />
-            <CheckLine
-              label="Lock display dragging"
-              hint="Prevent accidental drags on a tabletop TV. You can still pan from the GM map with Shift."
-              value={!!d.lockPan}
-              set={v => {
-                d.lockPan = v
-                change()
-              }}
-            />
-            <CheckLine
-              label="Rotate map 180°"
-              hint="Face the map toward players sitting opposite you."
-              value={d.rotate}
-              set={v => {
-                d.rotate = v
-                change()
-              }}
-            />
-            <CheckLine
-              label="Center on active token"
-              hint="Follow visible turns while initiative is shown."
-              disabled={d.minis}
-              value={!d.minis && d.follow}
-              set={v => {
-                d.follow = v
-                change()
-              }}
-            />
-          </Section>
-          <Button
-            label="Set grid size and units"
-            icon={SlidersHorizontal}
-            click={() => open('boardSettings')}
-          />
-        </>
-      )}
+            <p class="screen-instruction">
+              {ui.handoutSession ? (
+                'Drag the handouts or their corners directly on the TV. Choose Done there to hide the handles.'
+              ) : d.blank ? (
+                'Press B to show the ' +
+                (handout ? (count > 1 ? 'handouts' : 'handout') : board ? 'battle map' : 'scene artwork') +
+                ' again. Movement and clocks continue during blackout.'
+              ) : handout && net.display ? (
+                'Edit handouts to add, move or resize them privately. Arrange on TV lets you adjust them directly on the display.'
+              ) : d.tableLock ? (
+                'The TV map stays fixed. Lift your pieces before changing screens or entering full screen.'
+              ) : !net.display ? (
+                <>
+                  Extend your desktop to keep GM notes private. Choose <strong>Open display</strong>, move
+                  the new window to the TV and double-click it for full screen.
+                </>
+              ) : !monitor?.full ? (
+                'Drag the player window to the TV and double-click it for full screen. Sound plays on the GM computer.'
+              ) : (
+                'Your players see this view on the TV. GM notes stay on this screen. Sound plays on the GM computer.'
+              )}
+            </p>
+            {net.room && (
+              <small>
+                Switching views, sharing a handout or using blackout also changes the online view. Online
+                players may have individual sight.
+              </small>
+            )}
+            <button class="screen-next" onClick={() => pick('TV setup')}>
+              {d.tableLock ? <LockKeyhole size={20} /> : <Footprints size={21} />}
+              <span>
+                <strong>{d.tableLock ? 'Table locked' : 'Playing with miniatures?'}</strong>
+                <small>
+                  {d.tableLock
+                    ? 'Reposition pieces or unlock the TV map.'
+                    : 'Hide the digital pieces, size the grid and lock the map.'}
+                </small>
+              </span>
+              <b>TV setup</b>
+              <ChevronRight size={16} />
+            </button>
+          </>
+        )}
+        {tab === 'Visibility' && (
+          <>
+            <div class="screen-heading">
+              <h3>What players can see</h3>
+            </div>
+            <p>
+              These switches affect the TV and online players. Hidden characters and GM notes stay private.
+            </p>
+            <AudienceControls />
+          </>
+        )}
+        {tab === 'TV setup' && <TVSetup />}
+        {tab === 'Seat cards' && <AreaControls />}
+      </div>
     </Modal>
   )
 }
@@ -533,7 +595,10 @@ export function TurnRibbon({
 }
 type StageProps = {
   frame: Frame
+  arrange?: (layout: HandoutLayout) => void
   src: (s: string) => string
+  screen?: ScreenReport
+  still?: boolean
   online?: boolean
   showRibbon?: boolean
   previewCenter?: Point | null
@@ -545,7 +610,10 @@ type StageProps = {
 }
 export function PlayerStage({
   frame: f,
+  arrange,
   src,
+  screen,
+  still,
   online = false,
   controlled,
   move,
@@ -556,22 +624,29 @@ export function PlayerStage({
   panDisplay,
 }: StageProps) {
   const ribbon = showRibbon && !!f.order.length && f.table?.ribbon !== false
-  const reserveRibbon = f.fixed?.ribbon || ribbon
+  const reserveRibbon = f.fixed?.ribbon ?? ribbon
   if (f.kind === 'blank') return <div class="blackout" aria-label="Screen blacked out" />
   if (f.kind === 'handout')
     return (
-      <div class={'handout ' + (f.body ? 'with-text' : '')}>
-        {f.image && <img src={src(f.image)} alt={f.scene || 'Handout'} />}
-        {(f.scene || f.body) && (
-          <div>
-            <h1>{f.scene}</h1>
-            {f.body && <p>{f.body}</p>}
-          </div>
-        )}
-      </div>
+      <HandoutStage
+        key={arrange ? 'editing' : 'published'}
+        items={[{ image: f.image, caption: f.scene, body: f.body }, ...(f.handouts?.others || [])]}
+        layout={f.handouts?.layout || autoLayout}
+        src={src}
+        arrange={arrange}
+      />
     )
   return (
     <div
+      style={
+        screen
+          ? {
+              width: screen.viewportWidth + 'px',
+              height: screen.viewportHeight + 'px',
+              '--strip': clamp(screen.viewportHeight * 0.106, 90, 140) + 'px',
+            }
+          : undefined
+      }
       class={
         'projection ' +
         (reserveRibbon ? 'with-turns ' : '') +
@@ -585,7 +660,8 @@ export function PlayerStage({
           key={f.boardId}
           b={f.board}
           people={f.people}
-          paused={f.movementPaused}
+          paused={f.movementPaused && !f.reposition}
+          guides={f.reposition?.step !== 'move' ? f.reposition?.guides : undefined}
           moveStamp={f.moveStamp}
           camera={f.camera}
           panDisplay={!f.lockPan ? panDisplay : undefined}
@@ -599,44 +675,71 @@ export function PlayerStage({
           scale={f.zoom}
           glow={f.glow}
           margins={
-            f.table?.reserve && f.table.areas
-              ? areaInsets(f.table, reserveRibbon, f.fixed?.edges)
+            f.table && ((f.table.reserve && f.table.areas) || f.tableLocked)
+              ? areaInsets(f.table, reserveRibbon, f.fixed?.edges, screen, f.fixed?.cardScale)
               : undefined
           }
-          cellPx={f.table?.actualSize ? physicalCell(f.table, screenReport(false)) : 0}
-          offset={previewCenter ? undefined : f.offset}
-          center={previewCenter || f.tvCenter}
+          cellPx={f.table?.actualSize ? physicalCell(f.table, screen || screenReport(false)) : 0}
+          offset={previewCenter && !f.tableLocked ? undefined : f.offset}
+          center={(!f.tableLocked && previewCenter) || f.tvCenter}
           rotate={f.rotate}
           follow={!previewCenter && f.follow}
           calibrate={f.calibrate}
         />
       ) : (
-        <Backdrop art={src(f.image)} name={f.scene} sky={f.sky} light={f.light} />
+        <Backdrop art={src(f.image)} name={f.scene} sky={f.sky} light={f.light} still={still} />
       )}
-      {f.showTitle && f.scene && (
+      {f.reposition && f.reposition.step !== 'place' && (
+        <div class="lift-notice" role="status">
+          <Move size={23} />
+          {f.reposition.step === 'lift'
+            ? 'Lift your miniatures'
+            : 'Moving the map · Keep pieces off the table'}
+        </div>
+      )}
+      {!f.reposition && f.showTitle && f.scene && (
         <div class="stage-title">
           <h1>{f.scene}</h1>
         </div>
       )}
-      {f.torch && (
+      {!f.reposition && f.torch && (
         <div class="glass torch" title="Party torch timer">
           <Flame size={19} />
           <TorchTime timer={f.torch} />
         </div>
       )}
-      {f.table?.areas && !f.calibrate && <SeatCards f={f} src={src} />}
-      {ribbon && <TurnRibbon frame={f} src={src} small={online} />}
-      {f.roll && !online && <RollToast entry={f.roll} />}
+      {!f.reposition && f.table?.areas && !f.calibrate && <SeatCards f={f} src={src} />}
+      {!f.reposition && ribbon && <TurnRibbon frame={f} src={src} small={online} />}
+      {!f.reposition && f.roll && !online && <RollToast entry={f.roll} />}
     </div>
   )
 }
 export function Display({ id }: { id: string }) {
+  const [session, edit] = useState('')
+  // The TV is the only editor during this session. Apply key repeats and
+  // successive drags immediately, even while the GM is returning a frame.
+  const [placement, place] = useState<{ session: string; layout: HandoutLayout } | null>(null)
+  function sendLayout(layout?: HandoutLayout) {
+    if (!session || !window.opener || window.opener.closed) return
+    window.opener.postMessage(
+      { type: 'handout-layout', channel: id, session, layout, done: !layout },
+      origin,
+    )
+    if (layout) place({ session, layout })
+    else edit('')
+  }
   const [preview, previewAt] = useState<{ id: string; p: Point } | null>(null)
   const [frame, show] = useState<Frame | null>(null),
     [lost, setLost] = useState(false),
     [hud, reveal] = useState(true)
   const [, measure] = useState(0)
   const schedule = useRef<() => void>(() => {})
+  // Keep the same CSS-pixel viewport across resizes, blackout and handouts.
+  // Report it alongside the current window size so the GM preview crops it
+  // exactly as the TV does. Unlocking resumes normal responsive layout.
+  const locked = useRef<ScreenReport | undefined>(undefined)
+  if (!frame?.tableLocked) locked.current = undefined
+  else if (!locked.current && frame.kind === 'board') locked.current = screenReport(false)
   const files = useRef<Record<string, string>>({}),
     timer = useRef(0)
   function wake() {
@@ -659,6 +762,7 @@ export function Display({ id }: { id: string }) {
       if (e.data.type !== 'frame') return
       previewAt(null)
       const data = e.data.frame as Frame
+      edit(data.kind === 'handout' ? e.data.handoutSession || '' : '')
       Object.assign(files.current, e.data.media)
       for (const k of Object.keys(files.current)) if (!data.ids.includes(k)) delete files.current[k]
       show(data)
@@ -668,7 +772,7 @@ export function Display({ id }: { id: string }) {
       lastScreen = '',
       task = 0
     function report() {
-      const metrics = screenReport()
+      const metrics = { ...screenReport(), frozen: locked.current }
       const key = JSON.stringify(metrics)
       if (key === previous) return
       previous = key
@@ -715,11 +819,12 @@ export function Display({ id }: { id: string }) {
   // change each second without affecting the projector calibration.
   useEffect(() => {
     const resize = new ResizeObserver(() => schedule.current())
-    for (const el of document.querySelectorAll('.board-box, .ruler-guide')) resize.observe(el)
+    for (const el of document.querySelectorAll('.board-box, .ruler-guide, .plane')) resize.observe(el)
     schedule.current()
     return () => resize.disconnect()
-  }, [frame?.kind, frame?.calibrate, frame?.boardId])
+  }, [frame?.kind, frame?.calibrate, frame?.boardId, frame?.tableLocked])
   async function fullscreen() {
+    if (frame?.tableLocked || session) return
     try {
       if (document.fullscreenElement) await document.exitFullscreen()
       else await document.documentElement.requestFullscreen()
@@ -730,7 +835,7 @@ export function Display({ id }: { id: string }) {
   }
   return (
     <div
-      class={'audience ' + (hud ? '' : 'idle')}
+      class={'audience ' + (hud || session ? '' : 'idle')}
       onDblClick={fullscreen}
       onPointerMove={wake}
       onPointerDown={wake}
@@ -743,7 +848,13 @@ export function Display({ id }: { id: string }) {
         </div>
       ) : (
         <PlayerStage
-          frame={frame}
+          frame={
+            session && placement?.session === session
+              ? { ...frame, handouts: { others: frame.handouts?.others || [], layout: placement.layout } }
+              : frame
+          }
+          arrange={session ? sendLayout : undefined}
+          screen={locked.current}
           src={k => files.current[k] || builtIn(k)}
           previewCenter={preview?.id === frame.boardId ? preview.p : null}
           panDisplay={p => {
@@ -755,7 +866,13 @@ export function Display({ id }: { id: string }) {
           }}
         />
       )}
-      {frame?.kind !== 'blank' && (
+      {session && !lost && (
+        <div class="glass handout-bar">
+          <Button label="Auto arrange" click={() => sendLayout(autoLayout)} />
+          <Button label="Done" primary click={() => sendLayout()} />
+        </div>
+      )}
+      {!session && frame?.kind !== 'blank' && !frame?.tableLocked && (
         <button
           class="fullscreen-btn glass"
           aria-label="Toggle full screen"

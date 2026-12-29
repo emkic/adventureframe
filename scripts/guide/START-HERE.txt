@@ -1,0 +1,50 @@
+Adventure Frame 1.4    /    The Digital Table    /    Workshop
+
+START WITH A COPY
+In your usual version, select the campaign name and choose Export current.
+Keep this backup. A fresh browser profile separates this build from campaigns
+already saved on your computer. Some browsers share storage between files.
+
+TRY THE LANTERN KEY
+1. Extract the ZIP. Open Adventure-Frame.html in a current desktop browser.
+   Allow the second window when prompted. All fonts, assets and audio are
+   included. The GM window plays audio. The player display stays silent.
+2. Select the campaign name, choose Import backup and open
+   The-Lantern-Key.adventure.json. It opens as a separate practice campaign.
+3. Open Workshop-Guide.html beside the GM window. Compare the two views
+   using the buttons above each screenshot. Click an image to enlarge it.
+   The guide also contains the same small practice campaign.
+4. In Player display > Overview, choose Open display. Move the second window
+   to your extended TV and double-click there for full screen. If the TV is
+   closed you can still use the private preview on the GM screen.
+5. For physical figures, open TV setup. Turn on Use physical miniatures,
+   calibrate the grid with a real ruler and choose Lock table before putting
+   pieces down. Keep digital positions current using Tokens > Track miniatures.
+
+MAP TOOLS
+Pan and Ruler stay on the left. Click Tokens, View, Draw or Map for a list.
+Settings > Appearance > Group map tools restores the previous toolbar when
+switched off. In that layout, look in More for Walls and Lights.
+
+Walls shows construction lines. Door can add Locked or Secret doors. Choose
+Done to hide the lines. With Pan, click a marker to operate the door or
+right-click it for settings. A secret entrance can stay locked when revealed.
+
+Lights places a radial light by default. Drag out the range, then click the
+bulb to edit brightness, color and shape. Drag a bulb to move it. Vision
+lets you select a token to set sight range and darkvision. Global lights
+the visible area. Closed doors and solid walls still block sight. Preview
+shows the party or one character. Press B for blackout while preparing changes.
+
+SHOW CLUES TOGETHER
+Player display > Overview > Share handout > Journal lets you select both
+practice clues. Show to players puts them side by side on a wide screen.
+Edit handouts lets you move or resize them privately before Update display.
+Arrange on TV sends live changes. End handouts brings the map back.
+
+MORE HELP
+Handouts-Guide.html demonstrates layouts and resizing.
+Adventure-Frame-Guide.html covers the full app and includes The Dawn Thief.
+Tabletop-TV.md explains physical calibration and screen placement.
+Both practice campaigns contain private GM material. Share only the player
+window and the specific clues you choose.

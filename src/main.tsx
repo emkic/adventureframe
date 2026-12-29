@@ -2,6 +2,7 @@ import { PerformanceMenu, initPerformance } from './performance'
 import { render } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
 import { Files } from './files'
+import { Handouts } from './handout-editor'
 import { Header, Rail, Stage, Sidebar } from './table'
 import { Sigil } from './bits'
 import { sounds, torchLeft } from './model'
@@ -31,13 +32,14 @@ import { AudioMenu, DiceMenu, SceneCues } from './tools'
 import { effect, playSceneCue, togglePlay } from './audio'
 import { AssetEditor, AssetLibrary } from './assets'
 import { BoardSettings, TokenManager, NewMap } from './map'
-import { Lighting, TokenLighting } from './lights'
+import { DoorEditor } from './barriers'
+import { Lighting, TokenLighting, TokenVision } from './lights'
+import { MapLightEditor } from './map-lights'
 import {
   Campaigns,
   Confirmation,
   EditScene,
   Editor,
-  Handouts,
   Help,
   Journal,
   Profile,
@@ -57,6 +59,7 @@ import {
   Quick,
 } from './encounter'
 import { Display, DisplayMenu } from './display'
+import { RepositionMenu } from './television'
 import { Guest, OnlineMenu } from './online'
 import { initRooms, room } from './room'
 
@@ -110,10 +113,18 @@ function Panel() {
       return <Profile />
     case 'help':
       return <Help />
+    case 'door': {
+      const w = board().walls?.[Number(id)]
+      return w?.kind === 'door' ? <DoorEditor door={w} /> : null
+    }
     case 'lighting':
       return <Lighting />
+    case 'mapLight':
+      return <MapLightEditor id={id} />
+    case 'tokenVision':
     case 'tokenLight': {
       const token = board().tokens.find(t => t.id === id)
+      if (token && a && name === 'tokenVision') return <TokenVision t={token} />
       return token && a ? <TokenLighting t={token} /> : <Lighting />
     }
     case 'boardSettings':
@@ -142,6 +153,8 @@ function Panel() {
       return <Handouts />
     case 'display':
       return <DisplayMenu />
+    case 'reposition':
+      return <RepositionMenu />
     case 'room':
       return <OnlineMenu initial={id} />
     default:
@@ -162,6 +175,16 @@ function onKey(e: KeyboardEvent) {
     return
   }
   if (sheet()) {
+    if (
+      ['display', 'reposition', 'handouts'].includes(sheet()!.name) &&
+      e.key.toLowerCase() === 'b' &&
+      !e.metaKey &&
+      !e.ctrlKey &&
+      !e.altKey
+    ) {
+      e.preventDefault()
+      toggleBlackout()
+    }
     if (document.querySelector('.sound-pads') && /^[1-9]$/.test(e.key) && !e.metaKey && !e.ctrlKey)
       effect(sounds[Number(e.key) - 1])
     return
@@ -222,6 +245,7 @@ function onKey(e: KeyboardEvent) {
       break
     case 'f':
       ui.focused = !ui.focused
+      ui.mobile = false
       refresh()
       break
     case 'b':

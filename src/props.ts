@@ -34,12 +34,13 @@ export function makeAsset(src: string, name: string, width: number, aspect = 1, 
   }
 }
 export function assetPosition(b: Board, p: Point, free: boolean): Point {
-  const align = (x: number, count: number) => {
+  const align = (x: number, count: number, origin = 0) => {
     if (free || !b.snap || count < 1) return clamp(x, 0, 1)
-    const cell = clamp(Math.floor(x * count), 0, Math.ceil(count) - 1)
-    return (cell + Math.min(cell + 1, count)) / (count * 2)
+    const cell =
+      clamp(Math.floor(x * count - origin), origin ? -1 : 0, Math.ceil(count - origin) - 1) + origin
+    return (Math.max(0, cell) + Math.min(cell + 1, count)) / (count * 2)
   }
-  return { x: align(p.x, b.columns), y: align(p.y, b.columns / b.aspect) }
+  return { x: align(p.x, b.columns, b.gridOrigin?.x), y: align(p.y, b.columns / b.aspect, b.gridOrigin?.y) }
 }
 export function permittedAssets(b: Board, sight: Sight) {
   return (b.assets || []).filter(a => !a.hidden && !fogged(b, a) && sight.canSee(a))

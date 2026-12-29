@@ -17,7 +17,7 @@ import {
 const { outputFiles } = await build({
   stdin: {
     contents:
-      "export * from './src/model'; export * from './src/storage'; export * from './src/tabletop'; export * from './src/catalog'; export * from './src/props'",
+      "export * from './src/model'; export * from './src/storage'; export * from './src/tabletop'; export * from './src/catalog'; export * from './src/props'; export * from './src/grid'; export * from './src/vision'; export * from './src/handouts'",
     resolveDir: fileURLToPath(new URL('../', import.meta.url)),
   },
   bundle: true,
@@ -26,6 +26,16 @@ const { outputFiles } = await build({
   format: 'esm',
 })
 const {
+  handoutBoxes,
+  readLayout,
+  autoLayout,
+  maxHandouts,
+  minHandoutSide,
+  storeHandouts,
+  displayedItems,
+  addToLayout,
+  removeFromLayout,
+  adjustHandout,
   newCampaign,
   startCombat,
   endCombat,
@@ -33,6 +43,19 @@ const {
   phase,
   switchRules,
   tableDefaults,
+  cardDefaults,
+  cardResource,
+  nextSeat,
+  publicOrder,
+  lockTable,
+  placementPieces,
+  placementGuides,
+  gridBounds,
+  alignedGrid,
+  traceGrid,
+  wallPoint,
+  partySight,
+  visibility,
   physicalCell,
   calibratedDiagonal,
   dragCenter,
@@ -724,4 +747,283 @@ test('the movement pause and display drag lock are independent campaign settings
   c.movementPaused = false
   c.display.lockPan = 'false'
   assert.throws(restore)
+})
+
+test('a reversed 3 by 3 trace aligns grid lines, props, token bases and partial edge cells without changing TV inches', () => {
+  const a = { x: 20 / 1030, y: 17 / 705 },
+    z = { x: 170 / 1030, y: 167 / 705 }
+  const grid = traceGrid(1030 / 705, z, a)
+  assert.deepEqual(grid, traceGrid(1030 / 705, a, z))
+  assert.equal(traceGrid(2, a, a), null)
+  assert.equal(traceGrid(2, a, { x: 0.9, y: 0.15 }), null)
+  const b = { ...makeBoard(), ...grid }
+  const near = (n, v) => assert.ok(Math.abs(n - v) < 1e-8, n + ' vs ' + v)
+  near(b.columns, 20.6)
+  near(b.gridOrigin.x, 0.4)
+  near(b.gridOrigin.y, 0.34)
+  const sample = { x: 49 / 1030, y: 39 / 705 }
+  for (const p of [assetPosition(b, sample, false), positionOnBoard(b, sample)]) {
+    near(p.x, 45 / 1030)
+    near(p.y, 42 / 705)
+  }
+  const large = positionOnBoard(b, { x: 69 / 1030, y: 69 / 705 }, 2)
+  near(large.x, 70 / 1030)
+  near(large.y, 67 / 705)
+  const corner = wallPoint(b, { x: 68 / 1030, y: 69 / 705 }, true)
+  near(corner.x, 70 / 1030)
+  near(corner.y, 67 / 705)
+  assert.equal(fogCell(b, sample), '1,1')
+  assert.equal(fogCell(b, { x: 0, y: 0 }), '0,0')
+  assert.equal(fogCell(b, { x: 1, y: 1 }), '21,14')
+  assert.equal(coveredGrid(b).length, 22 * 15)
+  const run = fogRuns(['0,0', '1,0'], b)[0]
+  near(run.x, -0.6)
+  near(run.y, -0.66)
+  assert.equal(run.length, 2)
+  const display = { width: 1920, height: 1080, boardWidth: 1920, boardHeight: 1080 }
+  const table = { ...tableDefaults(), actualSize: true }
+  const view = viewportOnMap(b, { table, offset: { x: 0, y: 0 } }, display)
+  near(display.width / view.w / b.columns, physicalCell(table, display))
+})
+
+test('tracing an outer line at the supported limits avoids a phantom sliver of fog', () => {
+  for (const columns of [4, 80]) {
+    const traced = traceGrid(1, { x: 1, y: 1 }, { x: 1 - 3 / columns, y: 1 - 3 / columns })
+    assert.equal(traced.columns, columns)
+    assert.deepEqual(gridBounds(traced), { x: 0, y: 0, cols: columns, rows: columns })
+  }
+  const grid = alignedGrid(1020, 1020 / 717, 50, { x: 20, y: 17 })
+  assert.equal(gridBounds(grid).cols, 21)
+  assert.equal(gridBounds(grid).rows, 15)
+  assert.equal(fogCell(grid, { x: 1, y: 1 }), '20,14')
+})
+
+test('moving a grid never reveals a painted region, including corners and fractional rows', () => {
+  const grids = [
+    { aspect: 1.5, columns: 21 },
+    { aspect: 1.5, columns: 80 },
+    alignedGrid(1000, 1.5, 43, { x: 38, y: 14 }),
+    alignedGrid(1000, 1.5, 96.7, { x: -10, y: 0 }),
+  ]
+  for (const before of grids)
+    for (const after of grids) {
+      const full = coveredGrid(before)
+      const from = { ...before, fog: full.filter((_, i) => i % 3 === 0) }
+      const b = { ...after, fog: remapFog(from, after) }
+      const shifted = gridBounds(before)
+      const mask = new Set(b.fog)
+      for (const cell of from.fog) {
+        const [i, j] = cell.split(',').map(Number)
+        for (const dx of [0.00001, 0.5, 0.99999])
+          for (const dy of [0.00001, 0.5, 0.99999]) {
+            const p = {
+              x: (shifted.x + i + dx) / before.columns,
+              y: ((shifted.y + j + dy) * before.aspect) / before.columns,
+            }
+            if (p.x >= 0 && p.y >= 0 && p.x < 1 && p.y < 1) assert.ok(mask.has(fogCell(b, p)))
+          }
+      }
+      assert.deepEqual(remapFog({ ...before, fog: full }, after).sort(), coveredGrid(after).sort())
+    }
+})
+
+test('the party marker shares live sight and light without changing anyone’s position or private trail', () => {
+  const c = newCampaign('Digital Table', true)
+  const b = activeScene(c).board
+  const [hero, ally, enemy] = b.tokens
+  const p = { x: 17.5 / 21, y: 4.5 / 14 }
+  b.walls = [{ kind: 'wall', a: { x: 12 / 21, y: 0 }, b: { x: 12 / 21, y: 1 } }]
+  b.tracking = 'party'
+  b.partyMarker = p
+  b.vision = 'dark'
+  hero.flame = {
+    lit: true,
+    range: 30,
+    bright: 15,
+    color: '#ccaa88',
+    timer: { duration: 300, remaining: 300, until: Date.now() + 300000 },
+  }
+  hero.explored = 'private'
+  ally.hidden = true
+  ally.flame = { lit: true, range: 999, bright: 123, color: '#ffffff' }
+  const tokens = structuredClone(b.tokens)
+  const shared = partySight(b, c.actors)
+  assert.equal(shared.observers.length, 1)
+  assert.equal(shared.observers[0].explored, undefined)
+  assert.equal(shared.lamps.length, 1)
+  assert.equal(shared.lamps[0].x, p.x)
+  assert.equal(shared.lamps[0].flame.timer.until, hero.flame.timer.until)
+  assert.ok(shared.visible.has(enemy.id))
+  assert.equal(shared.canSee(hero), false)
+  assert.equal(visibility(b, c.actors).visible.has(enemy.id), false)
+  assert.deepEqual(b.tokens, tokens)
+  c.display.minis = true
+  const pieces = placementPieces(c)
+  assert.equal(pieces.length, 2)
+  assert.equal(pieces[0].x, p.x)
+  assert.equal(pieces[1].id, enemy.id)
+  enemy.hidden = true
+  const safe = placementGuides({ step: 'place', pieces }, partySight(b, c.actors).visible, true)
+  assert.deepEqual(safe, [{ number: 1, size: 1, x: p.x, y: p.y }])
+  b.fog = [fogCell(b, p)]
+  assert.equal(partySight(b, c.actors).lamps.length, 0)
+  assert.equal(placementPieces(c).length, 0)
+})
+
+test('alignment, table lock and the party marker survive backups while invalid settings are rejected', () => {
+  const c = newCampaign('Grid', true)
+  const b = activeScene(c).board
+  Object.assign(b, alignedGrid(1057, 1.5, 50, { x: 18, y: 37 }))
+  b.fog = coveredGrid(b)
+  b.tracking = 'party'
+  b.partyMarker = { x: 0.5, y: 0.4 }
+  c.display.minis = true
+  c.display.table = {
+    ...tableDefaults(),
+    cards: { ...cardDefaults, layout: 'exploration', resources: true, hp: false },
+  }
+  lockTable(c)
+  const copy = parseCampaign(JSON.stringify(c))
+  assert.deepEqual(copy.display.table, c.display.table)
+  assert.deepEqual(copy.display.tableLock, c.display.tableLock)
+  assert.deepEqual(activeScene(copy).board, b)
+  for (const bad of [
+    b => (b.gridOrigin.x = 1),
+    b => delete b.gridOrigin,
+    b => (b.gridOrigin.y = -0.2),
+    b => (b.tracking = 'unknown'),
+    b => (b.partyMarker.explored = 'abc'),
+    b => (b.partyMarker.y = 1.01),
+    b => b.fog.push('99,0'),
+    (_, c) => (c.display.tableLock.edges.top = 'yes'),
+    (_, c) => (c.display.tableLock.cardScale = 1000),
+    (_, c) => (c.display.table.cards.layout = 'bad'),
+    (_, c) => (c.display.table.cards.next = 1),
+  ]) {
+    const invalid = structuredClone(c)
+    bad(activeScene(invalid).board, invalid)
+    assert.throws(() => parseCampaign(JSON.stringify(invalid)))
+  }
+})
+
+test('seat cards disclose only opted-in resources and find the next eligible public turn', () => {
+  const c = newCampaign('Seats', true)
+  const [first, second, third] = c.actors.filter(a => a.kind === 'Hero')
+  const monster = c.actors.find(a => a.kind === 'Enemy')
+  assert.equal(cardDefaults.resources, false)
+  assert.equal(cardResource('5e', { ...first, slots: [4, 2, 1], spent: [2, 1, 0] }), '4/7 slots')
+  assert.equal(cardResource('5e', { ...first, slots: [0], spent: [0] }), undefined)
+  assert.equal(cardResource('shadow', { ...first, luck: true }), 'Luck ready')
+  assert.equal(cardResource('custom', first), undefined)
+  startCombat(c, [first.id, monster.id, second.id, third.id])
+  c.display.initiative = true
+  c.display.enemyOrder = false
+  const order = publicOrder(c, c.actors)
+  assert.equal(nextSeat(c, order), second.id)
+  second.hp = 0
+  c.skipDown = true
+  assert.equal(nextSeat(c, order), third.id)
+  c.active = third.id
+  assert.equal(nextSeat(c, order), first.id)
+  c.active = monster.id
+  assert.equal(nextSeat(c, order), '')
+  c.display.initiative = false
+  assert.equal(nextSeat(c, publicOrder(c, c.actors)), '')
+})
+
+test('handouts tile on landscape and portrait screens without overlap and respect explicit rows and stacks', () => {
+  for (const aspect of [16 / 9, 9 / 16, 1, 3, 0.25]) {
+    for (let count = 1; count <= maxHandouts; count++) {
+      for (const mode of ['auto', 'row', 'stack']) {
+        const boxes = handoutBoxes(count, { mode }, aspect)
+        assert.equal(boxes.length, count)
+        assert.deepEqual(readLayout({ mode: 'custom', boxes }, count)?.boxes, boxes)
+        for (const [i, b] of boxes.entries()) {
+          assert.equal(b.z, i)
+          if (mode === 'row') assert.equal(b.y, boxes[0].y)
+          if (mode === 'stack') assert.equal(b.x, boxes[0].x)
+          for (const a of boxes.slice(0, i)) assert.ok(a.x + a.w <= b.x || a.y + a.h <= b.y)
+        }
+        if (mode === 'auto' && count === 2) {
+          assert.equal(boxes[0].y === boxes[1].y, aspect >= 1)
+          assert.equal(boxes[0].x === boxes[1].x, aspect < 1)
+        }
+      }
+    }
+  }
+})
+test('manual handout edits stay on screen, bring the moved item forward and preserve other handouts', () => {
+  let layout = adjustHandout(handoutBoxes(2, autoLayout, 16 / 9), 0, true, -1, -1)
+  assert.equal(layout.boxes[0].w, minHandoutSide)
+  assert.equal(layout.boxes[0].z, 1)
+  assert.equal(layout.boxes[1].z, 0)
+  layout = adjustHandout(layout.boxes, 0, false, 10, 10)
+  assert.equal(layout.boxes[0].x, 1 - minHandoutSide)
+  layout = adjustHandout(layout.boxes, 0, true, 10, 10)
+  assert.deepEqual(readLayout(layout, 2), layout)
+  assert.deepEqual(handoutBoxes(2, layout, 0.5), layout.boxes)
+  const more = addToLayout(layout)
+  assert.deepEqual(more.boxes.slice(0, 2), layout.boxes)
+  assert.equal(more.boxes[2].z, 2)
+  assert.deepEqual(removeFromLayout(more, 2), layout)
+  const fewer = removeFromLayout(more, 1)
+  assert.deepEqual(
+    fewer.boxes.map(b => b.z),
+    [0, 1],
+  )
+  assert.equal(removeFromLayout(removeFromLayout(fewer, 0), 0).mode, 'auto')
+  assert.equal(readLayout(layout, 1), null)
+  for (const bad of [{ w: NaN }, { h: Infinity }, { x: -1 }, { w: 0 }, { x: 1 }, { z: 0 }, { z: 0.5 }])
+    assert.equal(
+      readLayout({ mode: 'custom', boxes: [{ ...layout.boxes[0], ...bad }, layout.boxes[1]] }, 2),
+      null,
+    )
+})
+test('handout sets round-trip through backups, protect shared uploads and reject broken geometry or content', async () => {
+  const c = newCampaign()
+  const key = 'e'.repeat(28)
+  c.files[key] = {
+    id: key,
+    name: 'Private name',
+    audio: false,
+    aspect: 1,
+    duration: 0,
+    src: 'data:image/png;base64,AAAA',
+  }
+  const items = [
+    { image: '', caption: 'Note', body: 'Meet me here' },
+    { image: key, caption: 'A map', body: '' },
+  ]
+  const layout = adjustHandout(handoutBoxes(2, autoLayout, 16 / 9), 1, true, -0.1, -0.2)
+  storeHandouts(
+    c.display,
+    items.map(it => ({ ...it, key: 'secret' })),
+    layout,
+  )
+  assert.deepEqual(displayedItems(c.display), items)
+  assert.equal(removeMedia(c, key), false)
+  c.display.handouts.others[0].gmOnly = 'Unshared notes'
+  c.display.handouts.layout = structuredClone(layout)
+  c.display.handouts.layout.boxes[0].title = 'Hidden title'
+  const backup = await readBackup(campaignBackup(c))
+  assert.deepEqual(backup.display.handouts, { others: [items[1]], layout })
+  for (const change of [
+    s => s.others.push(...Array(maxHandouts).fill(items[0])),
+    s => (s.others[0].image = 'https://example.invalid/image.webp'),
+    s => (s.others[0].body = 'X'.repeat(50001)),
+    s => (s.others[0] = { image: '', body: '', caption: 'Title only' }),
+    s => (s.layout.boxes[0].x = 1),
+    s => s.layout.boxes.pop(),
+    s => (s.layout.mode = 'unknown'),
+  ]) {
+    const copy = structuredClone(backup)
+    change(copy.display.handouts)
+    assert.throws(() => parseCampaign(JSON.stringify(copy)), /handout/)
+  }
+  storeHandouts(c.display, items.slice(0, 1))
+  assert.equal(c.display.handouts, undefined)
+  assert.deepEqual(displayedItems(c.display), items.slice(0, 1))
+  assert.equal(removeMedia(c, key), true)
+  storeHandouts(c.display, [])
+  assert.deepEqual(displayedItems(c.display), [])
 })

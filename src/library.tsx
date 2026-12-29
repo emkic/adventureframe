@@ -1,3 +1,5 @@
+import { groupedTools, groupTools } from './tool-preferences'
+import type { ComponentChildren } from 'preact'
 import { useState, useEffect } from 'preact/hooks'
 import {
   ArrowLeft,
@@ -13,11 +15,10 @@ import {
   Copy,
   Crown,
   Download,
-  Eye,
   EyeOff,
   Feather,
   Gauge,
-  Image,
+  Grid3X3,
   Images,
   Library,
   Map,
@@ -39,6 +40,7 @@ import {
   X,
 } from 'lucide-preact'
 import { GridOpacity, TorchEffects } from './scene-controls'
+import { GridAlignment } from './alignment'
 import {
   activeSystem,
   ambiences,
@@ -52,6 +54,7 @@ import {
   uid,
   getTracks,
   remapFog,
+  sameGrid,
   coveredGrid,
   type Board,
   type Scene,
@@ -63,6 +66,7 @@ import {
   back,
   change,
   chooseScene,
+  tableProtected,
   checkpoint,
   clearHistory,
   close,
@@ -73,7 +77,6 @@ import {
   go,
   imageSrc,
   importGame,
-  inHandout,
   net,
   open,
   refresh,
@@ -133,14 +136,17 @@ export function ArtLibrary({
   set,
   faces = false,
   all = false,
+  checked,
 }: {
   value: string
   set: (id: string) => void
   faces?: boolean
   all?: boolean
+  checked?: string[]
 }) {
   const [q, search] = useState('')
   const [folder, pick] = useState('')
+  const picked = (k: string) => (checked ? checked.includes(k) : k === value)
   const media = Object.values(game.files).filter(f => !f.audio && !f.pdf)
   const group = faces
     ? [...portraits.map((f, i) => ['Portrait ' + (i + 1), f]), ...media.map(m => [m.name, m.id])]
@@ -160,6 +166,7 @@ export function ArtLibrary({
       action={
         <FileBtn
           label={faces ? 'Upload portrait' : 'Upload art'}
+          multiple={!!checked}
           cls="small"
           onFile={f => upload(f, set)}
         />
@@ -204,15 +211,15 @@ export function ArtLibrary({
               key={k + i}
               title={name}
               aria-label={name}
-              class={'art-choice ' + (value === k ? 'picked' : '')}
-              aria-pressed={k === value}
+              class={'art-choice ' + (picked(k) ? 'picked' : '')}
+              aria-pressed={picked(k)}
               onClick={() => set(k)}
             >
               <img loading="lazy" src={imageSrc(k)} alt="" />
               {!faces && (
                 <>
                   <b>{name}</b>
-                  {k === value && <Check size={14} />}
+                  {picked(k) && <Check size={14} />}
                 </>
               )}
             </button>
@@ -231,7 +238,7 @@ export function ScenesMenu() {
       title="Scenes"
       footer={
         <>
-          <Button label="Show artwork" icon={Monitor} click={() => open('handouts')} />
+          <Button label="Share handout" icon={Monitor} click={() => open('handouts')} />
           <div class="fill" />
           <Button label="Add scene" icon={Plus} primary click={() => open('newScene')} />
         </>
@@ -288,11 +295,11 @@ export function ScenesMenu() {
               <div class="scene-card-meta fill">
                 <strong>{s.name}</strong>
                 <small>
-                  {s.mapFirst ? 'Map' : 'Art'} · {s.board.columns} columns ·{' '}
+                  {s.mapFirst ? 'Map' : 'Art'} · {+s.board.columns.toFixed(2)} columns ·{' '}
                   {s.board.vision === 'dark'
                     ? 'Darkness'
                     : s.board.vision === 'day'
-                      ? 'Daylight'
+                      ? 'Global light'
                       : 'Manual'}
                 </small>
               </div>
@@ -333,10 +340,12 @@ export function EditScene({ id }: { id: string }) {
   )
   const [position, move] = useState(s ? game.scenes.indexOf(s) : game.scenes.length)
   const [pickedMap, chooseMap] = useState(false)
+  const [aligning, align] = useState(false)
   const b = draft.board
   const update = (p: Partial<Scene>) => set(prev => ({ ...prev, ...p }))
   const grid = (p: Partial<Board>) => set(prev => ({ ...prev, board: { ...prev.board, ...p } }))
   const protect = !!(net.room || net.display || s?.board.fog.length)
+  const locked = s === scene() && !!game.display.tableLock
   const changedMap = b.image !== s?.board.image
   function edit(image: string) {
     chooseMap(true)
@@ -345,7 +354,14 @@ export function EditScene({ id }: { id: string }) {
       blank && s && (!s.board.image || s.board.image === 'paper')
         ? s.board.aspect
         : game.files[image]?.aspect || 1.5
-    grid({ image, aspect })
+    if (image === b.image) return
+    const previous = s?.board.image === image ? s.board : undefined
+    grid({
+      image,
+      aspect,
+      gridOrigin: previous?.gridOrigin,
+      columns: previous?.columns ?? Math.round(b.columns),
+    })
   }
   function prepare(): Scene {
     const current = s?.board
@@ -355,10 +371,13 @@ export function EditScene({ id }: { id: string }) {
       next.assets = current.assets
       next.tokens = current.tokens
       next.walls = current.walls
+      next.lights = current.lights
       next.paths = current.paths
-      next.fog = remapFog(current, b.columns)
+      next.fog = remapFog(current, b)
     }
     if (changedMap) {
+      delete next.tracking
+      delete next.partyMarker
       next.fog = protect ? coveredGrid(next) : []
       next.tokens = next.tokens.map(t => ({ ...t, explored: undefined }))
     }
@@ -366,6 +385,7 @@ export function EditScene({ id }: { id: string }) {
   }
   function apply() {
     if (!draft.name.trim()) return
+    if ((!s || (s === scene() && (changedMap || !sameGrid(b, s.board)))) && tableProtected()) return
     const item = prepare()
     if (s) {
       if (s === scene()) checkpoint()
@@ -383,6 +403,7 @@ export function EditScene({ id }: { id: string }) {
   }
   function remove() {
     if (!s) return
+    if (s === scene() && tableProtected()) return
     confirm(
       'Remove scene?',
       s.name + ' and its map and notes will be removed from this campaign.',
@@ -405,6 +426,18 @@ export function EditScene({ id }: { id: string }) {
       .filter(f => !f.audio && !f.pdf)
       .map(f => [f.name, f.id]),
   ]
+  if (aligning)
+    return (
+      <GridAlignment
+        b={b}
+        cancel={() => align(false)}
+        apply={value => {
+          chooseMap(true)
+          grid(value)
+          align(false)
+        }}
+      />
+    )
   return (
     <Modal
       cls="scene-settings"
@@ -531,17 +564,37 @@ export function EditScene({ id }: { id: string }) {
             }}
           >
             {b.image && b.image !== 'paper' && <img src={imageSrc(b.image)} alt="Map preview" />}
-            {b.grid && <i style={{ opacity: (b.gridOpacity ?? 40) / 100 }} />}
+            {b.grid && (
+              <i
+                style={{
+                  opacity: (b.gridOpacity ?? 40) / 100,
+                  backgroundPosition: b.gridOrigin
+                    ? (100 * b.gridOrigin.x) / b.columns +
+                      'cqw ' +
+                      (100 * b.gridOrigin.y) / b.columns +
+                      'cqw'
+                    : undefined,
+                }}
+              />
+            )}
             <span class="pill">
-              {b.columns} × {+(b.columns / b.aspect).toFixed(1)} cells · {b.scale} {b.unit}
+              {+b.columns.toFixed(2)} × {+(b.columns / b.aspect).toFixed(1)} cells · {b.scale} {b.unit}
             </span>
           </div>
+          {b.image && b.image !== 'paper' && (
+            <Button label="Align printed grid" icon={Grid3X3} disabled={locked} click={() => align(true)} />
+          )}
+          {locked && (
+            <small>Unlock the table in TV setup to change the background or grid dimensions.</small>
+          )}
           <CheckLine label="Show grid" value={b.grid} set={v => grid({ grid: v })} />
           <GridOpacity b={b} set={gridOpacity => grid({ gridOpacity })} />
           <div class="line">
             <Num
               label="Columns"
-              value={b.columns}
+              value={+b.columns.toFixed(3)}
+              step={b.gridOrigin ? 0.01 : 1}
+              disabled={locked}
               min={4}
               max={80}
               set={columns => {
@@ -562,13 +615,16 @@ export function EditScene({ id }: { id: string }) {
           <CheckLine label="Snap tokens to cells" value={b.snap} set={snap => grid({ snap })} />
           <Section
             title="Map background"
-            action={<FileBtn label="Upload map" cls="small" onFile={f => upload(f, edit)} />}
+            action={
+              <FileBtn label="Upload map" cls="small" disabled={locked} onFile={f => upload(f, edit)} />
+            }
           >
             <div class="map-library">
               {choices.map(([name, key]) => (
                 <button
                   class={'map-choice ' + (key === b.image ? 'chosen' : '')}
                   aria-pressed={key === b.image}
+                  disabled={locked}
                   onClick={() => edit(key)}
                 >
                   {key && key !== 'paper' ? (
@@ -584,8 +640,9 @@ export function EditScene({ id }: { id: string }) {
               <small>Changing the map background covers it completely until you reveal it.</small>
             )}
             <small>
-              {b.tokens.length} tokens · {b.assets?.length || 0} assets · {b.walls?.length || 0} barriers ·{' '}
-              {b.fog.length} covered cells. Resize the grid without exposing covered terrain.
+              {b.tokens.length} tokens · {b.assets?.length || 0} assets · {b.lights?.length || 0} lights ·{' '}
+              {b.walls?.length || 0} barriers · {b.fog.length} covered cells. Resize the grid without
+              exposing covered terrain.
             </small>
           </Section>
         </>
@@ -597,21 +654,22 @@ export function EditScene({ id }: { id: string }) {
             value={b.vision || 'off'}
             items={[
               ['off', 'Manual fog'],
-              ['day', 'Daylight and walls'],
-              ['dark', 'Darkness and torchlight'],
+              ['day', 'Global illumination with walls'],
+              ['dark', 'Darkness and light sources'],
             ]}
             set={vision => grid({ vision: vision as VisionMode })}
           />
           <CheckLine
-            label="Show barriers on the map"
-            value={b.drawWalls !== false}
+            label="Draw barriers for players"
+            hint="Optional outlines for the player view. A secret door looks like a wall."
+            value={!!b.drawWalls}
             set={drawWalls => grid({ drawWalls })}
           />
           <CheckLine
             label="Remember explored ground"
             value={!!b.remember}
             set={remember => grid({ remember })}
-            hint="In daylight or darkness, dim previously seen ground as the party moves."
+            hint="Keep explored ground dimly visible as the party moves."
           />
           <CheckLine
             label="Individual player sight"
@@ -621,8 +679,8 @@ export function EditScene({ id }: { id: string }) {
           />
           <TorchEffects b={b} set={flicker => grid({ flicker })} />
           <small>
-            Configure light radius, colour and optional timers on the map using Lighting. Painted fog always
-            hides covered ground.
+            Use Lights on the map for fixed sources. Select a token for its torch and timer. Painted fog
+            always hides covered ground.
           </small>
         </>
       )}
@@ -782,92 +840,6 @@ export function Weather() {
         <small>Weather and light appear on player screens. Sound is independent.</small>
       </Section>
       <Button label="Scene sound cue" icon={Volume2} click={() => open('cues', s.id)} />
-    </Modal>
-  )
-}
-export function Handouts() {
-  const [art, pick] = useState(game.display.image || scene().art)
-  const [caption, edit] = useState('')
-  const [group, tab] = useState('Artwork')
-  const [note, select] = useState(game.notes[0]?.id)
-  const n = game.notes.find(x => x.id === note)
-  function send() {
-    if (group === 'Artwork') showHandout(art, caption)
-    else if (n) showHandout(n.image, n.title, n.body)
-    back()
-  }
-  return (
-    <Modal
-      title="Show a handout"
-      icon={Image}
-      footer={
-        <>
-          {inHandout() && (
-            <Button
-              label="End handout"
-              click={() => {
-                showHandout('')
-                back()
-              }}
-            />
-          )}
-          <div class="fill" />
-          <Button
-            label="Show to players"
-            primary
-            icon={Monitor}
-            click={send}
-            disabled={group === 'Journal' && (!n || !(n.body || n.image))}
-          />
-        </>
-      }
-    >
-      <Tabs items={['Artwork', 'Journal']} value={group} set={tab} />
-      {group === 'Artwork' ? (
-        <>
-          <div class="preview-picture">
-            <img src={imageSrc(art)} alt="Selected handout" />
-          </div>
-          <Field
-            label="Caption (optional)"
-            value={caption}
-            set={edit}
-            placeholder="Shown below the image"
-          />
-          <ArtLibrary value={art} set={pick} all />
-        </>
-      ) : (
-        <>
-          {game.notes.length ? (
-            <div class="stack">
-              {game.notes.map(x => (
-                <button class={'touch-item ' + (x === n ? 'chosen' : '')} onClick={() => select(x.id)}>
-                  <BookOpenText size={19} />
-                  <div>
-                    <strong>{x.title}</strong>
-                    <small>
-                      {x.body.slice(0, 140)}
-                      {x.body.length > 140 ? '…' : ''}
-                    </small>
-                  </div>
-                  {x === n && <Check size={17} />}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <Button label="Create a journal entry" icon={Plus} click={() => open('newNote')} />
-          )}
-          <div class="hint">
-            <Eye size={17} />
-            Players will see the full text and image of the selected entry.
-          </div>
-        </>
-      )}
-      {!net.display && !net.room && (
-        <small>
-          Open a player display or host an online room to share the handout. You can also queue it now.
-        </small>
-      )}
     </Modal>
   )
 }
@@ -1306,6 +1278,12 @@ export function SettingsMenu() {
             <ChevronRight size={16} />
           </button>
           <CheckLine
+            label="Group map tools"
+            hint="Show categories beside Pan and Ruler. Turn off for the original toolbar with More. This browser only."
+            value={groupedTools}
+            set={groupTools}
+          />
+          <CheckLine
             label="Scene strip"
             hint="Keep thumbnails at the bottom of the table."
             value={game.dock}
@@ -1453,161 +1431,259 @@ function MediaShelf() {
     </Section>
   )
 }
+function HelpTopic({ title, children }: { title: string; children: ComponentChildren }) {
+  return (
+    <details class="help-topic">
+      <summary>{title}</summary>
+      <div class="stack">{children}</div>
+    </details>
+  )
+}
+
 export function Help() {
+  const command = (group: string, item: string) => (groupedTools ? group : 'More') + ' → ' + item
+  const lights = groupedTools ? 'Lights' : 'More → Lights'
   return (
     <Modal
       title="Table guide"
       icon={CircleHelp}
+      cls="table-guide"
       footer={<Button primary label="Back to table" click={close} />}
     >
       <Section title="At the table">
         <p>
-          For a TV or projector, extend your desktop. Choose <strong>Player display → Open display</strong>{' '}
-          and move the window to the second screen. Double-click there for full screen. Use the eye on the
-          table to black out that screen.
+          <strong>F</strong> hides the side panels. Press it again to bring them back.
+          {groupedTools
+            ? ' Pan and Ruler stay on the left. Choose a category below them to open its tools.'
+            : ' More opens drawing tools, walls, lighting and token settings.'}{' '}
+          Switch layouts under <strong>Settings → Appearance → Group map tools</strong>.
         </p>
         <p>
-          For remote play, open <strong>Online</strong> on a running Adventure Frame server. Send your room
-          link to players, then assign each person a character. If you opened a file directly, use the
-          included server to host online.
-        </p>
-        <p>
-          Open <strong>Systems</strong> for a rules module, or keep the neutral sheet. Choose a name in
-          initiative for health and conditions, or use the three dots for the complete sheet.
+          <strong>B</strong> blacks out the TV and online views.
+          <strong> Space</strong> pauses token movement. Neither stops a torch clock.
         </p>
       </Section>
-      <Section title="Set up a session">
-        <p>
-          Click the campaign name to start a new game or export a backup. In the starter adventure, open{' '}
-          <strong>Scene notes</strong> at Emberfall Keep to begin. Save the lineup in{' '}
-          <strong>Initiative options → Saved encounters</strong>.
-        </p>
-        <p>
-          Under <strong>Audio → Scene sound cues</strong>, follow scene changes to recall the local score
-          and ambience. You can add your own short recordings under <strong>Soundboard</strong>.
-        </p>
-        <p>
-          For a tabletop TV, open <strong>Player display → Projector</strong>. Turn on automatic grid sizing
-          and enter the display diagonal. Check the three reference squares with a ruler. At one inch per
-          square they should span 76.2 mm. Use <strong>Map position</strong> before placing minis. Under{' '}
-          <strong>Areas</strong>, seat the party and rotate each card toward its player.
-        </p>
-      </Section>
-      <Section title="Workspace and turns">
-        <p>
-          Use the left toolbar for map tools. The right rail opens <strong>Scenes</strong>,{' '}
-          <strong>Journal</strong>, <strong>Files</strong> and <strong>Settings</strong>. Open{' '}
-          <strong>Scene settings → Map</strong> to preview grid opacity. Save the scene to apply your
-          changes.
-        </p>
-        <p>
-          Drag files into <strong>Files</strong> to organize artwork, handouts, music, sheets and PDF
-          references. Star items you use often. Choose <strong>Export player copy</strong> for a sheet
-          without private GM notes. Assigned online players get a filtered sheet.
-        </p>
-        <p>
-          Choose <strong>Play The Dawn Thief</strong> from the campaign menu to try Shadowdark. Start with{' '}
-          <strong>Journal → Embers Beneath the Sea</strong>. Take exploration turns clockwise, then choose{' '}
-          <strong>Start combat</strong> when a fight begins. <strong>End combat</strong> returns to the
-          paused crawl. <strong>Hide pane</strong> keeps turns running.
-        </p>
-      </Section>
-      <Section title="Map controls">
-        <p>
-          Drag a token or pan empty space. Zoom with the wheel or pinch. Use the cloud to paint fog and the
-          ruler to measure. Select the pin to ping. Right-click empty space to leave a tool. Undo works on
-          movement, walls, lights, assets, drawings and fog. Changing a map during live play covers the
-          replacement. Use <strong>Fog of war → Reveal</strong> to uncover it. Anything you already revealed
-          may have been saved by the players. <strong>GM free move</strong> ignores walls and grid snapping
-          until you switch scenes or click the badge. Players still follow movement rules.
-        </p>
-      </Section>
-      <Section title="Token actions and player view">
-        <p>
-          Right-click a token or hold it with the hand tool on a touchscreen. Choose an HP amount in the
-          center, then <strong>Damage</strong> or <strong>Heal</strong>. Use the other wedges for a torch,
-          visibility and conditions. Open <strong>Details</strong> to adjust the light or edit the
-          character.
-        </p>
-        <p>
-          Press <strong>Space</strong> to pause token movement for everyone, including the GM. Press it
-          again to resume. You can still adjust HP, run turns and pan. Torch clocks keep ticking.
-        </p>
-        <p>
-          <strong>Shift-click</strong> to center player maps on a point. <strong>Shift-drag</strong> to pan
-          the TV live and send the final view to online players. You can also choose{' '}
-          <strong>Pan player view</strong> on the left. The frame shows the connected TV’s view.
-        </p>
-        <p>
-          Drag on the display itself to pan just the TV. To prevent accidental movement under minis, use{' '}
-          <strong>Player display → Projector → Lock display dragging</strong>. Moving the camera turns off
-          active-token follow.
-        </p>
-      </Section>
-      <Section title="Map assets and secret pieces">
-        <p>
-          Click <strong>Map assets</strong> on the left. Choose a prop, pick artwork from Files or upload an
-          image. Set <strong>Place hidden</strong> before placing a secret. Click the map to place it. Use{' '}
-          <strong>Keep placing</strong> for repeated copies and Escape to finish.
-        </p>
-        <p>
-          Drag with the hand to move an asset. Click it to resize, rotate, hide or lock it. Use{' '}
-          <strong>Map assets → On map</strong> to edit locked or overlapping pieces. A visible asset still
-          needs a visible center. Draw a wall separately to block movement or sight.
-        </p>
-        <p>
-          Click a token and choose <strong>Hide token</strong> for this scene. It leaves player initiative,
-          sight and control until you reveal it. Use{' '}
-          <strong>Manage tokens → Place new tokens hidden</strong> for an ambush. Hiding the character in
-          Party affects all scenes.
-        </p>
-      </Section>
-      <Section title="Walls and torches">
-        <p>
-          Choose <strong>Scenes → New map</strong> for slate, parchment or an upload. Under{' '}
-          <strong>Walls</strong>, drag to draw a wall or room. Tap a wall with the door or window tool. The
-          hand opens and closes doors. Windows pass light and stop movement. Choose <strong>Adjust</strong>{' '}
-          to drag a corner.
-        </p>
-        <p>
-          Use <strong>Manage tokens</strong> to place a hero. Select a token and choose{' '}
-          <strong>Light & vision</strong> to change its radius, tint, darkvision or optional timer. A spent
-          torch goes out. Use <strong>Pass torch to</strong> to keep the remaining time when changing
-          bearers. The Shadowdark party timer runs separately. In <strong>Lighting</strong>, switch on{' '}
-          <strong>Animate torchlight</strong> to change flicker intensity and speed.{' '}
-          <strong>Settings → Performance → Battery</strong> keeps lights steady and reduces map resolution.
-        </p>
-        <p>
-          Under <strong>Lighting</strong>, choose Daylight or Darkness. Enable{' '}
-          <strong>Remember explored ground</strong> for dim terrain. The eye beside the grid previews party
-          or individual sight. Painted fog always covers a square. For a working example, try{' '}
-          <strong>Lighting → Try a torchlit dungeon</strong>.
-        </p>
-      </Section>
-      <Section title="Keyboard shortcuts">
-        {[
-          ['Pause / resume movement', 'Space'],
-          ['Next / previous turn', 'N · Shift + N'],
-          ['Token actions', 'Shift + F10'],
-          ['Center player view', 'Shift + click'],
-          ['Pan player view', 'Shift + drag'],
-          ['Previous / next scene', '← · →'],
-          ['Scene or battle map', 'M'],
-          ['Open dice / journal', 'D · J'],
-          ['Play or pause music', 'K'],
-          ['Soundboard', 'S'],
-          ['Toggle focus mode', 'F'],
-          ['Black out player view', 'B'],
-          ['Undo / redo map edit', 'Ctrl + Z · Ctrl + Y'],
-          ['Close or go back', 'Esc'],
-          ['Help', '?'],
-        ].map(([label, key]) => (
-          <div class="spread">
-            <small>{label}</small>
-            <kbd>{key}</kbd>
-          </div>
-        ))}
-      </Section>
+      <div class="help-topics">
+        <HelpTopic title="What does the player screen show?">
+          <p>
+            <strong>Overview</strong> previews the shared screen. Extend your desktop so only you see the GM
+            window. Choose <strong>Open display</strong>, move the new window to the TV and double-click
+            there for full screen. You can use the TV offline.
+          </p>
+          <p>
+            <strong>TV setup</strong> sizes, positions and locks the battle map.
+            <strong> Seat cards</strong> puts optional character information around the edges. Skip cards if
+            you use paper sheets.
+          </p>
+          <p>
+            <strong>Visibility</strong> controls public information, including turn order, rolls and enemy
+            HP. Sharing a handout or changing scenes also affects online players.
+          </p>
+          <p>
+            <strong>Share handout</strong> lets you pick up to eight images or journal entries. Two appear
+            side by side on a wide TV. Drag a corner to resize, then drag the item to move it.
+            <strong> Show to players</strong> shares the arrangement, including the full text of selected
+            entries.
+          </p>
+          <p>
+            Use <strong>Edit handouts</strong> for private changes or <strong>Arrange on TV</strong> for
+            live adjustments. Press <strong>Done</strong> on the TV to hide the handles.
+            <strong> End handouts</strong> restores the previous view.
+          </p>
+          <p>
+            <strong>Done</strong> leaves the TV running. <strong>Close display</strong> closes its window.
+          </p>
+          <Button label="Player display" icon={Monitor} click={() => open('display')} />
+        </HelpTopic>
+        <HelpTopic title="Physical miniatures">
+          <p>
+            For a printed grid, use <strong>{command('Map', 'Map settings')} → Align printed grid</strong>.
+            Trace three squares across and three down. Check the far edge and apply.
+          </p>
+          <p>
+            Open the TV in full screen. Under <strong>Player display → TV setup</strong>, turn on
+            <strong> Use physical miniatures</strong>. Under <strong>Grid size</strong>, enable automatic
+            sizing, enter the TV diagonal and check the three reference squares with a ruler. At one inch
+            per square they should span 76.2 mm. Use <strong>Map position</strong> to center the room.
+          </p>
+          <p>
+            Choose <strong>Lock table</strong> before placing your pieces. The TV cannot detect movement.
+            Use <strong>{groupedTools ? 'Tokens → Track miniatures' : 'Minis'}</strong> on the GM map to
+            tell it where the pieces are. In Individual mode select a seat or press <strong>1–9</strong> and
+            tap a destination. You can also move one party marker or paint manual fog. Doors, walls and
+            movement pause still apply.
+          </p>
+          <p>
+            Use <strong>Reposition miniatures</strong> to move the locked map. Lift pieces before moving,
+            replace them on their numbered rings, then choose <strong>Finish &amp; lock</strong>. Keep track
+            of unmarked pieces by hand.
+          </p>
+        </HelpTopic>
+        <HelpTopic title="Set up a session">
+          <p>
+            Click the campaign name to start a new game or export a backup. In the starter adventure, open{' '}
+            <strong>Scene notes</strong> at Emberfall Keep to begin. Save the lineup in{' '}
+            <strong>Initiative options → Saved encounters</strong>.
+          </p>
+          <p>
+            Under <strong>Audio → Scene sound cues</strong>, follow scene changes to recall the local score
+            and ambience. You can add your own short recordings under <strong>Soundboard</strong>.
+          </p>
+          <p>
+            Open <strong>Systems</strong> to choose a rules module or keep the neutral sheet. Click a name
+            in initiative for health and conditions. Use the three dots to open the complete sheet.
+          </p>
+          <p>
+            To play remotely, use <strong>Online room → Host online room</strong> on a running Adventure
+            Frame server. Send the link to your players and assign each person a character.
+          </p>
+        </HelpTopic>
+        <HelpTopic title="Workspace and turns">
+          <p>
+            Use the left toolbar for map tools. The right rail opens <strong>Scenes</strong>,{' '}
+            <strong>Journal</strong>, <strong>Files</strong> and <strong>Settings</strong>. Open{' '}
+            <strong>Scene settings → Map</strong> to preview grid opacity. Save the scene to apply your
+            changes.
+          </p>
+          <p>
+            Drag files into <strong>Files</strong> to organize artwork, handouts, music, sheets and PDF
+            references. Star items you use often. Choose <strong>Export player copy</strong> for a sheet
+            without private GM notes. Assigned online players get a filtered sheet.
+          </p>
+          <p>
+            Choose <strong>Play The Dawn Thief</strong> from the campaign menu to try Shadowdark. Start with{' '}
+            <strong>Journal → Embers Beneath the Sea</strong>. Take exploration turns clockwise, then choose{' '}
+            <strong>Start combat</strong> when a fight begins. <strong>End combat</strong> returns to the
+            paused crawl. <strong>Hide pane</strong> keeps turns running.
+          </p>
+        </HelpTopic>
+        <HelpTopic title="Map controls">
+          <p>
+            Drag a token or pan empty space. Zoom with the wheel or pinch. Choose{' '}
+            <strong>{groupedTools ? 'View → Fog of war' : 'Fog'}</strong> to paint fog,{' '}
+            <strong>{groupedTools ? 'Ruler' : 'Measure'}</strong> for distance or{' '}
+            <strong>{command('Draw', 'Ping the map')}</strong> to point something out. Right-click empty
+            space to leave a tool. Undo works on movement, walls, lights, assets, drawings and fog. Changing
+            a map during live play covers the replacement. Use <strong>Fog → Reveal</strong> to uncover it.
+            Anything you already revealed may have been saved by the players.{' '}
+            <strong>{command('Tokens', 'GM free move')}</strong> ignores walls and grid snapping until you
+            switch scenes or click the badge. Players still follow movement rules.
+          </p>
+        </HelpTopic>
+        <HelpTopic title="Token actions and player view">
+          <p>
+            Right-click a token or hold it with the hand tool on a touchscreen. Choose an HP amount in the
+            center, then <strong>Damage</strong> or <strong>Heal</strong>. Use the other wedges for a torch,
+            visibility and conditions. Open <strong>Details</strong> to adjust the light or edit the
+            character.
+          </p>
+          <p>
+            Press <strong>Space</strong> to pause token movement for everyone, including the GM. Press it
+            again to resume. You can still adjust HP, run turns and pan. Torch clocks keep ticking.
+          </p>
+          <p>
+            <strong>Shift-click</strong> to center player maps on a point. <strong>Shift-drag</strong> to
+            pan the TV live and send the final view to online players. You can also choose{' '}
+            <strong>{groupedTools ? 'View → Pan player view' : net.room ? 'Players' : 'Pan TV'}</strong> on
+            the left. The frame shows the connected TV’s view.
+          </p>
+          <p>
+            Drag an unlocked TV to pan just that view.{' '}
+            <strong>Map position → Fine adjustments → Block dragging on TV</strong> stops TV drags.{' '}
+            <strong>Lock table</strong> also protects the TV from GM camera commands.
+          </p>
+        </HelpTopic>
+        <HelpTopic title="Map assets and secret pieces">
+          <p>
+            Click <strong>{command('Map', 'Map assets')}</strong>. Choose a prop, pick artwork from Files or
+            upload an image. Set <strong>Place hidden</strong> before placing a secret. Click the map to
+            place it. Use <strong>Keep placing</strong> for repeated copies and Escape to finish.
+          </p>
+          <p>
+            Drag with the hand to move an asset. Click it to resize, rotate, hide or lock it. Use{' '}
+            <strong>Map assets → On map</strong> to edit locked or overlapping pieces. A visible asset still
+            needs a visible center. Draw a wall separately to block movement or sight.
+          </p>
+          <p>
+            Click a token and choose <strong>Hide token</strong> for this scene. It leaves player
+            initiative, sight and control until you reveal it. Use{' '}
+            <strong>{command('Tokens', 'Manage tokens')} → Place new tokens hidden</strong> for an ambush.
+            Hiding the character in Party affects all scenes.
+          </p>
+        </HelpTopic>
+        <HelpTopic title="Walls and doors">
+          <p>
+            Choose <strong>Scenes → New map</strong> for slate, parchment or an upload. Under{' '}
+            <strong>{groupedTools ? 'Walls' : 'More → Walls'}</strong>, drag to draw a wall or room. Tap a
+            wall with the door or window tool. The hand opens and closes doors. Windows pass light and stop
+            movement. Choose <strong>Adjust</strong> to drag a corner. <strong>Done</strong> hides the
+            construction lines.
+          </p>
+          <p>
+            Choose <strong>Door</strong> and turn on <strong>Locked</strong>, <strong>Secret</strong> or
+            both before placing it. Tap an existing door with that tool to change it. Secret doors look like
+            walls to players. Reveal and unlock a door before opening it. The GM can also right-click any
+            door marker to edit it.
+          </p>
+        </HelpTopic>
+        <HelpTopic title="Lights, vision and torches">
+          <p>
+            In <strong>{lights} → Place</strong>, tap to add a radial light or drag to set its range. Drag a
+            bulb to move it. Tap it to change brightness, color, range or shape.
+            <strong> Defaults</strong> sets up the next lights. Drag from a cone’s source to aim it as you
+            place it.
+          </p>
+          <p>
+            Under <strong>{lights} → Vision</strong>, choose a token. Sight range limits how far it can see.
+            Use 0 for unlimited distance on lit ground. Darkvision is the distance it can see without light.
+            Use 0 to require light. This gives the token no torch.
+          </p>
+          <p>
+            Turn on <strong>Global</strong> for a bright map. Walls and closed doors block sight. Turn it
+            off for darkness. <strong>Options → Manual</strong> lets you control visibility with painted fog
+            alone.
+          </p>
+          <p>
+            Use <strong>{command('Tokens', 'Manage tokens')}</strong> to place a hero. Select a token and
+            choose <strong>Light & vision</strong> to change its radius, tint, darkvision or optional timer.
+            A spent torch goes out. Use <strong>Pass torch to</strong> to keep the remaining time when
+            changing bearers. The Shadowdark party timer runs separately. In{' '}
+            <strong>{command('View', 'Lighting')}</strong>, switch on <strong>Animate torchlight</strong> to
+            change flicker intensity and speed. <strong>Settings → Performance → Battery</strong> keeps
+            lights steady and reduces map resolution.
+          </p>
+          <p>
+            Under <strong>Lighting</strong>, enable <strong>Remember explored ground</strong> for dim
+            terrain. <strong>{command('View', 'Preview player sight')}</strong> checks party or individual
+            sight. Painted fog always covers a square. For a working example, try{' '}
+            <strong>Lighting → Try a torchlit dungeon</strong>.
+          </p>
+        </HelpTopic>
+        <HelpTopic title="Keyboard shortcuts">
+          {[
+            ['Pause / resume movement', 'Space'],
+            ['Next / previous turn', 'N · Shift + N'],
+            ['Token actions', 'Shift + F10'],
+            ['Center player view', 'Shift + click'],
+            ['Pan player view', 'Shift + drag'],
+            ['Previous / next scene', '← · →'],
+            ['Scene or battle map', 'M'],
+            ['Open dice / journal', 'D · J'],
+            ['Play or pause music', 'K'],
+            ['Soundboard', 'S'],
+            ['Toggle focus mode', 'F'],
+            ['Black out player view', 'B'],
+            ['Undo / redo map edit', 'Ctrl + Z · Ctrl + Y'],
+            ['Close or go back', 'Esc'],
+            ['Help', '?'],
+          ].map(([label, key]) => (
+            <div class="spread">
+              <small>{label}</small>
+              <kbd>{key}</kbd>
+            </div>
+          ))}
+        </HelpTopic>
+      </div>
       <Section title="About Adventure Frame">
         <small>
           Five original scores and two starter adventures are included. Local play works offline. Export

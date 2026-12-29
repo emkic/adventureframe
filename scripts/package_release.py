@@ -61,6 +61,10 @@ def offline_zip():
     with ZipFile(path, "w", compression=ZIP_DEFLATED, compresslevel=9) as archive:
         for source, target in (
             ("release/Adventure Frame.html", "Adventure-Frame.html"),
+            ("scripts/guide/START-HERE.txt", "START-HERE.txt"),
+            ("release/Workshop-Guide.html", "Workshop-Guide.html"),
+            ("examples/The-Lantern-Key.adventure.json", "The-Lantern-Key.adventure.json"),
+            ("release/Handouts-Guide.html", "Handouts-Guide.html"),
             ("release/Adventure-Frame-Guide.html", "Adventure-Frame-Guide.html"),
             ("examples/The-Dawn-Thief.adventure.json", "The-Dawn-Thief.adventure.json"),
             ("docs/TABLETOP.md", "Tabletop-TV.md"),

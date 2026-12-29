@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact'
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { ArrowLeft, ImagePlus, X, type LucideIcon } from 'lucide-preact'
 import { back, close, failure, game, imageSrc, ui } from './state'
 import { clamp, timeLabel, torchLeft, type Actor, type Torch } from './model'
@@ -106,6 +106,7 @@ export function Modal({
   small = false,
   footer,
   cls = '',
+  dismiss,
 }: {
   title: string
   children?: ComponentChildren
@@ -114,9 +115,11 @@ export function Modal({
   small?: boolean
   footer?: ComponentChildren
   cls?: string
+  dismiss?: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const start = useRef(false)
+  const leave = dismiss || back
   useEffect(() => {
     const el = dialog.current!
     el.showModal()
@@ -133,18 +136,18 @@ export function Modal({
         start.current = e.target === dialog.current
       }}
       onClick={e => {
-        if (e.target === dialog.current && start.current) back()
+        if (e.target === dialog.current && start.current) leave()
       }}
       onCancel={e => {
         e.preventDefault()
-        back()
+        leave()
       }}
     >
       <div class="modal-inner">
         <header class="modal-head">
-          {ui.stack.length > 1 && <IconBtn label="Back" icon={ArrowLeft} onClick={back} />}
+          {ui.stack.length > 1 && !dismiss && <IconBtn label="Back" icon={ArrowLeft} onClick={back} />}
           {Icon && <Icon class="gold" size={22} />} <h2>{title}</h2>
-          <IconBtn label="Close" icon={X} size={21} onClick={close} />
+          <IconBtn label="Close" icon={X} size={21} onClick={dismiss || close} />
         </header>
         <div class="modal-body">{children}</div>
         {footer && <footer class="modal-foot">{footer}</footer>}
@@ -301,6 +304,7 @@ export function Num({
   max = 99999,
   step = 1,
   compact = false,
+  disabled = false,
 }: {
   label: string
   value: number
@@ -309,6 +313,7 @@ export function Num({
   max?: number
   step?: number
   compact?: boolean
+  disabled?: boolean
 }) {
   // Keep a draft only during typing. A preset or remote update can then
   // change the displayed value in the very same render as the underlying rule.
@@ -324,6 +329,7 @@ export function Num({
       <input
         aria-label={label}
         type="number"
+        disabled={disabled}
         inputMode={min >= 0 && step === 1 ? 'numeric' : 'decimal'}
         min={min}
         max={max}
@@ -418,6 +424,7 @@ export function FileBtn({
   icon: Icon = ImagePlus,
   cls = '',
   multiple = false,
+  disabled = false,
 }: {
   label: string
   accept?: string
@@ -425,6 +432,7 @@ export function FileBtn({
   icon?: LucideIcon
   cls?: string
   multiple?: boolean
+  disabled?: boolean
 }) {
   const ref = useRef<HTMLInputElement>(null)
   const [pending, set] = useState(false)
@@ -432,7 +440,7 @@ export function FileBtn({
     <>
       <Button
         label={pending ? 'Reading…' : label}
-        disabled={pending}
+        disabled={pending || disabled}
         cls={cls}
         icon={Icon}
         click={() => ref.current?.click()}
@@ -442,6 +450,7 @@ export function FileBtn({
         type="file"
         aria-label={label + ' file'}
         multiple={multiple}
+        disabled={disabled}
         accept={accept}
         ref={ref}
         onChange={async e => {
@@ -469,16 +478,22 @@ export function TorchTime({ timer }: { timer: Torch }) {
   const left = torchLeft(timer)
   return <span class={left < 300 ? 'red' : ''}>{timeLabel(left)}</span>
 }
-export function useSize<T extends HTMLElement>() {
+export function useSize<T extends HTMLElement>(layout?: boolean) {
   const ref = useRef<T>(null)
   const [size, set] = useState({ width: 0, height: 0 })
-  useEffect(() => {
+  // Read a changed tool panel before the next pointer event. Waiting for
+  // ResizeObserver alone can leave an old map scale for one frame.
+  useLayoutEffect(() => {
     const el = ref.current!
-    const measure = () => set({ width: el.clientWidth, height: el.clientHeight })
+    const measure = () => {
+      const width = el.clientWidth,
+        height = el.clientHeight
+      set(prev => (prev.width === width && prev.height === height ? prev : { width, height }))
+    }
     const obs = new ResizeObserver(measure)
     obs.observe(el)
     measure()
     return () => obs.disconnect()
-  }, [])
+  }, [layout])
   return [ref, size] as const
 }
