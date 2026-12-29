@@ -28,7 +28,7 @@ import { monitor } from './television'
 import { dragCenter, viewportOnMap, type PlacementGuide } from './tabletop'
 import { TokenHUD } from './token-hud'
 import { MiniatureBar, miniatureSeats, moveMiniature } from './miniatures'
-import { Barriers, Construction, WallPalette, toggleDoor, editDoor, DoorControls } from './barriers'
+import { Barriers, Construction, WallPalette, toggleDoor, editBarrier, DoorControls } from './barriers'
 import {
   BrickWall,
   Check,
@@ -497,7 +497,7 @@ export function MapSurface({
     let additions: Barrier[]
     if (!moved && !anchor && hit && (wallTool === 'door' || wallTool === 'window')) {
       if (hit.kind === 'door' && wallTool === 'door') {
-        editDoor(hit)
+        editBarrier(hit)
         return
       }
       additions = [opening(b, hit, p, wallTool)]
@@ -526,12 +526,19 @@ export function MapSurface({
     }
     change()
   }
-  function local(e: PointerEvent) {
+  function local(e: MouseEvent) {
     const rect = plane.current!.getBoundingClientRect()
     return {
       x: clamp((e.clientX - rect.left) / (rect.width || 1), 0, 0.9999999),
       y: clamp((e.clientY - rect.top) / (rect.height || 1), 0, 0.9999999),
     }
+  }
+  function inspectEdge(edge: Barrier) {
+    clearTimeout(holdTimer.current)
+    gesture.current = null
+    contacts.current.clear()
+    pick(tool)
+    editBarrier(edge)
   }
   function paint(p: Point, remove: boolean, cells: Set<string>) {
     const key = fogCell(b, p)
@@ -617,6 +624,16 @@ export function MapSurface({
         contacts.current.clear()
         showHUD({ id: token.id, ...first })
       }, 490)
+    }
+    if (host && !viewing && mode === 'walls' && e.pointerType === 'touch') {
+      const edge = hitWall(b, p, Math.max(0.2, (10 * cols) / w))
+      if (edge) {
+        clearTimeout(holdTimer.current)
+        holdTimer.current = window.setTimeout(() => {
+          if (gesture.current !== g || g.moved) return
+          inspectEdge(edge)
+        }, 490)
+      }
     }
     if (mode === 'measure') measure([p, p])
     if (mode === 'draw') sketch(g.path)
@@ -865,6 +882,18 @@ export function MapSurface({
         onContextMenu={e => {
           e.preventDefault()
           const token = (e.target as Element).closest<HTMLElement>('[data-token]')
+          if (
+            host &&
+            !viewing &&
+            (making || (tool === 'move' && !token && !placing && !placingAsset)) &&
+            plane.current?.contains(e.target as Element)
+          ) {
+            const edge = hitWall(b, local(e), Math.max(0.08, (8 * cols) / w))
+            if (edge) {
+              if (!ui.stack.length) inspectEdge(edge)
+              return
+            }
+          }
           if (host && !viewing && token?.dataset.token) {
             clearTimeout(holdTimer.current)
             gesture.current = null

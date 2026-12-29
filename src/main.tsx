@@ -32,7 +32,7 @@ import { AudioMenu, DiceMenu, SceneCues } from './tools'
 import { effect, playSceneCue, togglePlay } from './audio'
 import { AssetEditor, AssetLibrary } from './assets'
 import { BoardSettings, TokenManager, NewMap } from './map'
-import { DoorEditor } from './barriers'
+import { BarrierEditor } from './barriers'
 import { Lighting, TokenLighting, TokenVision } from './lights'
 import { MapLightEditor } from './map-lights'
 import {
@@ -113,9 +113,9 @@ function Panel() {
       return <Profile />
     case 'help':
       return <Help />
-    case 'door': {
+    case 'barrier': {
       const w = board().walls?.[Number(id)]
-      return w?.kind === 'door' ? <DoorEditor door={w} /> : null
+      return w ? <BarrierEditor key={id} edge={w} /> : null
     }
     case 'lighting':
       return <Lighting />

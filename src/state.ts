@@ -65,7 +65,7 @@ export type Menu =
   | 'boardSettings'
   | 'mapLight'
   | 'tokenVision'
-  | 'door'
+  | 'barrier'
   | 'lighting'
   | 'tokenLight'
   | 'tokens'

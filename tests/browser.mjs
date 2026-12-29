@@ -5278,3 +5278,27 @@ test('stationary light and carried light update independently during movement, m
     'The original scene retains both lights',
   )
 })
+
+import expeditionTests from './expedition.mjs'
+expeditionTests({
+  offlineTable,
+  make,
+  press,
+  btn,
+  see,
+  action,
+  dialog,
+  named,
+  checkText,
+  clicks,
+  eventually,
+  popup,
+  close,
+  asHost,
+  guest,
+  mapCommand,
+  boardAction,
+  pixels,
+  snap,
+  drag,
+})

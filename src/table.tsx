@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import {
   ArrowRight,
+  ArrowDownWideNarrow,
   AudioLines,
   BookOpen,
   BookOpenText,
@@ -507,6 +508,61 @@ export function Health({ a }: { a: Actor }) {
     </div>
   )
 }
+function InitiativeNumber({ a }: { a: Actor }) {
+  const [editing, edit] = useState(false)
+  const ref = useRef<HTMLInputElement>(null)
+  const crawl = phase(game) === 'crawl'
+  const rank = game.order.indexOf(a.id)
+  const value = crawl ? rank + 1 : a.initiative
+  const label = (crawl ? 'Crawling seat' : 'Initiative score') + ' · ' + a.name
+  useEffect(() => {
+    if (!editing || !ref.current) return
+    ref.current.value = String(value)
+    ref.current.focus()
+    ref.current.select()
+  }, [editing])
+  if (!editing)
+    return (
+      <button
+        class="initiative-number"
+        title={'Edit ' + label.toLowerCase()}
+        aria-label={'Edit ' + label}
+        onClick={() => edit(true)}
+      >
+        {value}
+      </button>
+    )
+  return (
+    <input
+      type="number"
+      ref={ref}
+      class="initiative-draft"
+      aria-label={label}
+      min={crawl ? 1 : -9999}
+      max={crawl ? game.order.length : 99999}
+      inputMode={crawl ? 'numeric' : 'decimal'}
+      onKeyDown={e => {
+        if (e.key === 'Enter' || e.key === 'Escape') {
+          e.preventDefault()
+          if (e.key === 'Escape') e.currentTarget.value = ''
+          e.currentTarget.blur()
+        }
+      }}
+      onBlur={e => {
+        edit(false)
+        const input = e.currentTarget
+        if (!Number.isFinite(input.valueAsNumber)) return
+        const next = clamp(Math.round(input.valueAsNumber), Number(input.min), Number(input.max))
+        if (next === value || rank < 0) return
+        if (crawl) {
+          game.order.splice(rank, 1)
+          game.order.splice(next - 1, 0, a.id)
+        } else a.initiative = next
+        change()
+      }}
+    />
+  )
+}
 function OrderRow({ a }: { a: Actor }) {
   const active = activeTurn(game) === a.id
   const hidden = a.hidden
@@ -516,14 +572,8 @@ function OrderRow({ a }: { a: Actor }) {
       : ''
   return (
     <div class={'order-row ' + (active ? 'active ' : '') + (a.hp === 0 ? 'down' : '')} key={a.id}>
+      <InitiativeNumber a={a} />
       <button class="row-action" aria-label={'Manage ' + a.name} onClick={() => open('quick', a.id)}>
-        <strong class="initiative-number">
-          {phase(game) === 'crawl'
-            ? game.order.indexOf(a.id) + 1
-            : phase(game) === 'combat'
-              ? a.initiative
-              : '–'}
-        </strong>
         <Face a={a} active={active} size={40} />
         <div class="actor-meta">
           <div class="actor-line">
@@ -646,6 +696,21 @@ export function Initiative() {
             <button onClick={finishCombat}>
               <Flag size={14} />
               End combat
+            </button>
+          )}
+          {!crawl && order.length > 1 && (
+            <button
+              aria-label="Sort tracker by score"
+              title="Sort by score and keep the current turn"
+              onClick={() => {
+                game.order = ordered(game)
+                  .sort((a, b) => b.initiative - a.initiative)
+                  .map(a => a.id)
+                change()
+              }}
+            >
+              <ArrowDownWideNarrow size={14} />
+              Sort
             </button>
           )}
           <button onClick={toggleTracker} aria-label="Hide combat pane">

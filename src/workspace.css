@@ -1037,3 +1037,33 @@
     padding-top: 2px;
   }
 }
+
+.order-row .initiative-number,
+.order-row .initiative-draft {
+  height: 36px;
+  padding: 0;
+  margin-left: 3px;
+  border-radius: 6px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.order-row .initiative-number {
+  min-width: 32px;
+  text-decoration: underline dotted color-mix(in srgb, currentColor 37%, transparent);
+  text-underline-offset: 4px;
+}
+.order-row .initiative-number:hover,
+.order-row .initiative-number:focus-visible {
+  background: var(--subtle);
+  color: var(--gold);
+}
+.order-row .initiative-draft {
+  width: 52px;
+  min-width: 0;
+  font-size: 16px;
+  appearance: textfield;
+}
+.initiative-draft::-webkit-inner-spin-button,
+.initiative-draft::-webkit-outer-spin-button {
+  appearance: none;
+}
