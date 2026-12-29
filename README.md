@@ -27,6 +27,8 @@ Only the host needs Node.js. No subscription, login or game account is required.
 5. If the group meets the ferryman in **The Gilded Stag**, open **Journal → A letter from the abbey** and choose **Show to players**. This shares the entire entry. Click **End handout** to return to the scene.
 6. Click the campaign title and choose **Export current** to keep a portable copy before closing. For your own game, open the same menu and enter a campaign name. Leave the starter adventure switch off for a blank roster.
 
+To compare clues, open **Player display → Overview → Share handout**. Choose up to eight images and journal entries. Two appear side by side on a landscape TV. Move and resize them in the private preview before sharing, or enable **Arrange on TV** to adjust the live view. See [Handouts on the tabletop](docs/TABLETOP.md#show-two-clues-side-by-side).
+
 ## Run a turn from the map
 
 Press **F** for **Focus**. Both side panels fold away. On a wide screen the active character and **Next turn** stay above the map. Open **Player display** with the monitor icon. Press **F** again to bring the panels back.

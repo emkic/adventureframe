@@ -15,6 +15,18 @@ For physical miniatures and paper sheets, start with **Overview** and **TV setup
 
 **Overview** shows the shared view. With the TV closed, it uses a sample widescreen size. Use **More → Preview player sight** on the GM map to inspect an individual character’s vision. The **Map position** navigator is a private GM tool that can show hidden map art.
 
+## Show two clues side by side
+
+Choose **Player display → Overview → Share handout**. Select a picture in **Artwork**, then a second picture or a **Journal** entry. You can upload several pictures at once. Each check mark adds an item to the private preview. Select it again to remove it. Only choose entries whose full text and artwork the players may see.
+
+**Automatic** puts two handouts side by side on a wide screen and stacks them on a tall screen. Up to eight can share a display. For more than two, the group fits into a grid. Use **Side by side** or **Stacked** to force a row or column. The arrow buttons change the order.
+
+For a custom layout, drag the lower-right corner to resize a handout, then drag it to move. A full-screen handout needs shrinking before it can move. The selector below the preview lets you reach an obscured item and bring it to the front. With a handout focused, press arrow keys to move it or Shift + arrow keys to resize it. **Position and size** takes percentages of the screen. **Auto arrange** resets the layout.
+
+**Show to players** replaces the map or scene temporarily. **Edit handouts** lets you work privately until you choose **Update display**. Under blackout, select **Keep hidden** and reveal when ready. Sharing from a single file or journal entry directly replaces the selection. Use the editor to add to it.
+
+For a touch TV or a second mouse, choose **Arrange on TV** in Overview. Each change is shared immediately on release, including with any online room. Only the local player window gets handles. Press **Done** there or **Finish arranging** on the GM screen. **End handouts** returns to the same locked map. Moving a handout never changes the grid scale.
+
 ## Before placing minis
 
 1. Extend the computer desktop in display settings. Mirroring would show private GM notes. Select **Battle map**. If the image includes printed grid lines, align them first.

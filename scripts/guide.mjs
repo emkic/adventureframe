@@ -11,7 +11,7 @@ if (!process.argv.includes('--captured')) {
     process.execPath,
     [
       '--test',
-      '--test-name-pattern=display overview|a seating preview|focus keeps|The Dawn Thief hybrid handoff|map props can be placed|the GM radial token HUD|Shift-click and pan player view|imported grid traces|miniature seats|hard table lock|offline Digital Table',
+      '--test-name-pattern=multiple handouts|display overview|a seating preview|focus keeps|The Dawn Thief hybrid handoff|map props can be placed|the GM radial token HUD|Shift-click and pan player view|imported grid traces|miniature seats|hard table lock|offline Digital Table',
       'tests/browser.mjs',
     ],
     {
@@ -141,6 +141,16 @@ for (const [index, source] of sections.entries()) {
         'ui-focus',
         'Focus mode',
         'Press F to tuck away the side panels. Advance the turn above the map or use N.',
+      ],
+      [
+        'handout-layout',
+        'Arrange handouts',
+        'Choose art and a journal entry. Drag the corner to resize either one in the private preview.',
+      ],
+      [
+        'handout-tv',
+        'Clues on the TV',
+        'The group sees both clues. End handouts brings back the locked map.',
       ],
       [
         'player-camera',

@@ -1,4 +1,5 @@
 import { rollDice } from '../server/dice.mjs'
+import type { HandoutSet } from './handouts'
 import { positionOnBoard as snapPoint, gridBounds, fogCell } from '../server/geometry.mjs'
 export { gridBounds, fogCell }
 
@@ -236,6 +237,7 @@ export type DisplaySettings = {
   image: string
   caption: string
   body: string
+  handouts?: HandoutSet
 }
 export type Mixer = {
   track: string

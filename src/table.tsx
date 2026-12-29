@@ -272,12 +272,12 @@ function TopActions() {
         {!game.display.blank && inHandout() ? (
           <button
             class="glass restore"
-            aria-label="End handout"
-            title="End handout"
+            aria-label={game.display.handouts?.others.length ? 'End handouts' : 'End handout'}
+            title="Return to the table"
             onClick={() => showHandout('')}
           >
             <X size={16} />
-            <span>End handout</span>
+            <span>{game.display.handouts?.others.length ? 'End handouts' : 'End handout'}</span>
           </button>
         ) : null}
       </div>

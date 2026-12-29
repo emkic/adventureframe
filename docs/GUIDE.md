@@ -103,7 +103,15 @@ On the right, open **Scenes → Scene settings**. Changes to the form take effec
 3. Enable **Show reference squares** and measure all three squares together. For one-inch squares they should span 76.2 mm. If needed, enter the actual measured width in millimeters, choose **Calibrate** and check again.
 4. If you want cards, arrange them now. **Reserve space for cards** keeps the map clear. In **TV setup → Map position**, drag the preview to center a room or use arrow keys to pan one square. Oversized maps crop to keep the scale.
 5. Turn on **Lock table** and place your miniatures. This fixes TV position, rotation, scale and margins. Lift pieces before unlocking to change maps or full screen. **Done** returns to your GM controls. **Close display** shuts the TV window.
-6. Press **B** to hide the TV and online views during preparation. Press it again to reveal them. Use **Overview → Share handout** to show artwork or a journal entry, then **End handout** to return to the game.
+6. Press **B** to hide the TV and online views during preparation. Press it again to reveal them.
+
+**Show several clues together**
+
+1. Choose **Player display → Overview → Share handout**. Select **Whisperwood** under **Artwork**, then **A letter from the abbey** under **Journal**. The preview is private. The entire selected entry, including its image, will be shared.
+2. **Automatic** puts two clues side by side on a horizontal TV. Select up to eight. Choose **Side by side** for one row or **Stacked** for one column. Select an item again to remove it.
+3. Drag the lower-right corner to resize a handout, then drag the handout into position. **Position and size** accepts percentages. **Auto arrange** restores the layout.
+4. Choose **Show to players**. While sharing, use **Edit handouts → Update display** to apply a new arrangement. Under blackout, **Keep hidden** prepares the selection for the next reveal. Online players see the published handouts too.
+5. For direct adjustment, choose **Arrange on TV**. Drag on the player screen and choose **Done** there to hide the handles. These changes go live on release. **End handouts** restores the previous view with the table lock intact.
 
 **Track miniatures** by choosing **Minis** on the left of the GM map. The TV cannot sense where the pieces are. In **Individual**, select a seat on the GM plan or press **1–9**. Tap the new position to move its sight and carried light. Open doors first and move in stages around corners. Drag to pan your own view. **Party marker** moves shared sight and light as a group, keeping individual token positions for later. **Manual fog** lets you paint **Cover** or **Reveal**. For painted fog alone, first cover any secrets and set **Lighting → Manual**.
 

@@ -33,6 +33,8 @@ async function checkText(loc, part) {
 // The guide embeds these comparisons. Capture them as JPEGs as well
 // so the readable, full-screen examples keep the offline guide small.
 const guideShots = new Set([
+  'handout-layout',
+  'handout-tv',
   'ui-overview',
   'ui-setup',
   'ui-focus',
@@ -1423,6 +1425,300 @@ test('torchlit vault projects party light and lets the GM preview an individual 
   await gm.reload()
   await see(gm, btn(gm, 'Close door 1'))
   assert.equal(await gm.locator('.torch-mark').count(), 2)
+  await gm.context().close()
+})
+
+const handoutRects = page =>
+  page
+    .locator('.handout-slot')
+    .evaluateAll(nodes =>
+      nodes.map(({ style: s }) => [s.left, s.top, s.width, s.height, s.zIndex].map(parseFloat)),
+    )
+test('multiple handouts combine art and journal entries in a private draft and return to the locked map', async () => {
+  const gm = await make(1440, 900)
+  await press(gm, 'Battle map')
+  const tv = await popup(gm)
+  await tv.setViewportSize({ width: 1440, height: 810 })
+  await action(gm, 'TV setup')
+  await clicks(gm, 'Use physical miniatures')
+  await clicks(gm, 'Lock table')
+  await eventually(async () => !(await tv.locator('.map-token').count()), 'Physical map ready')
+  const before = await tv.locator('.plane').boundingBox()
+  assert.ok(before)
+  await action(gm, 'Overview')
+  await action(gm, 'Share handout')
+  assert.ok(await btn(dialog(gm), 'Show to players').isDisabled())
+  await action(gm, 'Whisperwood')
+  await named(gm, 'Caption (optional)').fill('The old road')
+  await action(gm, 'Journal')
+  await dialog(gm).locator('.touch-item').filter({ hasText: 'A letter from the abbey' }).click()
+  await checkText(dialog(gm).locator('.handout'), 'Bring the ring')
+  assert.equal(await tv.locator('.handout').count(), 0)
+  assert.deepEqual(await tv.locator('.plane').boundingBox(), before)
+  await action(gm, 'Move handout earlier')
+  await checkText(dialog(gm).locator('.handout').first(), 'Bring the ring')
+  await action(gm, 'Move handout later')
+  await named(gm, 'Handout layout').selectOption('stack')
+  const stacked = await handoutRects(dialog(gm))
+  assert.ok(stacked[0][1] < stacked[1][1] && stacked[0][0] === stacked[1][0])
+  await named(gm, 'Handout layout').selectOption('auto')
+  await gm.mouse.move(1, 1)
+  await snap(gm, 'handout-layout')
+  await action(gm, 'Show to players')
+  await checkText(tv.locator('.handout').last(), 'Bring the ring')
+  await checkText(tv.locator('.handout').first(), 'The old road')
+  const pair = await handoutRects(tv)
+  assert.equal(pair.length, 2)
+  assert.ok(pair[0][0] + pair[0][2] < pair[1][0] && pair[0][1] === pair[1][1])
+  assert.equal(await tv.locator('.handout-move,.handout-bar,.plane').count(), 0)
+  await snap(tv, 'handout-tv')
+  await action(gm, 'Edit handouts')
+  await action(gm, 'Remove handout')
+  await named(gm, 'Shared title').fill('Draft only')
+  await action(gm, 'Cancel')
+  assert.deepEqual(await handoutRects(tv), pair)
+  assert.doesNotMatch(await tv.locator('body').innerText(), /Draft only|The missing courier/)
+  await action(gm, 'Edit handouts')
+  await drag(gm, btn(dialog(gm), 'Resize handout 1'), -66, -100)
+  await drag(gm, btn(dialog(gm), 'Move handout 1'), 45, 48)
+  assert.equal(await named(gm, 'Handout layout').inputValue(), 'custom')
+  const manual = await handoutRects(dialog(gm))
+  assert.ok(manual[0][0] > 5 && manual[0][1] > 10 && manual[0][2] < 43 && manual[0][3] < 80)
+  assert.equal(manual[0][4], 1)
+  await action(gm, 'Auto arrange')
+  await btn(dialog(gm), 'Move handout 1').press('Shift+ArrowLeft')
+  await btn(dialog(gm), 'Move handout 1').press('ArrowRight')
+  const nudged = await handoutRects(dialog(gm))
+  assert.ok(Math.abs(nudged[0][0] - pair[0][0] - 1) < 0.05)
+  await dialog(gm).getByText('Position and size', { exact: true }).click()
+  for (const [key, n] of [
+    ['Width', 31],
+    ['Height', 53],
+    ['Top', 25],
+    ['Left', 9],
+  ])
+    await named(gm, key + ' %').fill(String(n))
+  assert.deepEqual(await handoutRects(tv), pair)
+  await action(gm, 'Update display')
+  await eventually(async () => (await handoutRects(tv))[0][0] === 9, 'Manual positions applied')
+  assert.deepEqual((await handoutRects(tv))[0], [9, 25, 31, 53, 1])
+  await action(gm, 'End handouts')
+  await see(tv, tv.locator('.plane'))
+  assert.deepEqual(await tv.locator('.plane').boundingBox(), before)
+  await action(gm, 'TV setup')
+  assert.equal(await named(dialog(gm), 'Lock table').getAttribute('aria-checked'), 'true')
+  await gm.context().close()
+})
+
+test('handout TV controls require an active session, preserve key repeats and stop during blackout', async () => {
+  const gm = await make()
+  const tv = await popup(gm)
+  await tv.evaluate(() => {
+    window.framesSeen = []
+    addEventListener('message', e => {
+      if (e.data?.type === 'frame') window.framesSeen.push(e.data)
+    })
+  })
+  await action(gm, 'Share handout')
+  await action(gm, 'Whisperwood')
+  await action(gm, 'Moonrise Abbey')
+  await action(gm, 'Show to players')
+  await see(tv, tv.locator('.handout'))
+  const auto = await handoutRects(tv)
+  await action(gm, 'Arrange on TV')
+  const move = btn(tv, 'Move handout 1')
+  await move.focus()
+  for (let i = 0; i < 15; i++) await tv.keyboard.press('Shift+ArrowLeft')
+  await eventually(
+    async () => Math.abs((await handoutRects(dialog(gm)))[0]?.[2] - auto[0][2] + 15) < 0.05,
+    'Every adjustment reaches the GM',
+  )
+  await drag(tv, btn(tv, 'Resize handout 1'), -40, -120)
+  await drag(tv, move, 60, 68)
+  const moved = await handoutRects(tv)
+  await press(tv, 'Done')
+  await see(gm, btn(dialog(gm), 'Arrange on TV'))
+  await eventually(async () => !(await move.count()), 'No editing controls on the player view')
+  assert.deepEqual(await handoutRects(tv), moved)
+  await action(gm, 'Edit handouts')
+  await see(gm, btn(dialog(gm), 'Move handout 1'))
+  assert.deepEqual(await handoutRects(dialog(gm)), moved)
+  await action(gm, 'Cancel')
+  await action(gm, 'Arrange on TV')
+  await see(tv, move)
+  await tv.evaluate(() => {
+    const first = window.framesSeen.find(data => data.handoutSession)
+    const last = window.framesSeen.at(-1)
+    for (const [session, layout] of [
+      [first.handoutSession, { mode: 'auto' }],
+      [last.handoutSession, { mode: 'custom', boxes: [] }],
+    ])
+      window.opener.postMessage(
+        { type: 'handout-layout', channel: last.channel, session, layout },
+        location.origin,
+      )
+  })
+  await action(gm, 'Black out')
+  await see(tv, tv.locator('.blackout'))
+  assert.equal(await tv.locator('.handout,.handout-bar').count(), 0)
+  const hidden = await tv.evaluate(() => window.framesSeen.at(-1))
+  assert.equal(hidden.handoutSession, '')
+  assert.equal(hidden.frame.handouts, undefined)
+  assert.equal(hidden.frame.image, '')
+  await action(gm, 'Reveal screen')
+  await see(tv, tv.locator('.handout'))
+  assert.deepEqual(await handoutRects(tv), moved)
+  assert.equal(await move.count(), 0)
+  await action(gm, 'Arrange on TV')
+  await press(tv, 'Auto arrange')
+  await eventually(async () => (await handoutRects(tv))[0][2] === auto[0][2], 'Reset from the TV')
+  await action(gm, 'Done')
+  await eventually(async () => !(await move.count()), 'Closing Overview ends the session')
+  await press(gm, 'End handouts')
+  await see(tv, tv.locator('.projection'))
+  await gm.context().close()
+})
+
+test('offline handout uploads stay private behind blackout, adapt to different screens and reuse local artwork', async t => {
+  const { ctx, gm, unexpected } = await offlineTable(t)
+  const tv = await popup(gm)
+  await tv.evaluate(() => {
+    window.packets = []
+    addEventListener('message', e => {
+      if (e.data?.type === 'frame')
+        window.packets.push({
+          kind: e.data.frame.kind,
+          files: Object.keys(e.data.media),
+          ids: e.data.frame.ids,
+        })
+    })
+  })
+  await action(gm, 'Black out')
+  await see(tv, tv.locator('.blackout'))
+  await action(gm, 'Share handout')
+  await named(gm, 'Upload art file').setInputFiles(['public/art/face-0.webp', 'public/art/face-2.webp'])
+  await eventually(async () => (await handoutRects(dialog(gm))).length === 2, 'Both files selected')
+  await named(gm, 'Caption (optional)').fill('A traveller')
+  await named(gm, 'Handout layout').selectOption('row')
+  await action(gm, 'Keep hidden')
+  await action(gm, 'Edit handouts')
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [568, 320],
+    [768, 1024],
+    [1366, 768],
+  ]) {
+    await gm.setViewportSize({ width, height })
+    await see(gm, btn(dialog(gm), 'Keep hidden'))
+    assert.ok(
+      await dialog(gm).evaluate(d =>
+        Array.from(
+          d.querySelectorAll(
+            '.modal-inner,.modal-body,.modal-foot,.handout-workspace,.handout-library,.handout-heading',
+          ),
+        ).every(el => el.scrollWidth <= el.clientWidth + 1),
+      ),
+      'Controls fit ' + width,
+    )
+  }
+  await action(gm, 'Cancel')
+  assert.deepEqual(
+    await tv.evaluate(() =>
+      window.packets.every(p => p.kind === 'blank' && !p.files.length && !p.ids.length),
+    ),
+    true,
+  )
+  await tv.setViewportSize({ width: 600, height: 900 })
+  await action(gm, 'Reveal screen')
+  await checkText(tv.locator('.handout'), 'A traveller')
+  await tv.waitForFunction(
+    () =>
+      Array.from(document.querySelectorAll('.handout img')).filter(
+        i => i.src.startsWith('data:image/') && i.naturalWidth,
+      ).length === 2,
+  )
+  const row = await handoutRects(tv)
+  assert.ok(row[0][0] < row[1][0] && row[0][1] === row[1][1])
+  await action(gm, 'Edit handouts')
+  await named(gm, 'Handout layout').selectOption('auto')
+  await action(gm, 'Update display')
+  await eventually(async () => (await handoutRects(tv))[1][1] > 40, 'Portrait layouts stack by default')
+  await action(gm, 'Arrange on TV')
+  await drag(tv, btn(tv, 'Resize handout 1'), -75, -92)
+  await press(tv, 'Done')
+  await see(gm, btn(dialog(gm), 'Arrange on TV'))
+  const sent = await tv.evaluate(() =>
+    window.packets.filter(p => p.kind === 'handout').flatMap(p => p.files),
+  )
+  assert.equal(sent.length, 2)
+  assert.equal(new Set(sent).size, 2)
+  await action(gm, 'Edit handouts')
+  await action(gm, 'Auto arrange')
+  for (const name of [
+    'Whisperwood',
+    'Emberfall Keep',
+    'Moonrise Abbey',
+    'The Iron Gate',
+    'The Gilded Stag',
+    'Taproom',
+    'Stone Circle',
+  ])
+    await action(gm, name)
+  await checkText(dialog(gm).locator('[role=alert]'), 'up to 8')
+  assert.equal((await handoutRects(dialog(gm))).length, 8)
+  await action(gm, 'Remove handout')
+  assert.equal((await handoutRects(dialog(gm))).length, 7)
+  assert.equal(await dialog(gm).locator('[role=alert]').count(), 0)
+  await action(gm, 'Cancel')
+  assert.equal((await handoutRects(tv)).length, 2)
+  assert.deepEqual(unexpected, [])
+  await ctx.close()
+})
+
+test('online handout viewers receive published content and layout only, with passive controls', async () => {
+  const gm = await make()
+  const player = await guest(await asHost(gm))
+  const frames = []
+  player.on('response', async res => {
+    if (res.url().endsWith('/api/sync') && res.status() === 200) {
+      try {
+        const data = await res.json()
+        if (data.frame) frames.push(data.frame)
+      } catch {}
+    }
+  })
+  await close(gm)
+  const tv = await popup(gm)
+  await action(gm, 'Share handout')
+  await named(gm, 'Upload art file').setInputFiles({
+    name: 'Surprise-identity.webp',
+    mimeType: 'image/webp',
+    buffer: await readFile('public/art/face-3.webp'),
+  })
+  await see(gm, named(gm, 'Caption (optional)'))
+  await named(gm, 'Caption (optional)').fill('The keeper')
+  await action(gm, 'Journal')
+  await dialog(gm).locator('.touch-item').filter({ hasText: 'A letter from the abbey' }).click()
+  await named(gm, 'Shared title').fill('A coded letter')
+  assert.equal(await player.locator('.handout').count(), 0)
+  await action(gm, 'Show to players')
+  await checkText(player.locator('.handout'), 'Bring the ring')
+  await checkText(player.locator('.handout'), 'The keeper')
+  await action(gm, 'Arrange on TV')
+  await drag(tv, btn(tv, 'Resize handout 1'), -117, -84)
+  await eventually(async () => (await handoutRects(player))[0]?.[2] < 43, 'Online size follows the TV')
+  assert.deepEqual(await handoutRects(player), await handoutRects(tv))
+  assert.equal(await player.locator('.handout-bar,.handout-move,.handout-resize').count(), 0)
+  assert.ok(frames.some(f => f.kind === 'handout' && f.handouts?.layout.mode === 'custom'))
+  assert.doesNotMatch(
+    JSON.stringify(frames),
+    /handoutSession|Surprise-identity|A letter from the abbey|The missing courier/,
+  )
+  await action(gm, 'Black out')
+  await see(player, player.locator('.blackout'))
+  assert.equal(await player.locator('.handout').count(), 0)
+  await player.context().close()
   await gm.context().close()
 })
 
@@ -4028,7 +4324,7 @@ test('imported grid traces a private 3 × 3 sample, aligns fog and snapping, kee
   await gm.context().close()
 })
 
-test('offline Digital Table carries a timed torch through a door, combat and back to the same crawl', async t => {
+async function offlineTable(t) {
   const ctx = await browser.newContext({
     offline: true,
     serviceWorkers: 'block',
@@ -4058,6 +4354,10 @@ test('offline Digital Table carries a timed torch through a door, combat and bac
     await listen(gm)
     await gm.goto(local)
   }
+  return { ctx, gm, unexpected }
+}
+test('offline Digital Table carries a timed torch through a door, combat and back to the same crawl', async t => {
+  const { ctx, gm, unexpected } = await offlineTable(t)
   await gm.getByTitle('Switch campaign').click()
   await action(gm, 'Play The Dawn Thief')
   await see(gm, gm.locator('.phase-crawl'))

@@ -49,6 +49,9 @@ For a short Shadowdark adventure, choose the campaign title > Play The Dawn Thie
 Press J to read Embers Beneath the Sea. See docs/GUIDE.md for the first scene.
 
 Player display > Overview previews the TV. Done leaves the TV running.
+Choose Share handout and select two clues to show them side by side.
+Drag their corners to resize them in the preview. Choose Show to players.
+Arrange on TV enables direct adjustments. End handouts restores the map.
 Visibility controls shared information on the TV and online. Seat cards >
 Seat party adds optional character cards. Skip them if using paper sheets.
 For one-inch squares, open TV setup > Grid size. Enable auto-sizing and enter

@@ -17,7 +17,7 @@ import {
 const { outputFiles } = await build({
   stdin: {
     contents:
-      "export * from './src/model'; export * from './src/storage'; export * from './src/tabletop'; export * from './src/catalog'; export * from './src/props'; export * from './src/grid'; export * from './src/vision'",
+      "export * from './src/model'; export * from './src/storage'; export * from './src/tabletop'; export * from './src/catalog'; export * from './src/props'; export * from './src/grid'; export * from './src/vision'; export * from './src/handouts'",
     resolveDir: fileURLToPath(new URL('../', import.meta.url)),
   },
   bundle: true,
@@ -26,6 +26,16 @@ const { outputFiles } = await build({
   format: 'esm',
 })
 const {
+  handoutBoxes,
+  readLayout,
+  autoLayout,
+  maxHandouts,
+  minHandoutSide,
+  storeHandouts,
+  displayedItems,
+  addToLayout,
+  removeFromLayout,
+  adjustHandout,
   newCampaign,
   startCombat,
   endCombat,
@@ -919,4 +929,101 @@ test('seat cards disclose only opted-in resources and find the next eligible pub
   assert.equal(nextSeat(c, order), '')
   c.display.initiative = false
   assert.equal(nextSeat(c, publicOrder(c, c.actors)), '')
+})
+
+test('handouts tile on landscape and portrait screens without overlap and respect explicit rows and stacks', () => {
+  for (const aspect of [16 / 9, 9 / 16, 1, 3, 0.25]) {
+    for (let count = 1; count <= maxHandouts; count++) {
+      for (const mode of ['auto', 'row', 'stack']) {
+        const boxes = handoutBoxes(count, { mode }, aspect)
+        assert.equal(boxes.length, count)
+        assert.deepEqual(readLayout({ mode: 'custom', boxes }, count)?.boxes, boxes)
+        for (const [i, b] of boxes.entries()) {
+          assert.equal(b.z, i)
+          if (mode === 'row') assert.equal(b.y, boxes[0].y)
+          if (mode === 'stack') assert.equal(b.x, boxes[0].x)
+          for (const a of boxes.slice(0, i)) assert.ok(a.x + a.w <= b.x || a.y + a.h <= b.y)
+        }
+        if (mode === 'auto' && count === 2) {
+          assert.equal(boxes[0].y === boxes[1].y, aspect >= 1)
+          assert.equal(boxes[0].x === boxes[1].x, aspect < 1)
+        }
+      }
+    }
+  }
+})
+test('manual handout edits stay on screen, bring the moved item forward and preserve other handouts', () => {
+  let layout = adjustHandout(handoutBoxes(2, autoLayout, 16 / 9), 0, true, -1, -1)
+  assert.equal(layout.boxes[0].w, minHandoutSide)
+  assert.equal(layout.boxes[0].z, 1)
+  assert.equal(layout.boxes[1].z, 0)
+  layout = adjustHandout(layout.boxes, 0, false, 10, 10)
+  assert.equal(layout.boxes[0].x, 1 - minHandoutSide)
+  layout = adjustHandout(layout.boxes, 0, true, 10, 10)
+  assert.deepEqual(readLayout(layout, 2), layout)
+  assert.deepEqual(handoutBoxes(2, layout, 0.5), layout.boxes)
+  const more = addToLayout(layout)
+  assert.deepEqual(more.boxes.slice(0, 2), layout.boxes)
+  assert.equal(more.boxes[2].z, 2)
+  assert.deepEqual(removeFromLayout(more, 2), layout)
+  const fewer = removeFromLayout(more, 1)
+  assert.deepEqual(
+    fewer.boxes.map(b => b.z),
+    [0, 1],
+  )
+  assert.equal(removeFromLayout(removeFromLayout(fewer, 0), 0).mode, 'auto')
+  assert.equal(readLayout(layout, 1), null)
+  for (const bad of [{ w: NaN }, { h: Infinity }, { x: -1 }, { w: 0 }, { x: 1 }, { z: 0 }, { z: 0.5 }])
+    assert.equal(
+      readLayout({ mode: 'custom', boxes: [{ ...layout.boxes[0], ...bad }, layout.boxes[1]] }, 2),
+      null,
+    )
+})
+test('handout sets round-trip through backups, protect shared uploads and reject broken geometry or content', async () => {
+  const c = newCampaign()
+  const key = 'e'.repeat(28)
+  c.files[key] = {
+    id: key,
+    name: 'Private name',
+    audio: false,
+    aspect: 1,
+    duration: 0,
+    src: 'data:image/png;base64,AAAA',
+  }
+  const items = [
+    { image: '', caption: 'Note', body: 'Meet me here' },
+    { image: key, caption: 'A map', body: '' },
+  ]
+  const layout = adjustHandout(handoutBoxes(2, autoLayout, 16 / 9), 1, true, -0.1, -0.2)
+  storeHandouts(
+    c.display,
+    items.map(it => ({ ...it, key: 'secret' })),
+    layout,
+  )
+  assert.deepEqual(displayedItems(c.display), items)
+  assert.equal(removeMedia(c, key), false)
+  c.display.handouts.others[0].gmOnly = 'Unshared notes'
+  c.display.handouts.layout = structuredClone(layout)
+  c.display.handouts.layout.boxes[0].title = 'Hidden title'
+  const backup = await readBackup(campaignBackup(c))
+  assert.deepEqual(backup.display.handouts, { others: [items[1]], layout })
+  for (const change of [
+    s => s.others.push(...Array(maxHandouts).fill(items[0])),
+    s => (s.others[0].image = 'https://example.invalid/image.webp'),
+    s => (s.others[0].body = 'X'.repeat(50001)),
+    s => (s.others[0] = { image: '', body: '', caption: 'Title only' }),
+    s => (s.layout.boxes[0].x = 1),
+    s => s.layout.boxes.pop(),
+    s => (s.layout.mode = 'unknown'),
+  ]) {
+    const copy = structuredClone(backup)
+    change(copy.display.handouts)
+    assert.throws(() => parseCampaign(JSON.stringify(copy)), /handout/)
+  }
+  storeHandouts(c.display, items.slice(0, 1))
+  assert.equal(c.display.handouts, undefined)
+  assert.deepEqual(displayedItems(c.display), items.slice(0, 1))
+  assert.equal(removeMedia(c, key), true)
+  storeHandouts(c.display, [])
+  assert.deepEqual(displayedItems(c.display), [])
 })

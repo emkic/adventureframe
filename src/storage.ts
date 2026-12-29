@@ -1,3 +1,4 @@
+import { content, maxHandouts, readLayout } from './handouts'
 import {
   ambiences,
   explorationSize,
@@ -681,6 +682,27 @@ export function parseCampaign(raw: string, files?: Campaign['files']): Campaign 
     m = c.mixer,
     t = c.torch
   if (d) {
+    if (d.handouts !== undefined) {
+      const set = d.handouts
+      requireData(
+        (d.image || d.body) &&
+          safeRecord(set) &&
+          array(set.others, maxHandouts - 1) &&
+          set.others.every(
+            item =>
+              safeRecord(item) &&
+              images.includes(item.image) &&
+              item.image !== 'paper' &&
+              string(item.caption) &&
+              string(item.body, 50000) &&
+              (item.image || item.body),
+          ),
+        'handouts',
+      )
+      const layout = readLayout(set.layout, set.others.length + 1)
+      requireData(layout, 'handout layout')
+      d.handouts = { others: set.others.map(content), layout }
+    }
     if (d.tableLock !== undefined) {
       const lock = d.tableLock
       requireData(

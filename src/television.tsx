@@ -26,6 +26,7 @@ import {
   change,
   game,
   inHandout,
+  clearHandouts,
   imageSrc,
   net,
   open,
@@ -360,7 +361,7 @@ export function TVSetup() {
               label="Show battle map"
               cls="small"
               click={() => {
-                d.image = d.caption = d.body = ''
+                clearHandouts()
                 game.view = 'board'
                 change()
               }}

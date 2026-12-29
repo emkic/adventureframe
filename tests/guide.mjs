@@ -66,6 +66,8 @@ try {
   for (const label of [
     'GM view',
     'Player display',
+    'Arrange handouts',
+    'Clues on the TV',
     'GM camera',
     'TV camera',
     'Preview the display',
@@ -112,6 +114,8 @@ try {
     'Track miniatures',
     'Reposition miniatures',
     'Follow play',
+    'Arrange on TV',
+    'Edit handouts',
   ])
     assert.ok(guideText.includes(control))
   assert.ok(!guideText.includes('Shift + Space'))

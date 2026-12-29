@@ -32,6 +32,7 @@ import { rollDice } from '../server/dice.mjs'
 import { recordExploration } from './lighting'
 import { tokenStart } from './vision'
 import { lockTable, placementPieces, type Reposition } from './tabletop'
+import { storeHandouts, autoLayout, type Handout, type HandoutLayout } from './handouts'
 
 export let game: Campaign
 export type Menu =
@@ -85,6 +86,7 @@ export const ui = {
   mobile: false,
   sidebarHidden: false,
   calibrate: false,
+  handoutSession: '',
   reposition: null as Reposition | null,
   ignoreWalls: false,
   // Moves are valid only for one uninterrupted period of play.
@@ -240,7 +242,8 @@ export async function switchGame(target: Campaign | string) {
     ui.camera = null
     ui.temporary = volatile
     c.display.blank = false
-    c.display.image = c.display.caption = c.display.body = ''
+    ui.handoutSession = ''
+    storeHandouts(c.display, [])
     ui.focused = false
     ui.libraryFolder = ''
     ui.librarySelection = ''
@@ -284,7 +287,7 @@ export function chooseScene(
   }
   game.scene = id
   game.view = view
-  game.display.image = game.display.body = game.display.caption = ''
+  clearHandouts()
   game.display.offset = { x: 0, y: 0 }
   game.display.zoom = 100
   if (game.autoCue && scene().cue) hooks.cue()
@@ -388,12 +391,27 @@ export function placeOnMap(id: string) {
   if (id) change()
 }
 export function showHandout(image: string, caption = '', body = '') {
-  Object.assign(game.display, { image, caption, body, blank: false })
+  if (image || body) game.display.blank = false
+  shareHandouts(image || body ? [{ image, caption, body }] : [])
+}
+export function clearHandouts() {
+  ui.handoutSession = ''
+  storeHandouts(game.display, [])
+}
+export function shareHandouts(items: Handout[], layout: HandoutLayout = autoLayout) {
+  ui.handoutSession = ''
+  storeHandouts(game.display, items, layout)
   change()
-  toast(image || body ? 'Handout on the player view' : 'Returned to the table')
+  const label = items.length === 1 ? 'Handout' : items.length + ' handouts'
+  toast(
+    !items.length
+      ? 'Returned to the table'
+      : label + (game.display.blank ? ' ready behind blackout' : ' on the player view'),
+  )
 }
 export const inHandout = () => !!(game.display.image || game.display.body)
 export function toggleBlackout() {
+  ui.handoutSession = ''
   game.display.blank = !game.display.blank
   change()
 }

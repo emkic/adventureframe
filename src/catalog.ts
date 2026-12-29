@@ -168,7 +168,8 @@ export function items(c: Campaign): LibraryItem[] {
 export function references(c: Campaign, id: string) {
   const used: string[] = []
   if (c.avatar === id) used.push('GM profile')
-  if (c.display.image === id) used.push('Player display')
+  if (c.display.image === id || c.display.handouts?.others.some(item => item.image === id))
+    used.push('Player display')
   if (c.mixer.track === id) used.push('Music player')
   for (const a of c.actors) if (a.portrait === id) used.push(a.name)
   for (const n of c.notes) if (n.image === id) used.push(n.title)

@@ -14,12 +14,10 @@ import {
   Copy,
   Crown,
   Download,
-  Eye,
   EyeOff,
   Feather,
   Gauge,
   Grid3X3,
-  Image,
   Images,
   Library,
   Map,
@@ -78,7 +76,6 @@ import {
   go,
   imageSrc,
   importGame,
-  inHandout,
   net,
   open,
   refresh,
@@ -138,14 +135,17 @@ export function ArtLibrary({
   set,
   faces = false,
   all = false,
+  checked,
 }: {
   value: string
   set: (id: string) => void
   faces?: boolean
   all?: boolean
+  checked?: string[]
 }) {
   const [q, search] = useState('')
   const [folder, pick] = useState('')
+  const picked = (k: string) => (checked ? checked.includes(k) : k === value)
   const media = Object.values(game.files).filter(f => !f.audio && !f.pdf)
   const group = faces
     ? [...portraits.map((f, i) => ['Portrait ' + (i + 1), f]), ...media.map(m => [m.name, m.id])]
@@ -165,6 +165,7 @@ export function ArtLibrary({
       action={
         <FileBtn
           label={faces ? 'Upload portrait' : 'Upload art'}
+          multiple={!!checked}
           cls="small"
           onFile={f => upload(f, set)}
         />
@@ -209,15 +210,15 @@ export function ArtLibrary({
               key={k + i}
               title={name}
               aria-label={name}
-              class={'art-choice ' + (value === k ? 'picked' : '')}
-              aria-pressed={k === value}
+              class={'art-choice ' + (picked(k) ? 'picked' : '')}
+              aria-pressed={picked(k)}
               onClick={() => set(k)}
             >
               <img loading="lazy" src={imageSrc(k)} alt="" />
               {!faces && (
                 <>
                   <b>{name}</b>
-                  {k === value && <Check size={14} />}
+                  {picked(k) && <Check size={14} />}
                 </>
               )}
             </button>
@@ -835,92 +836,6 @@ export function Weather() {
         <small>Weather and light appear on player screens. Sound is independent.</small>
       </Section>
       <Button label="Scene sound cue" icon={Volume2} click={() => open('cues', s.id)} />
-    </Modal>
-  )
-}
-export function Handouts() {
-  const [art, pick] = useState(game.display.image || scene().art)
-  const [caption, edit] = useState('')
-  const [group, tab] = useState('Artwork')
-  const [note, select] = useState(game.notes[0]?.id)
-  const n = game.notes.find(x => x.id === note)
-  function send() {
-    if (group === 'Artwork') showHandout(art, caption)
-    else if (n) showHandout(n.image, n.title, n.body)
-    back()
-  }
-  return (
-    <Modal
-      title="Show a handout"
-      icon={Image}
-      footer={
-        <>
-          {inHandout() && (
-            <Button
-              label="End handout"
-              click={() => {
-                showHandout('')
-                back()
-              }}
-            />
-          )}
-          <div class="fill" />
-          <Button
-            label="Show to players"
-            primary
-            icon={Monitor}
-            click={send}
-            disabled={group === 'Journal' && (!n || !(n.body || n.image))}
-          />
-        </>
-      }
-    >
-      <Tabs items={['Artwork', 'Journal']} value={group} set={tab} />
-      {group === 'Artwork' ? (
-        <>
-          <div class="preview-picture">
-            <img src={imageSrc(art)} alt="Selected handout" />
-          </div>
-          <Field
-            label="Caption (optional)"
-            value={caption}
-            set={edit}
-            placeholder="Shown below the image"
-          />
-          <ArtLibrary value={art} set={pick} all />
-        </>
-      ) : (
-        <>
-          {game.notes.length ? (
-            <div class="stack">
-              {game.notes.map(x => (
-                <button class={'touch-item ' + (x === n ? 'chosen' : '')} onClick={() => select(x.id)}>
-                  <BookOpenText size={19} />
-                  <div>
-                    <strong>{x.title}</strong>
-                    <small>
-                      {x.body.slice(0, 140)}
-                      {x.body.length > 140 ? '…' : ''}
-                    </small>
-                  </div>
-                  {x === n && <Check size={17} />}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <Button label="Create a journal entry" icon={Plus} click={() => open('newNote')} />
-          )}
-          <div class="hint">
-            <Eye size={17} />
-            Players will see the full text and image of the selected entry.
-          </div>
-        </>
-      )}
-      {!net.display && !net.room && (
-        <small>
-          Open a player display or host an online room to share the handout. You can also queue it now.
-        </small>
-      )}
     </Modal>
   )
 }
@@ -1548,6 +1463,17 @@ export function Help() {
           <p>
             <strong>Visibility</strong> controls public information, including turn order, rolls and enemy
             HP. Sharing a handout or changing scenes also affects online players.
+          </p>
+          <p>
+            <strong>Share handout</strong> lets you pick up to eight images or journal entries. Two appear
+            side by side on a wide TV. Drag a corner to resize, then drag the item to move it.
+            <strong> Show to players</strong> shares the arrangement, including the full text of selected
+            entries.
+          </p>
+          <p>
+            Use <strong>Edit handouts</strong> for private changes or <strong>Arrange on TV</strong> for
+            live adjustments. Press <strong>Done</strong> on the TV to hide the handles.
+            <strong> End handouts</strong> restores the previous view.
           </p>
           <p>
             <strong>Done</strong> leaves the TV running. <strong>Close display</strong> closes its window.

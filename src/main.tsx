@@ -2,6 +2,7 @@ import { PerformanceMenu, initPerformance } from './performance'
 import { render } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
 import { Files } from './files'
+import { Handouts } from './handout-editor'
 import { Header, Rail, Stage, Sidebar } from './table'
 import { Sigil } from './bits'
 import { sounds, torchLeft } from './model'
@@ -37,7 +38,6 @@ import {
   Confirmation,
   EditScene,
   Editor,
-  Handouts,
   Help,
   Journal,
   Profile,
@@ -166,7 +166,7 @@ function onKey(e: KeyboardEvent) {
   }
   if (sheet()) {
     if (
-      ['display', 'reposition'].includes(sheet()!.name) &&
+      ['display', 'reposition', 'handouts'].includes(sheet()!.name) &&
       e.key.toLowerCase() === 'b' &&
       !e.metaKey &&
       !e.ctrlKey &&

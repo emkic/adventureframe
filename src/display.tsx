@@ -34,6 +34,7 @@ import {
   aimCamera,
   hooks,
   change,
+  clearHandouts,
   game,
   inHandout,
   net,
@@ -49,6 +50,8 @@ import { builtIn } from './storage'
 import { Button, CheckLine, Modal, Sigil, TorchTime, useSize } from './bits'
 import { Backdrop, RollToast } from './art'
 import { MapSurface, type Pin } from './map'
+import { HandoutStage } from './handout-stage'
+import { autoLayout, displayedItems, readLayout, storeHandouts, type HandoutLayout } from './handouts'
 
 const origin = location.protocol === 'file:' || location.origin === 'null' ? '*' : location.origin
 const orphaned = 'This player window has lost its GM. Reopen it from Player display.'
@@ -73,6 +76,30 @@ export function initDisplay() {
       (origin !== '*' && e.origin !== origin)
     )
       return
+    if (e.data.type === 'handout-layout') {
+      // Only the GM can supply content. The current display may return
+      // coordinates while the GM explicitly allows this editing session.
+      if (
+        !net.display ||
+        !ui.handoutSession ||
+        ui.handoutSession !== e.data.session ||
+        !inHandout() ||
+        game.display.blank
+      )
+        return
+      if (e.data.done === true) {
+        ui.handoutSession = ''
+        refresh()
+        hooks.updateTV()
+        return
+      }
+      const items = displayedItems(game.display)
+      const layout = readLayout(e.data.layout, items.length)
+      if (!layout) return
+      storeHandouts(game.display, items, layout)
+      change()
+      return
+    }
     if (e.data.type === 'pan') {
       const p = e.data.center
       if (
@@ -110,13 +137,23 @@ export async function sendDisplay() {
   if (!external || external.closed || !net.display) return
   const { frame, media } = shot
   const fresh = Object.fromEntries(Object.entries(media).filter(([name]) => !sent.has(name)))
-  external.postMessage({ type: 'frame', channel, frame, media: fresh }, origin)
+  external.postMessage(
+    {
+      type: 'frame',
+      channel,
+      frame,
+      media: fresh,
+      handoutSession: frame.kind === 'handout' ? ui.handoutSession : '',
+    },
+    origin,
+  )
   sent = new Set(Object.keys(media))
 }
 export function closeDisplay() {
   if (external && !external.closed) external.close()
   external = null
   net.display = false
+  ui.handoutSession = ''
   // Preserve a view where pieces may already have been put back.
   if (ui.reposition) endReposition(ui.reposition.step !== 'move')
   reportDisplay(null)
@@ -320,7 +357,25 @@ export function DisplayMenu() {
   const d = game.display
   const handout = inHandout()
   const board = game.view === 'board'
-  const showing = d.blank ? 'Blackout' : handout ? 'Handout' : board ? 'Battle map' : 'Scene artwork'
+  const count = (d.handouts?.others.length || 0) + 1
+  const showing = d.blank
+    ? 'Blackout'
+    : handout
+      ? count > 1
+        ? count + ' handouts'
+        : 'Handout'
+      : board
+        ? 'Battle map'
+        : 'Scene artwork'
+  useLayoutEffect(
+    () => () => {
+      if (ui.handoutSession) {
+        ui.handoutSession = ''
+        hooks.updateTV()
+      }
+    },
+    [tab],
+  )
   return (
     <Modal
       title="Player display"
@@ -390,9 +445,9 @@ export function DisplayMenu() {
             <div class="wrap screen-sharing">
               {handout ? (
                 <Button
-                  label="End handout"
+                  label={count > 1 ? 'End handouts' : 'End handout'}
                   click={() => {
-                    d.image = d.caption = d.body = ''
+                    clearHandouts()
                     change()
                   }}
                 />
@@ -408,20 +463,37 @@ export function DisplayMenu() {
                 />
               )}
               <Button
-                label="Share handout"
+                label={handout ? 'Edit handouts' : 'Share handout'}
                 icon={Image}
-                disabled={d.blank}
                 click={() => open('handouts')}
               />
-              {net.display && 'getScreenDetails' in window && !d.tableLock && (
+              {handout && net.display && !d.blank && (
+                <button
+                  class={'btn' + (ui.handoutSession ? ' primary' : '')}
+                  aria-pressed={!!ui.handoutSession}
+                  onClick={() => {
+                    ui.handoutSession = ui.handoutSession ? '' : uid()
+                    refresh()
+                    hooks.updateTV()
+                  }}
+                >
+                  <Move size={16} />
+                  {ui.handoutSession ? 'Finish arranging' : 'Arrange on TV'}
+                </button>
+              )}
+              {net.display && 'getScreenDetails' in window && !d.tableLock && !handout && (
                 <Button label="Move to second screen" icon={ScreenShare} click={() => void placeWindow()} />
               )}
             </div>
             <p class="screen-instruction">
-              {d.blank ? (
+              {ui.handoutSession ? (
+                'Drag the handouts or their corners directly on the TV. Choose Done there to hide the handles.'
+              ) : d.blank ? (
                 'Press B to show the ' +
-                (handout ? 'handout' : board ? 'battle map' : 'scene artwork') +
+                (handout ? (count > 1 ? 'handouts' : 'handout') : board ? 'battle map' : 'scene artwork') +
                 ' again. Movement and clocks continue during blackout.'
+              ) : handout && net.display ? (
+                'Edit handouts to add, move or resize them privately. Arrange on TV lets you adjust them directly on the display.'
               ) : d.tableLock ? (
                 'The TV map stays fixed. Lift your pieces before changing screens or entering full screen.'
               ) : !net.display ? (
@@ -523,6 +595,7 @@ export function TurnRibbon({
 }
 type StageProps = {
   frame: Frame
+  arrange?: (layout: HandoutLayout) => void
   src: (s: string) => string
   screen?: ScreenReport
   still?: boolean
@@ -537,6 +610,7 @@ type StageProps = {
 }
 export function PlayerStage({
   frame: f,
+  arrange,
   src,
   screen,
   still,
@@ -554,15 +628,13 @@ export function PlayerStage({
   if (f.kind === 'blank') return <div class="blackout" aria-label="Screen blacked out" />
   if (f.kind === 'handout')
     return (
-      <div class={'handout ' + (f.body ? 'with-text' : '')}>
-        {f.image && <img src={src(f.image)} alt={f.scene || 'Handout'} />}
-        {(f.scene || f.body) && (
-          <div>
-            <h1>{f.scene}</h1>
-            {f.body && <p>{f.body}</p>}
-          </div>
-        )}
-      </div>
+      <HandoutStage
+        key={arrange ? 'editing' : 'published'}
+        items={[{ image: f.image, caption: f.scene, body: f.body }, ...(f.handouts?.others || [])]}
+        layout={f.handouts?.layout || autoLayout}
+        src={src}
+        arrange={arrange}
+      />
     )
   return (
     <div
@@ -643,6 +715,19 @@ export function PlayerStage({
   )
 }
 export function Display({ id }: { id: string }) {
+  const [session, edit] = useState('')
+  // The TV is the only editor during this session. Apply key repeats and
+  // successive drags immediately, even while the GM is returning a frame.
+  const [placement, place] = useState<{ session: string; layout: HandoutLayout } | null>(null)
+  function sendLayout(layout?: HandoutLayout) {
+    if (!session || !window.opener || window.opener.closed) return
+    window.opener.postMessage(
+      { type: 'handout-layout', channel: id, session, layout, done: !layout },
+      origin,
+    )
+    if (layout) place({ session, layout })
+    else edit('')
+  }
   const [preview, previewAt] = useState<{ id: string; p: Point } | null>(null)
   const [frame, show] = useState<Frame | null>(null),
     [lost, setLost] = useState(false),
@@ -677,6 +762,7 @@ export function Display({ id }: { id: string }) {
       if (e.data.type !== 'frame') return
       previewAt(null)
       const data = e.data.frame as Frame
+      edit(data.kind === 'handout' ? e.data.handoutSession || '' : '')
       Object.assign(files.current, e.data.media)
       for (const k of Object.keys(files.current)) if (!data.ids.includes(k)) delete files.current[k]
       show(data)
@@ -738,7 +824,7 @@ export function Display({ id }: { id: string }) {
     return () => resize.disconnect()
   }, [frame?.kind, frame?.calibrate, frame?.boardId, frame?.tableLocked])
   async function fullscreen() {
-    if (frame?.tableLocked) return
+    if (frame?.tableLocked || session) return
     try {
       if (document.fullscreenElement) await document.exitFullscreen()
       else await document.documentElement.requestFullscreen()
@@ -749,7 +835,7 @@ export function Display({ id }: { id: string }) {
   }
   return (
     <div
-      class={'audience ' + (hud ? '' : 'idle')}
+      class={'audience ' + (hud || session ? '' : 'idle')}
       onDblClick={fullscreen}
       onPointerMove={wake}
       onPointerDown={wake}
@@ -762,7 +848,12 @@ export function Display({ id }: { id: string }) {
         </div>
       ) : (
         <PlayerStage
-          frame={frame}
+          frame={
+            session && placement?.session === session
+              ? { ...frame, handouts: { others: frame.handouts?.others || [], layout: placement.layout } }
+              : frame
+          }
+          arrange={session ? sendLayout : undefined}
           screen={locked.current}
           src={k => files.current[k] || builtIn(k)}
           previewCenter={preview?.id === frame.boardId ? preview.p : null}
@@ -775,7 +866,13 @@ export function Display({ id }: { id: string }) {
           }}
         />
       )}
-      {frame?.kind !== 'blank' && !frame?.tableLocked && (
+      {session && !lost && (
+        <div class="glass handout-bar">
+          <Button label="Auto arrange" click={() => sendLayout(autoLayout)} />
+          <Button label="Done" primary click={() => sendLayout()} />
+        </div>
+      )}
+      {!session && frame?.kind !== 'blank' && !frame?.tableLocked && (
         <button
           class="fullscreen-btn glass"
           aria-label="Toggle full screen"

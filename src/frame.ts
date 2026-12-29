@@ -22,6 +22,7 @@ import {
 } from './model'
 import { audioState, currentTrack, player } from './audio'
 import { game, imageSrc, inHandout, publicRoll, scene, ui } from './state'
+import { content, type HandoutSet } from './handouts'
 import { pins, type Pin } from './map'
 import { readData } from './storage'
 import { dynamic, isLit, partySight, visibility, visionKey, type Sight } from './vision'
@@ -92,6 +93,7 @@ export type Frame = {
   sky: Mood
   image: string
   body: string
+  handouts?: HandoutSet
   showTitle: boolean
   pin: Pin | null
   torch: Torch | null
@@ -387,6 +389,13 @@ async function renderView(
     sky: normal ? s.sky : 'Clear',
     image: ref(kind === 'handout' ? d.image : kind === 'art' ? s.art : ''),
     body: kind === 'handout' ? d.body : '',
+    handouts:
+      kind === 'handout' && d.handouts
+        ? {
+            layout: d.handouts.layout,
+            others: d.handouts.others.map(item => ({ ...content(item), image: ref(item.image) })),
+          }
+        : undefined,
     showTitle: d.title && !s.hideTitle,
     pin: !online && selected && !guide ? pin : null,
     torch: normal && c.system === 'shadow' && d.torch && torchStarted(c.torch) ? c.torch : null,
