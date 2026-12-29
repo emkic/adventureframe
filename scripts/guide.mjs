@@ -249,3 +249,23 @@ const full = text('scripts/guide/index.html').replace(/@@(\w+)@@/g, (_, key) => 
 assert.ok(!full.includes('@@'))
 writeFileSync('release/Adventure-Frame-Guide.html', full, { mode: 0o644 })
 console.log('Wrote illustrated guide in English', full.length)
+
+// These two walkthroughs use captures from their practice sessions. Keep
+// them in the guide build so no screenshots enter the running application.
+for (const name of ['Workshop', 'Handouts']) {
+  const dir = 'scripts/guide/' + name.toLowerCase()
+  const parts = {
+    icon: data('public/art/icon-192.png'),
+    inter: values.inter,
+    cinzel: values.cinzel,
+    crimson: values.crimson,
+    adventure: data('examples/The-Lantern-Key.adventure.json', 'application/json'),
+    steps: JSON.stringify(JSON.parse(text(dir + '/steps.json'))).replace(/<(?=\/script)/gi, '\\u003c'),
+  }
+  const page = text(dir + '/index.html')
+    .trimEnd()
+    .replace(/@@photo_([a-z0-9-]+)@@/g, (_, key) => data(dir + '/' + key + '.jpg', 'image/jpeg'))
+    .replace(/@@(\w+)@@/g, (tag, key) => parts[key] ?? tag)
+  assert.ok(!page.includes('@@'), 'Unresolved placeholder in ' + name)
+  writeFileSync('release/' + name + '-Guide.html', page)
+}

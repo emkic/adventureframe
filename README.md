@@ -6,6 +6,8 @@ A browser tabletop for in-person, online and mixed groups. Start with a blank sy
 
 Published v1.3.0 downloads · [Offline edition](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.3.0/Adventure-Frame-Offline.zip) · [Multiplayer host](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.3.0/Adventure-Frame.zip) · [All downloads and checksums](https://github.com/emkic/adventureframe/tree/downloads/v1.3.0)
 
+**Try the new map tools.** Click the campaign name, choose **Import backup** and open [The Lantern Key](examples/The-Lantern-Key.adventure.json). This practice campaign has a locked door, a secret entrance, two heroes with different sight ranges and a pair of journal clues. Run `npm run guide` to build the offline ZIP with the interactive **Workshop** and **Handouts** walkthroughs.
+
 ![The GM table at Emberfall Keep, with scene thumbnails, initiative and sound controls](https://raw.githubusercontent.com/emkic/adventureframe/downloads/v1.3.0/Adventure-Frame.png)
 
 ## Choose a way to play

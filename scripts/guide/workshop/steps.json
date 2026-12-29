@@ -1,0 +1,203 @@
+[
+  [
+    "Start",
+    "The Lantern Key",
+    [
+      "Find the key, open the vault and discover who is waiting above the north stair. Each view here comes from the same practice campaign.",
+      "Save the practice map. In Adventure Frame, click the campaign name, choose <b>Import backup</b> and select <b>The-Lantern-Key.adventure.json</b>. It opens as a separate game.",
+      "Choose <b>Player display → Open display</b>. Drag the second window to the TV and double-click it for full screen."
+    ],
+    "Before trying a new build, use <b>Export current</b> in your usual version. A fresh browser profile keeps the trial separate.",
+    [
+      [
+        "main",
+        "GM screen",
+        "The GM sees both heroes, a scout in the gallery and the unlit rooms around them."
+      ],
+      [
+        "tv",
+        "Player display",
+        "The players see the lit floor and the blue beam at the stair. The scout is still hidden."
+      ]
+    ]
+  ],
+  [
+    "Tools",
+    "Keep the map clear",
+    [
+      "<b>Pan</b> moves pieces or drags the map. <b>Ruler</b> measures distance. Both stay above the tool categories.",
+      "Click <b>Tokens</b> for miniatures and movement. <b>View</b> has fog and player sight. <b>Draw</b> has ink, erasing and pings. <b>Map</b> has props, grid and map settings.",
+      "Press the right arrow to open a category. Use up and down to choose a tool, Enter to select it and Escape to close the list."
+    ],
+    "Prefer the earlier toolbar? Turn off <b>Settings → Appearance → Group map tools</b>. This changes only your browser.",
+    [
+      [
+        "tools",
+        "Tokens open",
+        "The list opens beside the map tools. The GM can pause movement here or press Space."
+      ],
+      [
+        "main",
+        "Closed",
+        "The extra list disappears when you choose a tool or press Escape."
+      ]
+    ]
+  ],
+  [
+    "Walls",
+    "Build behind the scenes",
+    [
+      "Choose <b>Walls</b> to see the vault’s edges. Drag with <b>Wall</b> for one segment or <b>Room</b> for a rectangle. <b>Adjust</b> moves shared corners.",
+      "For a new doorway, choose <b>Door</b>, turn on <b>Locked</b>, <b>Secret</b> or both, then tap an edge. Tap an existing door to edit it.",
+      "Choose <b>Done</b>. Only the small GM door markers remain. Leave the doors closed in this exercise."
+    ],
+    "Construction lines stay private. Changes to what players can see take effect immediately. Press <b>B</b> for blackout while you prepare.",
+    [
+      [
+        "walls",
+        "Building",
+        "The construction lines follow the walls, stairs and four pillars."
+      ],
+      [
+        "main",
+        "Playing",
+        "The purple eye marks the secret north door. The red lock marks the south door."
+      ],
+      [
+        "tv",
+        "Player display",
+        "Neither the construction lines nor the GM door controls appear on the TV."
+      ]
+    ]
+  ],
+  [
+    "Lights",
+    "Place a light",
+    [
+      "Open <b>Lights</b>. The amber bulb lights the center of the room. The blue cone points north. A third lamp sits behind the locked south door.",
+      "Click a bulb to set its brightness, color, bright radius and total range. Drag the bulb to move it. Choose <b>Cancel</b> to leave a light as it was.",
+      "To add a radial light, click empty ground or drag out its range. Choose <b>Defaults → Cone</b> and drag to aim the next one."
+    ],
+    "Use <b>Undo</b> if you added a lamp. The blue beam should reach the top of the staircase.",
+    [
+      [
+        "lights",
+        "GM screen",
+        "Only the GM sees the bulbs. Lights stay on the map when you leave this mode."
+      ],
+      [
+        "adjust",
+        "Light settings",
+        "The amber light is at 95% brightness. It fades from 10 ft to 20 ft."
+      ],
+      [
+        "tv",
+        "Player display",
+        "The closed doors stop the beam and hide the third lamp."
+      ]
+    ]
+  ],
+  [
+    "Vision",
+    "Look through each hero’s eyes",
+    [
+      "Choose <b>Lights → Vision</b> and click Lyra. Her <b>Sight range</b> is 45 ft. Her <b>Darkvision</b> lets her see 10 ft even without a light.",
+      "Theron needs light and can see up to 25 ft. Use <b>Lights → Preview</b> and select each name to compare. Choose <b>Exit preview</b> when you finish.",
+      "The TV combines the party’s sight. The preview lets you check one character privately."
+    ],
+    "Set sight range to <b>0</b> for unlimited distance on lit ground. Set darkvision to <b>0</b> to require light. Walls still block sight.",
+    [
+      [
+        "lyra",
+        "Lyra",
+        "Lyra can see farther up the illuminated north stair."
+      ],
+      [
+        "theron",
+        "Theron",
+        "Theron’s shorter range cuts the beam off sooner."
+      ],
+      [
+        "range",
+        "Vision settings",
+        "Darkvision belongs to the observer. Other characters need their own sight or a light source."
+      ]
+    ]
+  ],
+  [
+    "Global",
+    "Light the room",
+    [
+      "Choose <b>Lights → Global</b>. The floor inside the heroes’ sight becomes bright. Look at the shadows behind the pillars.",
+      "The scout stays hidden because the secret door is closed. The lamp behind the locked south door stays out of sight too.",
+      "Select <b>Global</b> again to return to darkness, then choose <b>Done</b>."
+    ],
+    "If the TV is dark, check for an uncovered party token with sight. Painted fog still hides the ground under global illumination.",
+    [
+      [
+        "tv",
+        "Darkness",
+        "Only light sources and personal darkvision reveal ground."
+      ],
+      [
+        "global",
+        "Global illumination",
+        "The same camera shows the bright hall. Walls, pillars and both doors still block sight."
+      ]
+    ]
+  ],
+  [
+    "Clues",
+    "Lay out two clues",
+    [
+      "Choose <b>Player display → Overview → Share handout → Journal</b>. Select <b>A ledger in blue ink</b> and <b>A scrap of felt</b>.",
+      "Choose <b>Show to players</b>. On a wide TV the pair sits side by side. Use <b>Edit handouts</b> to drag or resize a clue privately, then <b>Update display</b>.",
+      "For live adjustments on the second screen, choose <b>Arrange on TV</b> and finish with <b>Done</b>. Choose <b>End handouts</b> to return to the map."
+    ],
+    "For a physical table, calibrate in <b>TV setup</b> and use <b>Lock table</b> before placing miniatures. The map stays aligned while you show clues.",
+    [
+      [
+        "handouts",
+        "Two clues",
+        "The ledger gives a name. The scrap of felt points to the key beneath the southeast pillar."
+      ],
+      [
+        "tv",
+        "Return to map",
+        "End handouts restores the previous map."
+      ]
+    ]
+  ],
+  [
+    "Doors",
+    "Reveal the scout",
+    [
+      "With <b>Pan</b> selected, click the red south lock. Turn off <b>Locked door</b>, turn on <b>Open door</b> and choose <b>Save door</b>.",
+      "When the players call Brin’s name, click the purple eye above the north stair. Turn off <b>Secret door</b>, turn on <b>Open door</b> and save.",
+      "The beam reaches the scout. Click <b>Undo</b> to close the north door again. You can repeat the exercise by importing a fresh copy."
+    ],
+    "To reveal a secret entrance while keeping it locked, clear <b>Secret door</b>, leave <b>Locked door</b> on and save.",
+    [
+      [
+        "locked",
+        "South lock",
+        "Unlock the south door to open it."
+      ],
+      [
+        "hidden",
+        "North secret",
+        "Reveal the north doorway to open it."
+      ],
+      [
+        "tv",
+        "Before",
+        "The two closed doors hide both corridors."
+      ],
+      [
+        "open",
+        "After",
+        "The blue light now reaches Brin in the north gallery. The red light reaches the south steps."
+      ]
+    ]
+  ]
+]

@@ -9,7 +9,7 @@ await mkdir(folder, { recursive: true })
 const b = await chromium.launch({ executablePath })
 const errs = []
 try {
-  const html = await readFile('release/Adventure-Frame-Guide.html')
+  let html = await readFile('release/Adventure-Frame-Guide.html')
   const p = await b.newPage()
   p.on('pageerror', err => errs.push(err.message))
   await p.route('**/*', r =>
@@ -134,6 +134,37 @@ try {
   ])
     assert.ok(guideText.includes(control))
   assert.ok(!guideText.includes('Shift + Space'))
+  for (const [name, count] of [
+    ['Workshop', 8],
+    ['Handouts', 6],
+  ]) {
+    html = await readFile('release/' + name + '-Guide.html')
+    await p.goto('http://127.0.0.1:37832/' + name + '-Guide.html')
+    const steps = p.locator('nav button')
+    assert.equal(await steps.count(), count)
+    for (const step of await steps.all()) {
+      await step.click()
+      const views = p.locator('figure .tabs button')
+      if (name === 'Workshop') assert.ok((await views.count()) >= 2)
+      const checkImages = () =>
+        p.locator('figure img').evaluateAll(async images => {
+          await Promise.all(images.map(im => im.decode()))
+          return images.filter(im => im.naturalWidth && im.alt).length
+        })
+      if (name === 'Handouts') assert.equal(await checkImages(), 2)
+      for (const view of await views.all()) {
+        await view.click()
+        assert.equal(await checkImages(), 1)
+      }
+    }
+    if (name === 'Workshop') {
+      const saved = p.waitForEvent('download')
+      await p.locator('a[download]').click()
+      const copy = await readFile(await (await saved).path())
+      assert.ok(copy.equals(await readFile('examples/The-Lantern-Key.adventure.json')))
+    }
+    console.log(name, count, 'walkthrough steps verified')
+  }
   assert.deepEqual(errs, [])
   console.log(
     'Guide OK, all 16 lighting views, tokens, player camera, hidden object comparisons, zoom, chapter list, table, offline fonts and backup download verified',
