@@ -62,6 +62,9 @@ def offline_zip():
         for source, target in (
             ("release/Adventure Frame.html", "Adventure-Frame.html"),
             ("scripts/guide/START-HERE.txt", "START-HERE.txt"),
+            ("release/Expedition-Guide.html", "Expedition-Guide.html"),
+            ("examples/Wayfarer.calendar.json", "Wayfarer.calendar.json"),
+            ("docs/EXPEDITION.md", "Travel-and-Camp.md"),
             ("release/Workshop-Guide.html", "Workshop-Guide.html"),
             ("examples/The-Lantern-Key.adventure.json", "The-Lantern-Key.adventure.json"),
             ("release/Handouts-Guide.html", "Handouts-Guide.html"),

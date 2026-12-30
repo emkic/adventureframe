@@ -11,7 +11,7 @@ if (!process.argv.includes('--captured')) {
     process.execPath,
     [
       '--test',
-      '--test-name-pattern=grouped tools|offline wall building|fixed map lights|token vision limits|multiple handouts|display overview|a seating preview|focus keeps|The Dawn Thief hybrid handoff|map props can be placed|the GM radial token HUD|Shift-click and pan player view|imported grid traces|miniature seats|hard table lock|offline Digital Table',
+      '--test-name-pattern=expedition •|grouped tools|offline wall building|fixed map lights|token vision limits|multiple handouts|display overview|a seating preview|focus keeps|The Dawn Thief hybrid handoff|map props can be placed|the GM radial token HUD|Shift-click and pan player view|imported grid traces|miniature seats|hard table lock|offline Digital Table',
       'tests/browser.mjs',
     ],
     {
@@ -250,19 +250,40 @@ assert.ok(!full.includes('@@'))
 writeFileSync('release/Adventure-Frame-Guide.html', full, { mode: 0o644 })
 console.log('Wrote illustrated guide in English', full.length)
 
-// These two walkthroughs use captures from their practice sessions. Keep
-// them in the guide build so no screenshots enter the running application.
-for (const name of ['Workshop', 'Handouts']) {
+// Reuse the side-by-side viewer and keep screenshots out of the application.
+// Each walkthrough embeds only the photos its chapters actually reference.
+for (const name of ['Workshop', 'Handouts', 'Expedition']) {
   const dir = 'scripts/guide/' + name.toLowerCase()
+  const expedition = name === 'Expedition'
+  const filename = expedition ? 'Wayfarer.calendar.json' : 'The-Lantern-Key.adventure.json'
+  const steps = JSON.parse(text(dir + '/steps.json'))
+  const pictures = {}
+  if (name !== 'Handouts') {
+    for (const step of steps)
+      for (const [key] of step[4]) {
+        if (!Object.hasOwn(pictures, key))
+          pictures[key] = data(
+            expedition ? resolve(folder, 'expedition-' + key + '.jpg') : dir + '/' + key + '.jpg',
+            'image/jpeg',
+          )
+      }
+  }
   const parts = {
     icon: data('public/art/icon-192.png'),
     inter: values.inter,
     cinzel: values.cinzel,
     crimson: values.crimson,
-    adventure: data('examples/The-Lantern-Key.adventure.json', 'application/json'),
-    steps: JSON.stringify(JSON.parse(text(dir + '/steps.json'))).replace(/<(?=\/script)/gi, '\\u003c'),
+    title: expedition ? 'Travel and camp' : 'The Lantern Key',
+    edition: expedition
+      ? '1.5 Preview &nbsp; / &nbsp; Travel and camp'
+      : 'Digital Table &nbsp; / &nbsp; Workshop',
+    filename,
+    save: expedition ? 'calendar' : 'practice map',
+    adventure: data('examples/' + filename, 'application/json'),
+    steps: JSON.stringify(steps).replace(/<(?=\/script)/gi, '\\u003c'),
+    pictures: JSON.stringify(pictures),
   }
-  const page = text(dir + '/index.html')
+  const page = text(expedition ? 'scripts/guide/workshop/index.html' : dir + '/index.html')
     .trimEnd()
     .replace(/@@photo_([a-z0-9-]+)@@/g, (_, key) => data(dir + '/' + key + '.jpg', 'image/jpeg'))
     .replace(/@@(\w+)@@/g, (tag, key) => parts[key] ?? tag)

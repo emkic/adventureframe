@@ -1,9 +1,29 @@
-Adventure Frame 1.4    /    The Digital Table    /    Workshop
+Adventure Frame 1.5 Preview    /    Travel and camp
 
 START WITH A COPY
 In your usual version, select the campaign name and choose Export current.
 Keep this backup. A fresh browser profile separates this build from campaigns
 already saved on your computer. Some browsers share storage between files.
+
+TRY THE NEW TOOLS
+1. Extract this ZIP and open Adventure-Frame.html in a desktop browser.
+   Open Expedition-Guide.html beside it. Both files work offline.
+2. On the right, choose Travel. Set Danger level for the scene. In Calendar,
+   choose Import & export > Import calendar. Open Wayfarer.calendar.json,
+   edit the months if you like and select Save calendar.
+3. Open Player display > Open display and move that window to your TV.
+   Choose Announce on the GM screen. Pick a font, position and text size.
+   Choose Show announcement when ready. End announcement clears it.
+4. In Travel > Hex travel, try Start hex travel. Choose Party and tap two
+   hexes. Use Hide, Opaque and Dim to compare cover. Reveal clears tiles.
+5. Select the campaign name and choose Play The Dawn Thief. Choose Travel
+   > Camping to try a Shadowdark night. Enter shared supplies, select
+   campers and start camp. Try Firewood before the starred tasks.
+6. Right-click a wall to change its type. Click an initiative number to
+   enter a roll. Sort reorders scores and keeps the current turn.
+
+Travel-and-Camp.md explains the checks and supply totals. Use Export
+current in the campaign menu to save your progress outside the browser.
 
 TRY THE LANTERN KEY
 1. Extract the ZIP. Open Adventure-Frame.html in a current desktop browser.

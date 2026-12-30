@@ -84,7 +84,7 @@ async function snap(p, name) {
   if (!screenshots) return
   await p.waitForTimeout(280)
   await p.screenshot({ path: resolve(screenshots, name + '.png') })
-  if (guideShots.has(name))
+  if (guideShots.has(name) || name.startsWith('expedition-'))
     await p.screenshot({ path: resolve(screenshots, name + '.jpg'), type: 'jpeg', quality: 86 })
 }
 async function listen(p) {

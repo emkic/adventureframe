@@ -39,6 +39,8 @@ Choose **Scenes → New map** on the right. Pick slate, parchment or an uploaded
 | **Adjust** | Drag a corner to move connected segments together. |
 | **Remove** | Click a wall, window or door to remove that segment. |
 
+**Change a single segment.** Right-click it with Pan or Walls. On a touchscreen, hold it in Walls. Pick Wall, Window or Door and save. Both endpoints stay fixed. Use Undo to restore the previous segment.
+
 **Doors during play.** In **Walls → Door**, turn on **Locked** or **Secret** before tapping an existing wall. Use both for a hidden, locked door. Tap a door with the same tool to edit it. Choose **Done** to hide the construction lines. On the GM map, click a door marker to open it or change its lock. Right-click any marker for all door settings. A secret door looks like a wall to players. Reveal it and unlock it before opening.
 
 Hold **Alt** to draw off grid. Use **Ctrl/Cmd + Z** to undo. Under **Tokens → Manage tokens**, use **Place** to find a clear spot near the center or the pin to choose a square. Large tokens need wider doors. Move in stages around corners.
@@ -91,11 +93,13 @@ Press **B** to black out player screens while preparing a surprise. Anything alr
 
 On the right, open **Scenes → Scene settings**. Changes to the form take effect when you choose **Save scene**.
 
-- **Scene** sets the illustration, weather, time of day, opening view and title visibility. Duplicate a location before making a second version.
+- **Scene** sets the illustration, weather, time of day, opening view, danger and title visibility. Duplicate a location before making a second version.
 - **Map** previews the grid over the background. Set **Grid opacity** independently for each map from 0 to 100%. Snapping and measurements still work with invisible lines.
 - **Lighting** sets visibility, exploration, individual views and flicker. Choose a token and open **Light & vision** to change its light during play.
 - **Sound** stores a track and ambience levels. Enable **Follow scene changes** in Audio to play cues automatically.
 - **Notes** holds private prompts. Put anything you intend to reveal in its own handout.
+
+**Travel and camp.** Select **Travel** on the right. Set the scene’s danger and open **Calendar** for a custom date or import. Use **Hex travel** to mark the party’s route or paint over individual hexes. Use **Camping** for tasks, watches and rest. The offline kit includes **Expedition-Guide.html** with examples for the GM and players.
 
 ## Play on a TV
 
@@ -105,6 +109,8 @@ On the right, open **Scenes → Scene settings**. Changes to the form take effec
 - **TV setup** controls the physical map. The **Map position** navigator is private and can include hidden parts of the map.
 - **Seat cards** puts optional character cards around the edges of the TV. Pick a layout and choose **Seat party** to put the cards on screen. Drag a card or use the arrow keys. Rotate it toward its player.
 - **Visibility** controls information shared on the TV and online, including enemy HP, turns, rolls and clocks.
+
+**Announce** opens a private text preview. Choose the font, size and position, then select **Show announcement**. The message appears over maps, illustrations and handouts. Use **End announcement** to remove it. The last message is saved for reuse. It stays off when you reopen a campaign.
 
 **Put the map under your miniatures**
 
@@ -130,6 +136,8 @@ Choose **Tokens → Track miniatures** on the left of the GM map. The TV cannot 
 **Direct the group.** With the table unlocked, Shift-click to center the TV and online maps on a spot. Shift-drag to pan them while your map stays still. The TV follows live. Online players see the new center on release and keep their zoom. **View → Pan player view** offers the same controls by touch. Drag directly on the TV to move just that view. **Map position → Fine adjustments → Block dragging on TV** prevents touch bumps while allowing the GM to move the TV. Online players can still pan independently.
 
 ## Run the turn order
+
+Select the number beside a name. Enter a score and press **Enter** or click away to save. **Escape** cancels. Choose **Sort** to order by score and keep the active character. In a Shadowdark crawl, editing the seat number moves a character around the table.
 
 Under **Player display → Seat cards → Choose what appears on cards**, **Follow play** puts torch time and resources first during exploration and emphasizes HP and initiative in combat. You can keep either layout all session or turn individual details off. **Up next** follows the public order. Everyone at the TV can read any resources you enable. **Show torch countdowns** and **Show initiative** under **Visibility** must be on for their card indicators.
 

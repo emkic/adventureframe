@@ -137,6 +137,7 @@ try {
   for (const [name, count] of [
     ['Workshop', 8],
     ['Handouts', 6],
+    ['Expedition', 8],
   ]) {
     html = await readFile('release/' + name + '-Guide.html')
     await p.goto('http://127.0.0.1:37832/' + name + '-Guide.html')
@@ -145,7 +146,7 @@ try {
     for (const step of await steps.all()) {
       await step.click()
       const views = p.locator('figure .tabs button')
-      if (name === 'Workshop') assert.ok((await views.count()) >= 2)
+      if (name !== 'Handouts') assert.ok((await views.count()) >= 2)
       const checkImages = () =>
         p.locator('figure img').evaluateAll(async images => {
           await Promise.all(images.map(im => im.decode()))
@@ -155,6 +156,34 @@ try {
       for (const view of await views.all()) {
         await view.click()
         assert.equal(await checkImages(), 1)
+      }
+    }
+    if (name === 'Expedition') {
+      const file = 'Wayfarer.calendar.json'
+      const event = p.waitForEvent('download')
+      await p.locator('a[download]').click()
+      const saved = await event
+      assert.equal(saved.suggestedFilename(), file)
+      assert.ok((await readFile(await saved.path())).equals(await readFile('examples/' + file)))
+      await steps.nth(3).click()
+      await p.locator('figure .tabs button').nth(1).click()
+      await p.locator('#enlarge').click()
+      await p.locator('#zoom[open]').waitFor()
+      const before = await p.locator('#large').getAttribute('alt')
+      await p.keyboard.press('ArrowRight')
+      assert.notEqual(before, await p.locator('#large').getAttribute('alt'))
+      await p.keyboard.press('Escape')
+      for (const width of [1440, 1024, 768, 390, 320]) {
+        await p.setViewportSize({ width, height: 860 })
+        await p.evaluate(() => document.fonts.ready)
+        for (const step of await steps.all()) {
+          await step.click()
+          assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width)
+        }
+        await steps.nth(3).click()
+        await p.locator('figure .tabs button').nth(1).click()
+        await p.locator('#screen').evaluate(im => im.decode())
+        await p.screenshot({ path: resolve(folder, 'expedition-guide-' + width + '.png'), fullPage: true })
       }
     }
     if (name === 'Workshop') {

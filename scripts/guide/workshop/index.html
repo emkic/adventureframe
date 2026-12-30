@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>Adventure Frame · The Lantern Key</title>
+<title>Adventure Frame · @@title@@</title>
 <link rel="icon" href="@@icon@@">
 <style>@font-face{font-family:Inter;src:url("@@inter@@") format("woff2");font-style:normal;font-weight:100 900;font-display:swap}@font-face{font-family:Cinzel;src:url("@@cinzel@@") format("woff2");font-style:normal;font-weight:100 900;font-display:swap}@font-face{font-family:Crimson;src:url("@@crimson@@") format("woff2");font-style:normal;font-weight:100 900;font-display:swap}*{box-sizing:border-box}
 :root{color-scheme:dark;--gold:#ebc184;--fg:#f2efe9;--dim:#b9bdc7;--border:#33363e;--base:#101115;--panel:#18191e;--soft:#232327}
@@ -74,11 +74,11 @@ dialog img{display:block;width:auto;max-width:calc(99vw - 24px);max-height:calc(
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}</style></head>
 <body>
 <header>
-<div class="brand"><img src="@@icon@@" alt=""> Adventure Frame <small>Digital Table &nbsp; / &nbsp; Workshop</small></div>
-<a href="@@adventure@@" download="The-Lantern-Key.adventure.json" aria-label="Save practice map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Save</span> practice map</a>
+<div class="brand"><img src="@@icon@@" alt=""> Adventure Frame <small>@@edition@@</small></div>
+<a href="@@adventure@@" download="@@filename@@" aria-label="Save @@save@@"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Save</span> @@save@@</a>
 </header>
 <nav id="nav" aria-label="Walkthrough"></nav>
-<noscript>Open this guide in a browser with JavaScript enabled. The offline ZIP also contains the practice map and a text introduction.</noscript>
+<noscript>Open this guide in a browser with JavaScript enabled. The offline ZIP also contains the @@save@@ and a text introduction.</noscript>
 <main>
 <figure>
 <div class="tabs" role="group" aria-label="Compare views"></div>
@@ -94,7 +94,7 @@ dialog img{display:block;width:auto;max-width:calc(99vw - 24px);max-height:calc(
 <dialog id="zoom" aria-label="Enlarged screen">
 <div class="largehead"><div class="tabs" role="group" aria-label="Compare enlarged views"></div><button id="close" aria-label="Close enlarged view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
 <img id="large" alt=""></dialog>
-<script>const steps=@@steps@@;const pictures={"main":"@@photo_main@@","tv":"@@photo_tv@@","tools":"@@photo_tools@@","walls":"@@photo_walls@@","lights":"@@photo_lights@@","adjust":"@@photo_adjust@@","lyra":"@@photo_lyra@@","theron":"@@photo_theron@@","range":"@@photo_range@@","global":"@@photo_global@@","handouts":"@@photo_handouts@@","locked":"@@photo_locked@@","hidden":"@@photo_hidden@@","open":"@@photo_open@@"};
+<script>const steps=@@steps@@;const pictures=@@pictures@@;
 const byId=id=>document.getElementById(id)
 const zoom=byId('zoom')
 const nav=byId('nav')

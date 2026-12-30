@@ -2,7 +2,19 @@
 
 Run a tabletop RPG in your browser. Keep notes, tokens and initiative on the game master’s screen while players share a map on a TV. Play offline with physical miniatures and dice, invite remote players or combine both at one table. The art, maps, fonts and music work offline. No subscription or account is required.
 
-## Download 1.4.0 · The Digital Table
+## 1.5 preview · Travel and camp
+
+This branch includes the next set of tools for running a game in person. **[Read the travel and camp guide](docs/EXPEDITION.md)** or open **Expedition-Guide.html** in the preview’s offline kit. The guide includes a [sample calendar](examples/Wayfarer.calendar.json) and side-by-side examples of what the group sees.
+
+- **Travel** on the right sets a scene’s danger, edits the campaign calendar and opens hex travel or camping. Show the day and danger on the TV and in online rooms. Create custom months or import a JSON or CSV file.
+- **Hex travel** lets you measure a journey, move a party marker and cover terrain with hidden, opaque or dim tiles. Both grid orientations support snapping. Only the GM sees the route.
+- **Camping** tracks actions, watches, interruptions and rest. Shadowdark supports all eight tasks, physical or digital checks, temporary campfire light, supplies and meal bonuses. Other systems use custom watches and written actions.
+- **Player display → Announce** sends large text to the group. Preview the font, size and position before showing it.
+- **Edit in place.** Right-click a wall, window or door to change its type. Click an initiative number to edit it and choose **Sort** when ready.
+
+To build this preview from source, run `npm ci` and `npm run portable`, then open `release/Adventure Frame.html`. Run `npm run guide` for the full offline kit. Export a backup before using a preview with a campaign you care about.
+
+## Stable downloads · 1.4.0 · The Digital Table
 
 | Choose an edition | Get started |
 | --- | --- |
@@ -179,7 +191,7 @@ In the source project, run the following commands after `npm ci`.
 | `npm run portable` | Also produces `release/Adventure Frame.html` |
 | `npm run test:browser` | Builds both editions and runs the browser scenarios. Supply Chromium on PATH, or set `CHROMIUM_PATH` to its executable. |
 | `npm run verify` | Runs type, unit and browser checks |
-| `npm run guide` | Captures a hybrid session in Chromium, builds the play guide and both walkthroughs, and packages the offline ZIP with Python 3 |
+| `npm run guide` | Captures a hybrid session in Chromium, builds the play guide and three walkthroughs, and packages the offline ZIP with Python 3 |
 | `npm run release` | Builds both editions and creates the host and source ZIP files using Python 3 |
 
 Read [the research and design decisions](docs/RESEARCH.md) for sources, the table problems considered and the limits of the implementation.

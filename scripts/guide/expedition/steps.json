@@ -1,0 +1,193 @@
+[
+  [
+    "Start",
+    "Plan the journey",
+    [
+      "Open <b>Adventure-Frame.html</b> in a desktop browser. The examples here start in The Shattered Crown. Choose <b>Travel</b> on the right to find the scene’s danger, map, camp and calendar.",
+      "Open <b>Player display → Open display</b>. Move the second window onto an extended TV and double-click it for full screen. Keep the GM window on your computer.",
+      "Select the view buttons above the picture to compare screens. Click an image to enlarge it."
+    ],
+    "Before trying a new build, click the campaign name in your usual version and choose <b>Export current</b>. Keep that backup.",
+    [
+      [
+        "travel",
+        "Travel menu",
+        "The Travel menu puts danger, hexes, camping and the date together. The current scene stays on screen behind it."
+      ],
+      [
+        "date-tv",
+        "Player screen",
+        "Here the players know the date and danger. The GM has kept the location’s name private."
+      ]
+    ]
+  ],
+  [
+    "Announce",
+    "Put a message on the TV",
+    [
+      "Choose <b>Player display → Overview → Announce</b>. Write a short message, choose its font, then try the text size and position controls.",
+      "The sample stays private until you choose <b>Show announcement</b>. Long messages shrink to fit the available space on each screen.",
+      "Use <b>Edit announcement</b> to make a change. Select <b>End announcement</b> when everyone has read it."
+    ],
+    "The message also reaches online players and can sit over handouts. <b>B</b> blacks out the whole view. The message returns when you reveal the screen.",
+    [
+      [
+        "announce",
+        "Private preview",
+        "This GM chose Crimson Pro at 10% and placed the announcement at the top."
+      ],
+      [
+        "message",
+        "Player screen",
+        "The message leaves the current location and the turn order in place."
+      ]
+    ]
+  ],
+  [
+    "Calendar",
+    "Give the scene a date",
+    [
+      "Select <b>Save calendar</b> at the top of this guide. In the app, go to <b>Travel → Calendar → Import &amp; export → Import calendar</b>. Pick Wayfarer.calendar.json.",
+      "Open <b>Months</b> to rename Apple Bloom to First Light or set its length. In <b>Date</b>, pick a day and choose whether to share it. <b>Save calendar</b> applies the changes.",
+      "Return to <b>Travel</b> and set the scene’s danger to <b>Risky</b>. Use <b>Advance one day</b> when the party moves on."
+    ],
+    "The date follows the campaign. Each scene remembers its own danger. Select <b>Off</b> to keep that label off the TV.",
+    [
+      [
+        "date",
+        "Choose a date",
+        "Rainmoot ends on day 28. The next day begins the following month."
+      ],
+      [
+        "months",
+        "Custom months",
+        "Use the arrows to move a month. A feast can be a month of its own, even if it lasts only one day."
+      ],
+      [
+        "date-tv",
+        "Player screen",
+        "The current date and Risky label are visible. Future months and the calendar name remain private."
+      ]
+    ]
+  ],
+  [
+    "Hexes",
+    "Trace a route",
+    [
+      "Open <b>Travel → Hex travel</b>. Choose flat or pointed tops. Set the spacing, distance per hex and travel unit. Enable <b>Hide all hexes</b> to start in unexplored territory.",
+      "Choose <b>Start hex travel</b>. In <b>Party</b>, click the starting hex and the next stop. The GM sees the route and total distance. <b>Ruler</b> measures a trip without moving anyone.",
+      "Drag with <b>Hide</b> for black cover or <b>Opaque</b> for solid tiles. <b>Dim</b> leaves details visible. Use <b>Reveal</b> to remove the cover."
+    ],
+    "<b>Done</b> leaves hexes on. <b>Setup → Use squares</b> keeps concealed areas covered. The party pin is separate from the position of physical miniatures.",
+    [
+      [
+        "hex-setup",
+        "Grid settings",
+        "Six miles per hex is the default. Align an existing map with horizontal and vertical offsets."
+      ],
+      [
+        "hex",
+        "GM map",
+        "Three steps cover eighteen miles. The dotted route and background under the painted hexes are visible to the GM."
+      ],
+      [
+        "hex-tv",
+        "Player map",
+        "The route stays private. Black, blue-gray and dim tiles show three different levels of cover."
+      ]
+    ]
+  ],
+  [
+    "Table",
+    "Edit a wall or a turn",
+    [
+      "On the battle map, right-click one segment with <b>Pan</b> or <b>Walls</b>. On a touchscreen, hold the segment in <b>Walls</b>. Choose <b>Wall</b>, <b>Window</b> or <b>Door</b> and save.",
+      "Click a number beside a name in the initiative pane and type the new roll. Press <b>Enter</b> to save, or <b>Escape</b> to cancel.",
+      "Choose <b>Sort</b> to reorder by score while keeping the active turn. Editing a seat number during Shadowdark crawling moves that character in clockwise order."
+    ],
+    "Changing the barrier preserves both endpoints. <b>Secret</b> makes a doorway look like a wall to players. <b>Locked</b> can stay on after you reveal the door.",
+    [
+      [
+        "barrier",
+        "Change type",
+        "Only the chosen segment becomes a locked secret door. Adjacent walls keep their existing type."
+      ],
+      [
+        "initiative",
+        "Edit initiative",
+        "The GM is entering a roll for Selene Voss. Lyra keeps the current turn."
+      ]
+    ]
+  ],
+  [
+    "Camp",
+    "Set up the night",
+    [
+      "Click the campaign name and choose <b>Play The Dawn Thief</b> for a Shadowdark party. Open <b>Travel → Camping</b>, select the campers and enter the party’s shared torches and rations.",
+      "Turn on <b>Show camp progress to players</b> if you want them to see the watch. Choose <b>Start camp</b>. Close the panel to return to the map, then reopen it to resume.",
+      "For Shadowdark, spend three torches or resolve <b>Firewood</b> first. A PC must remain nearby. To add near light, choose a position under <b>Supplies &amp; map light → Campfire on map</b>."
+    ],
+    "Other systems use custom watch counts, durations and written actions. Shared camp supplies stay separate from the equipment text on the sheets.",
+    [
+      [
+        "camp-setup",
+        "Choose campers",
+        "The four heroes have three shared torches and two rations. An eight-hour Shadowdark rest has two watches."
+      ],
+      [
+        "camp-tasks",
+        "Lit camp",
+        "The fire is fixed at Liv’s original position. A successful hunt added three rations."
+      ]
+    ]
+  ],
+  [
+    "Tasks",
+    "Resolve one task per PC",
+    [
+      "Select a camper. Choose a task, ability and DC, or leave the choice at <b>Rest</b>. Resolve checks in any order. Two people may choose the same task.",
+      "Use <b>Roll check</b> or <b>Enter physical dice</b>. Enter the faces you rolled. The app adds the modifier and uses the lower d20 for starred tasks without an attended fire.",
+      "For <b>Keep Watch</b>, select a half of the night. A successful check protects that camper from surprise for that watch. <b>Begin watches</b> locks the checks."
+    ],
+    "The default DC is 12. A successful <b>Entertain</b> awards luck to the chosen PC when the watches begin.",
+    [
+      [
+        "camp-tasks",
+        "Choose a task",
+        "Bram uses WIS for Keep Watch during the second half of the night."
+      ],
+      [
+        "camp-watch",
+        "Second watch",
+        "Bram passed the check. The GM can record an interruption and keep private notes."
+      ]
+    ]
+  ],
+  [
+    "Dawn",
+    "Resolve the rest",
+    [
+      "Run each encounter using your usual procedure. Record any interrupted sleep and choose <b>Next watch</b>, then <b>Review rest</b>. A successful <b>Bed Down</b> protects that camper’s rest.",
+      "Mark who eats a ration. If <b>Cook</b> succeeded, those campers gain two temporary HP for one day. Select <b>Full rest</b> for anyone who earns restored HP, spells and slots.",
+      "Check <b>Advance one day</b> and choose <b>Finish rest</b>. The report stays available until the next camp. After seeing the weather, record any <b>Predict</b> reroll there."
+    ],
+    "Watch notes, encounter rolls and assignments stay with the GM. Advancing a watch uses game time and leaves real-time torch clocks alone.",
+    [
+      [
+        "camp-watch",
+        "GM watch",
+        "The GM sees Bram’s protection. Normal encounter and rest decisions stay at the table."
+      ],
+      [
+        "camp-tv",
+        "Player screen",
+        "Players see the watch time with the shared date. The GM’s notes stay private."
+      ],
+      [
+        "camp-dawn",
+        "Dawn review",
+        "Liv earned a full rest. She ate a ration and will receive the meal’s temporary HP."
+      ]
+    ]
+  ]
+]
