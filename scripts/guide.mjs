@@ -11,7 +11,7 @@ if (!process.argv.includes('--captured')) {
     process.execPath,
     [
       '--test',
-      '--test-name-pattern=expedition •|grouped tools|offline wall building|fixed map lights|token vision limits|multiple handouts|display overview|a seating preview|focus keeps|The Dawn Thief hybrid handoff|map props can be placed|the GM radial token HUD|Shift-click and pan player view|imported grid traces|miniature seats|hard table lock|offline Digital Table',
+      '--test-name-pattern=expedition •|overland •|grouped tools|offline wall building|fixed map lights|token vision limits|multiple handouts|display overview|a seating preview|focus keeps|The Dawn Thief hybrid handoff|map props can be placed|the GM radial token HUD|Shift-click and pan player view|imported grid traces|miniature seats|hard table lock|offline Digital Table',
       'tests/browser.mjs',
     ],
     {
@@ -20,6 +20,8 @@ if (!process.argv.includes('--captured')) {
     },
   )
 }
+// Include the same reference print used for the alignment walkthrough.
+writeFileSync('release/Greywater-Vale.png', readFileSync(resolve(folder, 'Greywater-Vale.png')))
 const text = p => readFileSync(p, 'utf8')
 const data = (p, type = 'image/png') => 'data:' + type + ';base64,' + readFileSync(p).toString('base64')
 const png = p => data(resolve(folder, 'demo-' + p + '.png'))
@@ -283,7 +285,7 @@ for (const name of ['Workshop', 'Handouts', 'Expedition']) {
     crimson: values.crimson,
     title: expedition ? 'Travel and camp' : 'The Lantern Key',
     edition: expedition
-      ? '1.5 Preview &nbsp; / &nbsp; Travel and camp'
+      ? '1.5 Preview 2 &nbsp; / &nbsp; Travel and camp'
       : 'Digital Table &nbsp; / &nbsp; Workshop',
     filename,
     save: expedition ? 'calendar' : 'practice map',

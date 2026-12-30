@@ -1,4 +1,4 @@
-# Adventure Frame 1.5 preview · Travel and camp
+# Adventure Frame 1.5 preview 2 · Travel and camp
 
 Open **Adventure-Frame.html** from the extracted offline kit. To follow along with the actual GM and player screens, open **Expedition-Guide.html** beside the app. The kit works offline. Use **Export current** in your usual version before trying the preview with an existing campaign. Keep the original backup.
 
@@ -69,22 +69,49 @@ Dry Season,35
 
 ## Travel by hex
 
-1. Select a scene with your overland map. Open **Travel → Hex travel** or **Map → Hex travel**. If you use the classic toolbar, look under **More**.
-2. Choose **Point up** or **Flat top**. **Hex spacing across** sets how many center-to-center spacings fit the map width. Use **Align an existing hex map** for fractional offsets. Hide the lines on art that already has a grid.
-3. Set the distance and unit. The default is 6 mi per step. **Hide all hexes** starts with unexplored ground. **Start hex travel** opens the map.
-4. Select **Party**. Click the start and successive stops. A direct trip uses the shortest hex distance between the chosen stops. Add intermediate stops to count a detour. The GM sees the dotted trail and total distance. **Ruler** measures without moving the party. **Setup → Clear party route** starts over.
-5. Drag a cover tool across one or more hexes. **Undo map change** reverses a stroke. **Done** ends editing while keeping the hex map active.
+Start with your map in **Battle map → Map → Map settings → Upload map**. A scene’s art and map can be different. For a clean backdrop, choose **Scenes → Add scene**, name it and keep **Blank** for gray or choose **Dark** for black. No picture is required. Pick the overland map in the **Map** tab.
 
-| Brush | Result |
+### Match a printed grid
+
+1. Open **Travel → Hex travel → Align to map**. On an active map, use **Align** in the hex toolbar. The preview stays on the GM screen.
+2. With **Pick centers** selected, click the centers of two adjacent printed hexes. You can also drag from one to the next. The overlay finds the spacing and orientation. Drag **A** or **B** to refine a measurement.
+3. Check the far edge with the wheel or **+** and **Pan**. If the lines drift, measure a longer straight row. Count the gaps between centers. For six centers, enter **5** under **Steps between centers**, then pick the first and last. You can pan between clicks, then return to **Pick centers** to place B.
+4. Use **Drag grid** to slide the whole overlay. Arrow buttons shift it by one stored map pixel. Focus the preview and press **Shift + an arrow key** for 0.1 pixel. Change the line color or opacity to compare. For a rotated scan, enable **Match printed tilt**. Under **Fine adjustments**, set the spacing, height, angle or center in the stored image. Large uploads are scaled down to 3,000 pixels on the longest side. Check the displayed map dimensions before entering exact measurements. A stretched image may need a height other than 100%.
+5. Select **Use alignment**. Set the travel distance, initially 6 mi per step. Turn off **Show hex grid** to use only the printed lines. Choose **Start hex travel** or **Apply hex settings** to commit. **Cancel** in the preview discards adjustments. **Cancel** in setup leaves the live map unchanged.
+
+**Practice in the offline kit.** Upload **Greywater-Vale.png** as a map. Small dots mark the centers. Pick two neighbors or use the example in **Expedition-Guide.html → Align**. This print has point-up hexes with 76 pixels between adjacent centers. Its cropped edges leave a fractional number of spacings across.
+
+**No printed lines?** Skip the preview. Pick **Point up** or **Flat top** and change **Hex spacing across**. A larger number makes the hexes smaller. A hex is always one step, whatever its size on screen.
+
+### Control what players see
+
+New hex maps start dark. The GM sees the covered terrain. **Cycle** is selected each time you open the tool. Left-click one dark hex to dim it, click again to make it opaque and a third time to reveal it. The next click returns to dim. A drag cycles each crossed hex once. Choose a brush to paint a specific state directly.
+
+| Brush | What reaches the players |
 | --- | --- |
-| **Hide** | Black cover conceals the terrain, marker, tokens and lights in the hex. |
-| **Opaque** | A solid blue-gray tile hides the same information and shows the tile boundary. |
-| **Dim** | A translucent tint leaves content visible. Set opacity in Setup from 5% to 95%. Use Hide or Opaque for secrets. |
-| **Reveal** | Removes the hex cover. Other fog, walls and lighting still apply. |
+| **Dim** | Terrain remains visible. Adjust the tint under **Setup → Offsets and dimming**. Keep secrets under Hide or Opaque. |
+| **Opaque** | A solid blue-gray tile with a visible outline. Terrain and pieces beneath it stay hidden. |
+| **Reveal** | Removes the hex cover. Lighting, walls and other fog still apply. |
+| **Hide** | Black cover conceals the terrain, pin, pieces and lights in this hex. |
 
-The travel pin is independent of character tokens and the miniature tracking marker. It records the route without moving characters, granting sight or advancing the calendar. Online players cannot move their tokens onto hidden or opaque hexes. Revealed information cannot be recalled from someone who has seen it.
+Changing a map while players are connected covers it in square fog. When starting the dark grid, leave **Replace full square fog with dark hexes** on to switch covers in one step. Hand-painted partial square fog stays in place. Manage it separately under **View → Fog of war**.
 
-**Keep the TV scale.** Movement snapping and Ruler use hexes while hex travel is active. Token sizes, light ranges, walls, square fog and TV calibration retain their original map units. To match the calibrated spacing, use the same number of hex spacings as map columns. Lift minis before changing grid alignment. **Use squares** leaves existing hex cover in place. To clear it, return to Hex travel, open **Setup**, select **Clear all hex cover** and apply. If you realign a covered grid, the new grid starts hidden and the old route clears.
+**Done** ends editing. Reopening the map keeps the explored hexes. **Undo map change** reverses a stroke. **Setup → Use squares** keeps the hex cover. To clear that cover, choose **Setup → Map cover → Revealed** and apply before switching back.
+
+### Place a pin or record a route
+
+- **Pin only** is the default. Choose **Party** and click a hex. The next click moves the same pin. **Remove pin** lifts it. Players see the current pin only when the location is visible.
+- **Record route** starts a private trail from the current pin. Click each destination to add a numbered stop. The GM sees the shortest hex distance between stops and the total in the chosen unit. Add intermediate stops to count a detour. **Ruler** measures without moving anyone.
+- **Edit route** opens a list of stops. Choose **Move** or **Insert after**, then click the target hex. You can also drag a numbered stop directly. The preview stays private until you release it. Escape cancels a pending edit. Use the bin to remove one stop or **Back** to remove the last one. The pin follows the last stop.
+- Switch recording off to hide and save the trail. Move the pin freely. Switching recording back on connects the current location to the saved route. **Edit route → Clear route** keeps the pin and turns recording off. Existing multi-stop routes from the first preview stay enabled.
+
+The pin is independent of character tokens and the miniature tracking marker. Moving it grants no sight and leaves the calendar unchanged. Online players cannot move their tokens onto hidden or opaque hexes.
+
+### Realign an explored map
+
+Lift miniatures and unlock the table before changing grid alignment. The new grid starts dark if it would displace painted cover. To carry that work over, choose **Map cover → Move painted cover to nearest hexes**. The pin and route stops snap to the new centers. Check borders and secrets with the player screen blacked out before revealing it. **Undo map change** restores the old alignment and cover.
+
+Snapping and Ruler use hexes during travel. Token sizes, light ranges, walls, square fog and TV calibration retain the original map units. To match the calibrated spacing, use the same number of hex spacings as map columns.
 
 ## Make camp
 

@@ -33,6 +33,11 @@ open examples/Rainmoot-Crossing.adventure.json. The three scenes include
 a covered river crossing, a camp and a secret entrance. See docs/EXPEDITION.md
 for the walkthrough. Keep this backup and the scene notes with the GM.
 
+Choose Travel > Hex travel > Align to map to match printed centers.
+Start hex travel begins in darkness on a new grid. Click a hex to dim it,
+again to make it opaque and once more to reveal. Party places one pin.
+Use Record route only when you want to connect stops on the GM map.
+
 Try Scene notes to begin The Shattered Crown. Press ? for shortcuts.
 For rules, go to Systems. For music, press K.
 

@@ -63,6 +63,7 @@ def offline_zip():
             ("release/Adventure Frame.html", "Adventure-Frame.html"),
             ("scripts/guide/START-HERE.txt", "START-HERE.txt"),
             ("release/Expedition-Guide.html", "Expedition-Guide.html"),
+            ("release/Greywater-Vale.png", "Greywater-Vale.png"),
             ("examples/Wayfarer.calendar.json", "Wayfarer.calendar.json"),
             ("examples/Rainmoot-Crossing.adventure.json", "Rainmoot-Crossing.adventure.json"),
             ("docs/EXPEDITION.md", "Travel-and-Camp.md"),

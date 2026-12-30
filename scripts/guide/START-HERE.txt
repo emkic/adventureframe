@@ -1,9 +1,27 @@
-Adventure Frame 1.5 Preview    /    Travel and camp
+Adventure Frame 1.5 Preview 2  /    Travel and camp
 
 START WITH A COPY
 In your usual version, select the campaign name and choose Export current.
 Keep this backup. A fresh browser profile separates this build from campaigns
 already saved on your computer. Some browsers share storage between files.
+
+TRY THE HEX MAP
+Extract this ZIP. Open Adventure-Frame.html and Expedition-Guide.html in a
+desktop browser. In Scenes > Add scene, enter a name. Blank gives a gray
+backdrop, Dark gives a black one. Pick Map > Upload map in the same panel.
+Choose Greywater-Vale.png, then Create scene.
+
+1. Open Travel > Hex travel > Align to map. Click the dots at the centers
+   of two neighboring hexes. For greater precision, enter 5 steps and click
+   the first and last of six dots in one row. Check the far side with zoom.
+2. Choose Use alignment. You can turn off Show hex grid to leave just
+   the printed lines. Start hex travel makes this map dark for players.
+3. Left-click to dim a hex. Click again to make it opaque, then again to
+   reveal it. Choose Hide for black cover. Dim leaves details visible.
+4. Choose Party and click a revealed hex to place the pin. Click elsewhere
+   to move it. Record route is optional. Turn it on to connect stops.
+   Drag a stop to move it or open Edit route to change the list.
+   Turn recording off to hide and save the trail. Clear route keeps the pin.
 
 FOLLOW A SHORT JOURNEY
 Select the campaign name > Import backup > Rainmoot-Crossing.adventure.json.
@@ -23,8 +41,8 @@ TRY THE NEW TOOLS
 3. Open Player display > Open display and move that window to your TV.
    Choose Announce on the GM screen. Pick a font, position and text size.
    Choose Show announcement when ready. End announcement clears it.
-4. In Travel > Hex travel, try Start hex travel. Choose Party and tap two
-   hexes. Use Hide, Opaque and Dim to compare cover. Reveal clears tiles.
+4. Open Travel > Hex travel to continue exploring. Done leaves the grid on.
+   Use Setup to change its scale, cover or orientation.
 5. Select the campaign name and choose Play The Dawn Thief. Choose Travel
    > Camping to try a Shadowdark night. Enter shared supplies, select
    campers and start camp. Try Firewood before the starred tasks.

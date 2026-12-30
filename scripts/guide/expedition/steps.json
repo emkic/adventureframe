@@ -5,7 +5,7 @@
     [
       "Open <b>Adventure-Frame.html</b> in a desktop browser. The examples here start in The Shattered Crown. Choose <b>Travel</b> on the right to find the scene’s danger, map, camp and calendar.",
       "Open <b>Player display → Open display</b>. Move the second window onto an extended TV and double-click it for full screen. Keep the GM window on your computer.",
-      "Use the buttons above each picture to compare screens. Click an image to enlarge it. Choose <b>Practice</b> for a ready-to-play journey."
+      "Choose <b>Scenes → Add scene</b>. Give it a name. Keep <b>Blank</b> for gray or choose <b>Dark</b> for black. You can use the <b>Map</b> tab to add an overland map separately."
     ],
     "Before trying a new build, click the campaign name in your usual version and choose <b>Export current</b>. Keep that backup.",
     [
@@ -13,6 +13,11 @@
         "travel",
         "Travel menu",
         "The Travel menu puts danger, hexes, camping and the date together. The current scene stays on screen behind it."
+      ],
+      [
+        "dark",
+        "No artwork",
+        "The scene can start with a black backdrop. Choose Blank to use gray. Date, danger and messages still work."
       ],
       [
         "date-tv",
@@ -71,29 +76,88 @@
     ]
   ],
   [
-    "Hexes",
-    "Trace a route",
+    "Align",
+    "Match printed hexes",
     [
-      "Open <b>Travel → Hex travel</b>. Choose flat or pointed tops. Set the spacing, distance per hex and travel unit. Enable <b>Hide all hexes</b> to start in unexplored territory.",
-      "Choose <b>Start hex travel</b>. In <b>Party</b>, click the starting hex and the next stop. The GM sees the route and total distance. <b>Ruler</b> measures a trip without moving anyone.",
-      "Drag with <b>Hide</b> for black cover or <b>Opaque</b> for solid tiles. <b>Dim</b> leaves details visible. Use <b>Reveal</b> to remove the cover."
+      "In <b>Scenes → Add scene</b>, name a scene, then select <b>Map → Upload map</b>. Try <b>Greywater-Vale.png</b> in the offline kit. Choose <b>Create scene</b>.",
+      "Open <b>Travel → Hex travel → Align to map</b>. Click the dots at the centers of two neighbors. Zoom in to compare the lines at the far edge.",
+      "For greater precision, use <b>Pick centers</b> again. Set <b>Steps between centers</b> to 8 and click the first and last of nine dots in a straight row. Drag A or B to refine the fit."
     ],
-    "<b>Done</b> leaves hexes on. <b>Setup → Use squares</b> keeps concealed areas covered. The party pin is separate from the position of physical miniatures.",
+    "<b>Drag grid</b> slides the lines. <b>Pan</b> moves the view. Use <b>Match printed tilt</b> for a scan. Finish with <b>Use alignment</b>. The preview stays private.",
+    [
+      [
+        "align-neighbor",
+        "Neighbors",
+        "Two adjacent printed centers are one step apart. The preview detects point-up or flat-top hexes."
+      ],
+      [
+        "align",
+        "Eight steps",
+        "Count the spaces between the dots. This longer measurement matches the grid even though the print cuts through the outer hexes."
+      ],
+      [
+        "align-zoom",
+        "Fine tuning",
+        "Change line color or opacity to see the original. This map has 76 pixels between neighbors. Use the arrows for one pixel or hold Shift for tenths."
+      ]
+    ]
+  ],
+  [
+    "Cover",
+    "Reveal one hex at a time",
+    [
+      "Set your distance per hex. Turn off <b>Show hex grid</b> if the map already has printed lines. Select <b>Start hex travel</b>. New maps start dark for players.",
+      "<b>Cycle</b> is ready. Left-click a dark hex once to dim it, again to make it opaque and a third time to reveal it. Drag to cycle each crossed hex once.",
+      "Choose <b>Reveal</b> to paint a path in one pass. <b>Hide</b> restores darkness. <b>Undo map change</b> takes back a stroke. <b>Done</b> leaves the grid in play."
+    ],
+    "<b>Dim</b> leaves terrain visible. Use <b>Hide</b> or <b>Opaque</b> for secrets. If a live map has full square fog, you can replace it with dark hexes in Setup.",
     [
       [
         "hex-setup",
-        "Grid settings",
-        "Six miles per hex is the default. Align an existing map with horizontal and vertical offsets."
+        "Setup",
+        "A fresh map starts dark with route recording off. On a map already in play, use Align on the left to adjust its grid."
       ],
       [
-        "hex",
-        "GM map",
-        "Three steps cover eighteen miles. The dotted route and background under the painted hexes are visible to the GM."
+        "hex-dark",
+        "GM screen",
+        "The GM can see through the cover. Click with Cycle or choose a brush for a specific state."
       ],
       [
-        "hex-tv",
-        "Player map",
-        "The route stays private. Black, blue-gray and dim tiles show three different levels of cover."
+        "print-tv",
+        "Player screen",
+        "The road is visible. Dim hexes still show terrain. The solid blue tiles and black areas keep their contents hidden."
+      ]
+    ]
+  ],
+  [
+    "Party",
+    "Place the party pin",
+    [
+      "In <b>Party</b>, click a revealed hex to mark the party’s location. Click another to move the same pin. Use <b>Remove pin</b> to lift it.",
+      "For a trail, turn on <b>Record route</b> and click each new stop. Drag a numbered stop to move it. <b>Back</b> removes the last one.",
+      "In <b>Edit route</b>, choose <b>Move</b> or <b>Insert after</b>, then click a hex. Use the bin to remove a stop. The pin follows the last stop."
+    ],
+    "Turn recording off to hide and save the trail. Turning it back on connects your current pin to the saved route. <b>Clear route</b> keeps the pin.",
+    [
+      [
+        "print-pin",
+        "Pin only",
+        "With recording off, clicking moves a single marker. The pin does not move character tokens or reveal covered terrain."
+      ],
+      [
+        "print-road",
+        "Record route",
+        "The GM sees numbered stops and distance traveled. Turn recording on only when you want this history."
+      ],
+      [
+        "print-stops",
+        "Edit stops",
+        "Change one stop at a time. The distances update as you edit. Undo map change reverses edits."
+      ],
+      [
+        "print-tv",
+        "Players",
+        "The party sees the current pin on visible terrain. The route and the GM’s notes stay private."
       ]
     ]
   ],
@@ -195,7 +259,7 @@
     "Rainmoot Crossing",
     [
       "<a href=\"@@practice@@\" download=\"Rainmoot-Crossing.adventure.json\">Save Rainmoot Crossing</a>",
-      "Click the campaign name and choose <b>Import backup</b>. Open the file. Choose <b>Travel → Hex travel</b> and reveal the east bank. Move the party across, then choose <b>Done</b>.",
+      "Click the campaign name and choose <b>Import backup</b>. Open the file. Choose <b>Travel → Hex travel → Reveal</b> and drag across the east bank. Use <b>Party</b> to cross the river, then choose <b>Done</b>.",
       "Open <b>Scenes → The Willow Ring</b>. In <b>Travel → Resume camp</b>, try entering 18 for Firewood first, then for the other tasks. Select <b>Share progress</b>, run both watches and finish the night.",
       "Open <b>Scenes → The Bell Abbey</b>. Right-click the gate in the south wall. Turn off Secret and Locked, turn on Open and save."
     ],

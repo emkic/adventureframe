@@ -137,7 +137,7 @@ try {
   for (const [name, count] of [
     ['Workshop', 8],
     ['Handouts', 6],
-    ['Expedition', 9],
+    ['Expedition', 11],
   ]) {
     html = await readFile('release/' + name + '-Guide.html')
     await p.goto('http://127.0.0.1:37832/' + name + '-Guide.html')

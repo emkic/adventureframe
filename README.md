@@ -2,12 +2,14 @@
 
 Run a tabletop RPG in your browser. Keep notes, tokens and initiative on the game master’s screen while players share a map on a TV. Play offline with physical miniatures and dice, invite remote players or combine both at one table. The art, maps, fonts and music work offline. No subscription or account is required.
 
-## 1.5 preview · Travel and camp
+## 1.5 preview 2 · Travel and camp
 
 This branch includes the next set of tools for running a game in person. **[Read the travel and camp guide](docs/EXPEDITION.md)** or open **Expedition-Guide.html** in the preview’s offline kit. The guide includes a [sample calendar](examples/Wayfarer.calendar.json) and side-by-side examples of what the group sees.
 
 - **Travel** on the right sets a scene’s danger, edits the campaign calendar and opens hex travel or camping. Show the day and danger on the TV and in online rooms. Create custom months or import a JSON or CSV file.
-- **Hex travel** lets you measure a journey, move a party marker and cover terrain with hidden, opaque or dim tiles. Both grid orientations support snapping. Only the GM sees the route.
+- **Travel → Hex travel → Align to map** matches the grid to two printed hex centers. Zoom in for fine adjustments or measure several steps along a row. New hex maps start dark. Left-click to cycle through dim, opaque and revealed.
+- **Party** places a single pin. Turn on **Record route** to connect stops. Drag a stop or use **Edit route** to move, insert or remove one. Only the GM sees the trail.
+- **Scenes → Add scene** starts with a blank backdrop. Pick **Dark** for a black screen. You can keep the battle map and scene art separate.
 - **Camping** tracks actions, watches, interruptions and rest. Shadowdark supports all eight tasks, physical or digital checks, temporary campfire light, supplies and meal bonuses. Other systems use custom watches and written actions.
 - **Player display → Announce** sends large text to the group. Preview the font, size and position before showing it.
 - **Edit in place.** Right-click a wall, window or door to change its type. Click an initiative number to edit it and choose **Sort** when ready.

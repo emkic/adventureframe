@@ -93,13 +93,17 @@ Press **B** to black out player screens while preparing a surprise. Anything alr
 
 On the right, open **Scenes → Scene settings**. Changes to the form take effect when you choose **Save scene**.
 
-- **Scene** sets the illustration, weather, time of day, opening view, danger and title visibility. Duplicate a location before making a second version.
+- **Scene** sets the illustration, weather, time of day, opening view, danger and title visibility. A new scene starts **Blank**. Choose **Dark** for a black backdrop or select an illustration. You can create a scene with just a name.
 - **Map** previews the grid over the background. Set **Grid opacity** independently for each map from 0 to 100%. Snapping and measurements still work with invisible lines.
 - **Lighting** sets visibility, exploration, individual views and flicker. Choose a token and open **Light & vision** to change its light during play.
 - **Sound** stores a track and ambience levels. Enable **Follow scene changes** in Audio to play cues automatically.
 - **Notes** holds private prompts. Put anything you intend to reveal in its own handout.
 
-**Travel and camp.** Select **Travel** on the right. Set the scene’s danger and open **Calendar** for a custom date or import. Use **Hex travel** to mark the party’s route or paint over individual hexes. Use **Camping** for tasks, watches and rest. The offline kit includes **Expedition-Guide.html** with examples for the GM and players.
+**Travel and camp.** Select **Travel** on the right. Set the scene’s danger and open **Calendar** for a custom date or import. Use **Camping** for tasks, watches and rest. The offline kit includes **Expedition-Guide.html** with examples for the GM and players.
+
+**Align a hex map.** Choose **Travel → Hex travel → Align to map**. Click two adjacent centers. For a more precise fit, pick the first and last of six centers in a row and enter five steps. Zoom in, drag the lines or nudge them with arrow keys. Choose **Use alignment → Start hex travel**. New maps start dark for players. Left-click to cycle through dim, opaque and revealed. Choose **Hide** to restore darkness.
+
+**Move the party.** Select **Party** and click the current hex. You can move this pin without making a trail. Turn on **Record route** to connect stops for the GM. Drag a stop or use **Edit route** to move, insert or delete one. Turning recording off saves and hides the route.
 
 ## Play on a TV
 
