@@ -94,7 +94,9 @@ export async function startStorage() {
 }
 type Stored = Omit<Campaign, 'files'> & { mediaKeys: string[] }
 // Media bytes are immutable. Only a rename needs a second IndexedDB write.
-const saved = new Map<string, Map<string, string>>()
+type MediaNames = Map<string, string>
+const saved = new Map<string, MediaNames>()
+const pending = new Map<string, Set<MediaNames>>()
 const fileNames = (files: Campaign['files']) => new Map(Object.values(files).map(f => [f.id, f.name]))
 export async function loadGame(id: string): Promise<Campaign> {
   const copy = sessionCopies.get(id)
@@ -126,21 +128,40 @@ export async function writeGame(c: Campaign) {
   if (database) {
     const tx = database.transaction(['index', 'campaign', 'media'], 'readwrite')
     const { files, ...rest } = c
-    const mediaKeys = Object.keys(files)
-    const prev = saved.get(c.id)
+    // The campaign stays editable while IndexedDB commits. Cache exactly
+    // the names submitted by this write, never a later edit to live files.
+    const names = fileNames(files)
+    const writes = pending.get(c.id) ?? new Set<MediaNames>()
+    const changed = new Set<string>()
+    // A later save can undo a rename or deletion before the earlier write
+    // finishes. Compare with every possible predecessor, including a failed
+    // transaction that would leave the last committed names in place.
+    for (const before of [saved.get(c.id), ...writes]) {
+      for (const [k, name] of names) if (before?.get(k) !== name) changed.add(k)
+      before?.forEach((_, k) => {
+        if (!names.has(k)) changed.add(k)
+      })
+    }
     const media = tx.objectStore('media')
-    for (const k of mediaKeys)
-      if (prev?.get(k) !== files[k].name) media.put({ ...files[k], id: c.id + '/' + k })
-    prev?.forEach((_, k) => {
-      if (!files[k]) media.delete(c.id + '/' + k)
-    })
-    tx.objectStore('campaign').put({ ...rest, mediaKeys })
+    for (const k of changed) {
+      const id = c.id + '/' + k
+      if (names.has(k)) media.put({ ...files[k], id })
+      else media.delete(id)
+    }
+    tx.objectStore('campaign').put({ ...rest, mediaKeys: [...names.keys()] })
     tx.objectStore('index').put(item)
     // A pagehide flush can be the last task this tab runs. Commit queued
     // writes now without waiting for another event loop turn before reload.
     tx.commit?.()
-    await finish(tx)
-    saved.set(c.id, fileNames(files))
+    writes.add(names)
+    pending.set(c.id, writes)
+    try {
+      await finish(tx)
+      saved.set(c.id, names)
+    } finally {
+      writes.delete(names)
+      if (!writes.size) pending.delete(c.id)
+    }
   } else {
     const list = JSON.parse(loadKey(oldKey) || '[]').filter((x: Campaign) => x.id !== c.id)
     if (!setKey(oldKey, JSON.stringify([...list, c]))) {

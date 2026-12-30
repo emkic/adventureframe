@@ -1,4 +1,5 @@
 import { chromium } from 'playwright-core'
+import { build } from 'esbuild'
 import { createServer } from 'node:http'
 import { readFile, access, mkdir } from 'node:fs/promises'
 import { once } from 'node:events'
@@ -2672,6 +2673,57 @@ test('GM free move bypasses wall and snap for the host only, with keyboard suppo
   await Promise.all([gm.context().close(), p.context().close()])
 })
 
+test('in-flight campaign saves preserve media added, renamed and restored during an earlier write', async t => {
+  // Exercise the real IndexedDB boundary without depending on UI debounce timing.
+  const page = await browser.newPage()
+  t.after(() => page.context().close())
+  const { outputFiles } = await build({
+    stdin: {
+      contents: "export { startStorage, writeGame, loadGame } from './src/storage'",
+      resolveDir: process.cwd(),
+    },
+    format: 'iife',
+    globalName: 'storageTest',
+    bundle: true,
+    write: false,
+  })
+  await page.route(root + 'storage-test.js', r =>
+    r.fulfill({ body: outputFiles[0].text, contentType: 'text/javascript' }),
+  )
+  await page.goto(root + 'notices.txt')
+  await page.addScriptTag({ url: root + 'storage-test.js' })
+  const result = await page.evaluate(async () => {
+    const { startStorage, writeGame, loadGame } = window.storageTest
+    const game = await startStorage()
+    const media = (id, name) => ({ id, name, src: id, audio: false, aspect: 1, duration: 0 })
+    const files = game.files
+    files.banner = media('banner', 'Old banner')
+    const first = writeGame(game)
+    // Changes made before the transaction completes are still unsaved.
+    files.banner.name = 'Raven crest'
+    files.map = media('map', 'Crossing')
+    await first
+    await writeGame(game)
+    const names = async () => {
+      const saved = await loadGame(game.id)
+      return Object.fromEntries(Object.values(saved.files).map(f => [f.id, f.name]))
+    }
+    const afterEdits = await names()
+    await writeGame(game)
+
+    // Two overlapping writes return to the last committed values. The
+    // second still has to undo the queued rename and deletion.
+    files.banner.name = 'Temporary'
+    delete files.map
+    const middle = writeGame(game)
+    files.banner.name = 'Raven crest'
+    files.map = media('map', 'Crossing')
+    await Promise.all([middle, writeGame(game)])
+    return [afterEdits, await names()]
+  })
+  const expected = { banner: 'Raven crest', map: 'Crossing' }
+  assert.deepEqual(result, [expected, expected])
+})
 test('file library imports bulk assets, moves folders, finds tags, pins favorites and transfers character sheets', async () => {
   const gm = await make(1480, 945)
   await press(gm, 'Files')
