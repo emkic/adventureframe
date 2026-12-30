@@ -1,4 +1,4 @@
-import { setHealth } from '../server/rules.mjs'
+import { adjustHealth } from '../server/rules.mjs'
 import { useState } from 'preact/hooks'
 import {
   Archive,
@@ -107,6 +107,7 @@ export function Party() {
               </div>
               <span class="roster-hp">
                 <Heart size={14} /> {a.hp}/{a.max}
+                {a.tempHP ? ' +' + a.tempHP : ''}
               </span>
               <ChevronRight size={18} />
             </button>
@@ -269,7 +270,7 @@ export function duplicate(a: Actor, inOrder: boolean) {
 export function HPControls({ a }: { a: Actor }) {
   const [amount, set] = useState(1)
   const adjust = (delta: number) => {
-    setHealth(a, a.hp + delta)
+    adjustHealth(a, delta)
     change()
   }
   return (
@@ -277,7 +278,7 @@ export function HPControls({ a }: { a: Actor }) {
       <div class="spread">
         <strong>Hit points</strong>
         <span class="pill">
-          {a.hp} / {a.max} HP
+          {a.hp} / {a.max} HP{a.tempHP ? ' · +' + a.tempHP + ' temporary' : ''}
         </span>
       </div>
       <div class="hp-line">

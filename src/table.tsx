@@ -521,6 +521,11 @@ export function Health({ a }: { a: Actor }) {
       <span class="numbers">
         {a.hp}
         <span>/{a.max}</span>
+        {a.tempHP ? (
+          <b title="Temporary HP" class="gold">
+            +{a.tempHP}
+          </b>
+        ) : null}
       </span>
     </div>
   )

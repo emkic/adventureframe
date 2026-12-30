@@ -1,5 +1,6 @@
 import { GMTools, PlayerTools, navigateTools, toggleFreedom, type Tool } from './map-tools'
 import { useMemo, useRef, useState, useEffect, useLayoutEffect } from 'preact/hooks'
+import { withCampfire } from './camp'
 import { hexAt, hexDistance, hexCenter, readHex } from '../server/hex.mjs'
 import { HexLayer, TravelMarker, HexPalette, commitHex, type HexTool } from './hex-travel'
 import { hasHexCover, hexOutline, hexArrow, journeyLabel, strokeCells } from './hex'
@@ -871,7 +872,9 @@ export function MapSurface({
   const origin = ghost && b.tokens.find(t => t.id === ghost.id)
   const blocked =
     !free && origin && ghost && movementBlocked(b, origin, ghost) ? { from: origin, to: ghost } : null
-  const trace = ghost && !blocked ? { ...b, tokens: b.tokens.map(t => (t.id === ghost.id ? ghost : t)) } : b
+  const lit = useMemo(() => (host ? withCampfire(game, b) : b), [host, b, revision])
+  const trace =
+    ghost && !blocked ? { ...lit, tokens: b.tokens.map(t => (t.id === ghost.id ? ghost : t)) } : lit
   // Local camera motion changes only the projection. GM mutations increment
   // revision, token previews change the trace, and guests receive fresh boards.
   const viewer = viewing && ui.eyes !== '*' ? ui.eyes : ''

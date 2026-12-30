@@ -6,6 +6,13 @@ export function setHealth(actor, hp) {
   actor.hp = Math.max(0, Math.min(hp, actor.max))
   if (actor.hp > 0) actor.successes = actor.failures = 0
 }
+// Damage consumes a meal's temporary HP before reducing normal HP.
+// Direct HP edits and healing never replenish or remove the meal.
+export function adjustHealth(actor, delta) {
+  const used = Math.min(actor.tempHP || 0, Math.max(0, -delta))
+  if (used) actor.tempHP -= used
+  setHealth(actor, actor.hp + delta + used)
+}
 export function deathSave(actor, total) {
   if (total === 20) setHealth(actor, 1)
   else if (total >= 10) actor.successes = Math.min(3, actor.successes + 1)

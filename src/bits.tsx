@@ -228,6 +228,7 @@ export function Button({
 }
 export function CheckLine({
   label,
+  ariaLabel,
   hint,
   value,
   set,
@@ -235,6 +236,7 @@ export function CheckLine({
 }: {
   label: string
   hint?: string
+  ariaLabel?: string
   value: boolean
   set: (v: boolean) => void
   disabled?: boolean
@@ -245,7 +247,7 @@ export function CheckLine({
       class="check-line"
       disabled={disabled}
       role="switch"
-      aria-label={label}
+      aria-label={ariaLabel || label}
       aria-checked={value}
       onClick={() => set(!value)}
     >

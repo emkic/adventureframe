@@ -21,6 +21,7 @@ import {
   type Torch,
   uid,
 } from './model'
+import { publicCamp, withCampfire } from './camp'
 import { calendarLabel, type Danger, type Announcement } from './almanac'
 import { hexCenter, readHex } from '../server/hex.mjs'
 import { hasHexCover, hexStamp, paintHexCover } from './hex'
@@ -54,6 +55,7 @@ export type VisibleActor = {
   kind: Actor['kind']
   hidden: false
   conditions: string[]
+  tempHP?: number
   hp: number | null
   max: number | null
   initiative: number | null
@@ -72,6 +74,7 @@ export type ScoreState = {
   duration: number
 }
 export type Frame = {
+  camp?: string
   date?: string
   danger?: Danger
   announcement?: Announcement
@@ -131,6 +134,7 @@ function visible(a: Actor, showHP: boolean, showInit: boolean): VisibleActor {
     conditions: a.conditions,
     hidden: false,
     hp: showHP ? a.hp : null,
+    ...(showHP && a.tempHP ? { tempHP: a.tempHP } : {}),
     max: showHP ? a.max : null,
     initiative: showInit ? a.initiative : null,
   }
@@ -320,7 +324,7 @@ async function renderView(
   }
   const kind = d.blank ? 'blank' : inHandout() ? 'handout' : c.view
   const normal = kind === 'art' || kind === 'board'
-  const selected = kind === 'board' ? structuredClone(s.board) : null
+  const selected = kind === 'board' ? structuredClone(withCampfire(c, s.board)) : null
   const sight = selected
     ? !online && d.minis
       ? partySight(selected, c.actors)
@@ -371,7 +375,10 @@ async function renderView(
       if (cards.resources) person.cardResource = cardResource(c.system, a)
       if (a.id === next) person.upNext = true
       if (!table.ribbon || !order.includes(a.id)) {
-        if (!cards.hp) person.hp = person.max = null
+        if (!cards.hp) {
+          person.hp = person.max = null
+          delete person.tempHP
+        }
         if (!cards.conditions && d.minis) person.conditions = []
         if (!cards.turns) person.initiative = null
       }
@@ -381,6 +388,7 @@ async function renderView(
   const pin = pins.current && Date.now() - pins.current.at < 2700 ? pins.current : null
   const message = ui.announcing && kind !== 'blank' && !guide && !ui.calibrate && d.announcement
   const frame: Frame = {
+    camp: normal && !guide ? publicCamp(c.camp) : undefined,
     date: normal && !guide && c.calendar?.visible ? calendarLabel(c.calendar) : undefined,
     danger: normal && !guide ? s.danger : undefined,
     announcement: message

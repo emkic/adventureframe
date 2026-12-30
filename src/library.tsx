@@ -1491,6 +1491,11 @@ export function Help() {
             HP. Sharing a handout or changing scenes also affects online players.
           </p>
           <p>
+            <strong>Announce</strong> previews a message privately. Choose the font, size and position, then
+            press <strong>Show announcement</strong>. End the announcement to remove it. Blackout hides the
+            message until the screen is revealed again.
+          </p>
+          <p>
             <strong>Share handout</strong> lets you pick up to eight images or journal entries. Two appear
             side by side on a wide TV. Drag a corner to resize, then drag the item to move it.
             <strong> Show to players</strong> shares the arrangement, including the full text of selected
@@ -1505,6 +1510,45 @@ export function Help() {
             <strong>Done</strong> leaves the TV running. <strong>Close display</strong> closes its window.
           </p>
           <Button label="Player display" icon={Monitor} click={() => open('display')} />
+        </HelpTopic>
+        <HelpTopic title="Travel, danger and calendar">
+          <p>
+            <strong>Travel</strong> sets the current scene’s danger. <strong>Calendar</strong> lets you name
+            months, change their length or import JSON or CSV. Save to share the date across scenes. Turn
+            off <strong>Show date to players</strong> to track it privately.
+          </p>
+          <p>
+            Choose <strong>Hex travel</strong> for an overland map. Pick a scale and orientation, then
+            choose <strong>Party</strong> to mark stops. Players see the current marker where visible. Only
+            you see the route. <strong>Hide</strong> covers terrain in black, <strong>Opaque</strong>
+            draws a solid tile and <strong>Dim</strong> leaves some detail visible. Use{' '}
+            <strong>Reveal</strong>
+            to remove that layer. Regular fog and darkness still apply.
+          </p>
+          <p>
+            <strong>Done</strong> leaves the grid on. <strong>Setup → Use squares</strong> changes the grid
+            while keeping covered terrain private. Use <strong>Clear all hex cover</strong>
+            in Setup to remove that cover.
+          </p>
+          <Button label="Travel" click={() => open('travel')} />
+        </HelpTopic>
+        <HelpTopic title="Camping and watches">
+          <p>
+            Open <strong>Travel → Camping</strong>. Choose the campers and their tasks. Close the panel at
+            any time after starting to save your place. Players only see watch progress when you switch it
+            on.
+          </p>
+          <p>
+            In Shadowdark, enter shared torches and rations. Resolve Firewood first or spend three torches
+            to light the fire. For each PC, choose one task or Rest. Use physical dice or roll in the app.
+            Without an attended fire, starred tasks use the lower of two d20s.
+          </p>
+          <p>
+            Choose <strong>Begin watches</strong> to lock the results. Resolve encounters at the table and
+            record interruptions. At dawn, mark who ate and who earned a full rest before finishing. Shared
+            supplies carry over separately from character inventory notes.
+          </p>
+          <Button label="Camping" click={() => open('camp')} />
         </HelpTopic>
         <HelpTopic title="Physical miniatures">
           <p>
@@ -1550,6 +1594,11 @@ export function Help() {
           </p>
         </HelpTopic>
         <HelpTopic title="Workspace and turns">
+          <p>
+            Select the number beside a name to edit initiative. Press Enter to save or Escape to cancel. Use{' '}
+            <strong>Sort</strong> to reorder combat while keeping the current turn. A crawling seat number
+            moves the character in clockwise order.
+          </p>
           <p>
             Use the left toolbar for map tools. The right rail opens <strong>Scenes</strong>,{' '}
             <strong>Journal</strong>, <strong>Files</strong> and <strong>Settings</strong>. Open{' '}
@@ -1629,6 +1678,11 @@ export function Help() {
             wall with the door or window tool. The hand opens and closes doors. Windows pass light and stop
             movement. Choose <strong>Adjust</strong> to drag a corner. <strong>Done</strong> hides the
             construction lines.
+          </p>
+          <p>
+            Right-click the segment with Pan or Walls, or hold it in Walls on a touchscreen. Choose{' '}
+            <strong>Wall</strong>, <strong>Window</strong> or <strong>Door</strong> and save. The endpoints
+            stay in place.
           </p>
           <p>
             Choose <strong>Door</strong> and turn on <strong>Locked</strong>, <strong>Secret</strong> or

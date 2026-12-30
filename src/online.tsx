@@ -484,7 +484,7 @@ function GuestSheet() {
       <div class="spread">
         <span>
           <Heart size={15} />
-          {a.hp}/{a.max} HP
+          {a.hp}/{a.max} HP{a.tempHP ? ' · +' + a.tempHP + ' temp' : ''}
         </span>
         <span>
           <Shield size={15} />

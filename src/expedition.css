@@ -246,6 +246,26 @@
   min-width: 0;
 }
 @media (max-width: 500px) {
+  .travel-menu .modal-body {
+    padding-block: 12px;
+    gap: 10px;
+  }
+  .travel-menu .journey-danger {
+    gap: 5px;
+  }
+  .travel-menu .journey-danger .field {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 15px;
+  }
+  .travel-menu .touch-item {
+    padding: 9px;
+    gap: 8px;
+  }
+  .travel-menu .touch-item small {
+    line-height: 1.35;
+  }
   .travel-calendar,
   .journey-danger {
     grid-template-columns: minmax(0, 1fr);

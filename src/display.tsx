@@ -592,7 +592,9 @@ export function TurnRibbon({
                       : a.initiative !== null
                         ? 'Init ' + a.initiative
                         : ''}
-                    {a.hp !== null ? ' · ' + a.hp + '/' + a.max + ' HP' : ''}
+                    {a.hp !== null
+                      ? ' · ' + a.hp + '/' + a.max + ' HP' + (a.tempHP ? ' +' + a.tempHP : '')
+                      : ''}
                   </small>
                   {a.conditions.length > 0 && <small>{a.conditions.join(' · ')}</small>}
                 </div>
@@ -711,11 +713,12 @@ export function PlayerStage({
             : 'Moving the map · Keep pieces off the table'}
         </div>
       )}
-      {!f.reposition && !f.calibrate && ((f.showTitle && f.scene) || f.danger || f.date) && (
+      {!f.reposition && !f.calibrate && ((f.showTitle && f.scene) || f.danger || f.date || f.camp) && (
         <div class="stage-title">
-          {(f.danger || f.date) && (
+          {(f.danger || f.date || f.camp) && (
             <div class="scene-almanac">
               {f.date && <span>{f.date}</span>}
+              {f.camp && <span>{f.camp}</span>}
               {f.danger && <strong data-danger={f.danger}>Danger · {f.danger}</strong>}
             </div>
           )}

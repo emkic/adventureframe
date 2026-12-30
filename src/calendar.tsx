@@ -26,6 +26,7 @@ import {
   type Calendar,
   type Month,
 } from './almanac'
+import { advanceDay } from './camp'
 import { game, change, back } from './state'
 import { download } from './storage'
 
@@ -67,11 +68,11 @@ export function CalendarMenu() {
   }
   function save() {
     if (!valid) return
-    game.calendar = {
+    advanceDay(game, {
       ...draft,
       name: draft.name.trim(),
       months: months.map(m => ({ ...m, name: m.name.trim() })),
-    }
+    })
     change()
     back()
   }

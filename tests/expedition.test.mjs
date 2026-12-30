@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { hexAt, hexCenter, hexId, hexDistance, hexCovered, steps } from '../server/hex.mjs'
+import { adjustHealth } from '../server/rules.mjs'
 import { build } from 'esbuild'
 import { fileURLToPath } from 'node:url'
 import { readFile } from 'node:fs/promises'
@@ -8,7 +9,7 @@ import { readFile } from 'node:fs/promises'
 const { outputFiles } = await build({
   stdin: {
     contents:
-      "export * from './src/hex';export * from './src/vision';export * from './src/almanac';export * from './src/model';export * from './src/storage';",
+      "export * from './src/camp';export * from './src/hex';export * from './src/vision';export * from './src/almanac';export * from './src/model';export * from './src/storage';",
     resolveDir: fileURLToPath(new URL('../', import.meta.url)),
   },
   bundle: true,
@@ -139,4 +140,280 @@ test('hidden and opaque hexes suppress sight, observers and lamps even when squa
   assert.deepEqual(parseCampaign(JSON.stringify(c)).scenes[0].board.hex, b.hex)
   b.hex.cells.bad = 'hidden'
   assert.throws(() => parseCampaign(JSON.stringify(c)))
+})
+
+function atCamp(count = 4, system = 'shadow') {
+  const game = newCampaign('The hollow', false)
+  if (system === 'shadow') game.rules.push(app.shadow)
+  game.system = system
+  const pcs = Array.from({ length: count }, (_, i) => app.makeActor('Hero ' + (i + 1)))
+  game.actors.push(...pcs, app.makeActor('Sneak', undefined, 7, 'Enemy'))
+  game.calendar = readCalendar('name,days\nWinter,1\nFeast,1')
+  const camp = (game.camp = app.newCamp(game))
+  const assign = (i, task, params = {}) => {
+    const m = camp.members[i]
+    app.chooseTask(m, task, pcs[i])
+    Object.assign(m, params)
+    return m
+  }
+  const roll = (i, ...dice) => app.resolveTask(camp, pcs[i], () => dice.shift())
+  return { game, pcs, camp, assign, roll }
+}
+function restore(game) {
+  const copy = parseCampaign(JSON.stringify(game))
+  assert.deepEqual(copy.camp, JSON.parse(JSON.stringify(game.camp)))
+  return copy
+}
+test('Shadowdark gives every PC one optional task, two halves, DC 12 and the supplied ability choices', () => {
+  const { camp, assign, roll, game } = atCamp(4)
+  assert.equal(camp.members.length, 4)
+  assert.equal(camp.watches.length * camp.hours, 8)
+  assert.equal(camp.members[0].dc, 12)
+  assert.deepEqual(Object.fromEntries(app.taskNames.map(t => [t, app.tasks[t].abilities.join('/')])), {
+    Rest: '',
+    'Bed Down': 'WIS/CON',
+    Cook: 'INT/WIS',
+    Craft: 'DEX',
+    Entertain: 'CHA',
+    Firewood: 'STR/CON',
+    Hunt: 'STR/DEX',
+    'Keep Watch': 'WIS',
+    Predict: 'INT/WIS',
+  })
+  assert.deepEqual(
+    app.taskNames.filter(t => app.tasks[t].fire),
+    ['Bed Down', 'Cook', 'Craft', 'Entertain', 'Keep Watch'],
+  )
+  const bed = assign(0, 'Bed Down')
+  const watch = assign(1, 'Keep Watch', { half: 1 })
+  assign(2, 'Keep Watch', { half: 0 })
+  assert.equal(app.beginWatches(game), false)
+  assert.ok(roll(1, 15, 19))
+  assert.ok(roll(2, 12, 3))
+  assert.ok(roll(0, 19, 1))
+  assert.equal(app.passed(bed), false)
+  assert.equal(app.passed(watch), true)
+  assert.equal(app.undoTask(camp, watch), false)
+  assert.ok(app.undoTask(camp, bed))
+  assert.ok(roll(0, 12, 17))
+  assert.ok(app.passed(bed))
+  assert.equal(roll(0, 13, 20), false)
+  assign(0, 'Predict')
+  assert.equal(bed.task, 'Bed Down')
+  assert.equal(app.publicCamp(camp), undefined)
+  camp.share = true
+  assert.ok(app.beginWatches(game))
+  assert.equal(app.beginWatches(game), false)
+  assert.deepEqual(
+    camp.watches.map(w => w.ids),
+    [[camp.members[2].id], [camp.members[1].id]],
+  )
+  assert.deepEqual(app.benefits(camp, 'Keep Watch'), [watch])
+  assert.equal(app.undoTask(camp, bed), false)
+  assert.equal(app.publicCamp(camp), 'First watch · 0–4 h')
+  app.nextWatch(camp)
+  assert.equal(app.publicCamp(camp), 'Second watch · 4–8 h')
+  restore(game)
+})
+test('attended campfires spend three torches once, light a fixed near radius behind fog and walls, and expire after eight hours', () => {
+  const { camp, game, pcs, assign, roll } = atCamp(2)
+  const b = app.activeScene(game).board
+  b.vision = 'dark'
+  b.columns = 20
+  b.tokens = [{ id: pcs[0].id, x: 0.2, y: 0.5, size: 1 }]
+  camp.spot = { x: 0.2, y: 0.5, scene: game.scene }
+  camp.stock.torches = 2
+  assert.equal(app.lightCamp(camp), false)
+  camp.stock.torches++
+  assert.ok(app.lightCamp(camp))
+  assert.equal(app.balance(camp).torches, 0)
+  assert.equal(app.lightCamp(camp), false)
+  const lit = app.withCampfire(game, b)
+  assert.equal(lit.lights[0].flame.range, 30)
+  assert.equal(lit.lights[0].flame.timer, undefined)
+  assert.equal(b.lights, undefined)
+  assert.equal(app.visibility(lit, pcs).canSee({ x: 0.48, y: 0.5 }), true)
+  assert.equal(app.visibility(lit, pcs).canSee({ x: 0.52, y: 0.5 }), false)
+  b.walls = [{ kind: 'wall', a: { x: 0.35, y: 0.15 }, b: { x: 0.35, y: 0.85 } }]
+  assert.equal(app.visibility(app.withCampfire(game, b), pcs).canSee({ x: 0.42, y: 0.5 }), false)
+  b.fog = [app.fogCell(b, camp.spot)]
+  assert.equal(app.visibility(app.withCampfire(game, b), pcs).lamps.length, 0)
+  b.fog = []
+  camp.attended = false
+  assert.equal(app.withCampfire(game, b), b)
+  const cook = assign(0, 'Cook')
+  assert.equal(app.disadvantage(camp, cook), true)
+  assert.ok(roll(0, 18, 5))
+  assert.equal(app.passed(cook), false)
+  camp.attended = true
+  assign(1, 'Cook')
+  assert.ok(roll(1, 12))
+  assert.ok(app.beginWatches(game))
+  app.nextWatch(camp)
+  assert.equal(app.campfireLit(camp), true)
+  app.nextWatch(camp)
+  assert.equal(app.withCampfire(game, b), b)
+  assert.equal(app.campfireLit(camp), false)
+  restore(game)
+})
+test('Firewood, Hunt and all Craft outcomes use a single ledger, allow duplicates and respect the travel restriction', () => {
+  const { game, camp, assign, roll } = atCamp(6)
+  const hunter = assign(0, 'Hunt', { pushed: true })
+  assert.equal(roll(0, 19, 4), false)
+  hunter.pushed = false
+  assert.equal(roll(0, 19, 5), false)
+  assert.ok(roll(0, 19, 3))
+  const wood = assign(1, 'Firewood')
+  assert.ok(roll(1, 12))
+  assert.ok(app.campfireLit(camp))
+  assert.ok(app.undoTask(camp, wood))
+  assert.equal(app.campfireLit(camp), false)
+  assert.ok(roll(1, 12))
+  assign(2, 'Craft')
+  assign(3, 'Craft', { product: 'Torch' })
+  const repair = assign(4, 'Craft', { product: 'Repair' })
+  assert.equal(roll(4, 14), false)
+  repair.detail = 'Grapnel'
+  assert.ok(roll(4, 14))
+  assert.ok(roll(3, 19))
+  assert.ok(roll(2, 19, 4, 3))
+  assert.equal(roll(2, 19, 3, 3), false)
+  const supplies = { torches: 1, rations: 3, ammo: 7 }
+  assert.deepEqual(app.balance(camp), supplies)
+  assert.deepEqual(app.balance(restore(game).camp), supplies)
+  assert.equal(app.earned(camp.members[2]), 7)
+  assert.ok(app.beginWatches(game))
+  app.nextWatch(camp)
+  app.nextWatch(camp)
+  assert.ok(app.finishCamp(game))
+  assert.deepEqual(app.newCamp(game).stock, supplies)
+  assert.ok(game.actors.every(a => a.inventory === ''))
+})
+
+test('Entertain targets another PC, meals grant non-stacking temporary HP and only GM-approved rests restore resources', () => {
+  const { game, pcs, camp, assign, roll } = atCamp(5)
+  const entertain = assign(0, 'Entertain', { target: pcs[0].id })
+  assert.equal(roll(0, 18, 16), false)
+  entertain.target = pcs[1].id
+  assert.ok(roll(0, 18, 16))
+  assign(1, 'Cook')
+  assign(2, 'Cook')
+  assign(3, 'Predict')
+  assert.ok(roll(1, 18, 19))
+  assert.ok(roll(2, 17, 20))
+  assert.ok(roll(3, 12))
+  assert.equal(pcs[1].luck, false)
+  camp.stock.rations = 2
+  assert.ok(app.beginWatches(game))
+  assert.equal(pcs[1].luck, true)
+  pcs[1].luck = false
+  assert.equal(app.beginWatches(game), false)
+  assert.equal(pcs[1].luck, false)
+  assert.equal(app.finishCamp(game), false)
+  app.nextWatch(camp)
+  app.nextWatch(camp)
+  for (const i of [0, 1, 2]) {
+    camp.members[i].ate = true
+    pcs[i].hp = 3
+    pcs[i].spells = [{ name: 'Light', tier: 1, lost: true }]
+    pcs[i].slots[0] = pcs[i].spent[0] = 1
+  }
+  assert.equal(app.finishCamp(game), false)
+  camp.members[2].ate = false
+  camp.members[1].restore = true
+  camp.stage = 'watches'
+  restore(game)
+  app.nextWatch(camp)
+  assert.ok(app.finishCamp(game))
+  assert.equal(app.finishCamp(game), false)
+  assert.equal(app.balance(camp).rations, 0)
+  assert.equal(app.calendarLabel(game.calendar), '1 Feast, 1')
+  assert.equal(pcs[1].hp, pcs[1].max)
+  assert.equal(pcs[1].spells[0].lost, false)
+  assert.equal(pcs[1].spent[0], 0)
+  assert.equal(pcs[0].spells[0].lost, true)
+  assert.equal(pcs[0].spent[0], 1)
+  assert.equal(pcs[0].tempHP, 2)
+  assert.equal(pcs[1].tempHP, 2)
+  assert.equal(app.viewSheet(pcs[1]).tempHP, 2)
+  assert.equal(pcs[2].tempHP, undefined)
+  adjustHealth(pcs[0], -1)
+  assert.equal(pcs[0].hp, 3)
+  assert.equal(pcs[0].tempHP, 1)
+  adjustHealth(pcs[0], 1)
+  assert.equal(pcs[0].tempHP, 1)
+  adjustHealth(pcs[0], -3)
+  assert.equal(pcs[0].hp, 2)
+  assert.equal(pcs[0].tempHP, 0)
+  assert.equal(app.benefits(camp, 'Predict').length, 1)
+  assert.equal(camp.forecastsUsed, 0)
+  restore(game)
+  app.advanceDay(game, { ...game.calendar, visible: false })
+  assert.equal(pcs[1].tempHP, 2)
+  app.advanceDay(game, stepDate(game.calendar, 1))
+  assert.equal(camp.forecastsUsed, 1)
+  assert.equal(pcs[1].tempHP, undefined)
+  assert.equal(app.calendarLabel(game.calendar), '1 Winter, 2')
+  restore(game)
+})
+test('backups accept active free-form camps, reject invalid schedules, repeated results, stock and invalid rewards', () => {
+  const plain = atCamp(2, 'free')
+  plain.camp.members[0].detail = 'Dry rations'
+  plain.camp.hours = 3
+  plain.camp.watches = app.watchList(3)
+  assert.ok(app.beginWatches(plain.game))
+  plain.camp.watches[0].notes = 'Heavy rain'
+  plain.camp.watches[0].ids = [plain.pcs[0].id]
+  assert.equal(restore(plain.game).camp.watches[0].notes, 'Heavy rain')
+  const { game, assign, roll } = atCamp(3)
+  assign(0, 'Craft')
+  assign(1, 'Bed Down')
+  assert.ok(roll(0, 14, 13, 4, 3))
+  assert.ok(roll(1, 17, 20))
+  restore(game)
+  for (const modify of [
+    c => c.members.push(c.members[0]),
+    c => (c.members[1].result.order = 1),
+    c => (c.members[0].result.dice = [31]),
+    c => (c.members[0].result.reward = [4, 5]),
+    c => (c.members[0].task = 'toString'),
+    c => (c.members[1].ability = 'STR'),
+    c => (c.members[2].dc = 0),
+    c => (c.stock.rations = -1),
+    c => (c.stock.ammo = 2.5),
+    c => (c.fire = 'wood'),
+    c => (c.fire = 'torches'),
+    c => (c.spot = { x: -1, y: 0, scene: game.scene }),
+    c => (c.forecastsUsed = 1),
+    c => (c.watches[0].ids = ['outsider']),
+    c => (c.watches[1].roll = 7),
+    c => (c.watches[0].notes = 'x'.repeat(2001)),
+    c => c.watches.pop(),
+    c => (c.index = 2),
+  ]) {
+    const copy = structuredClone(game)
+    modify(copy.camp)
+    assert.throws(() => parseCampaign(JSON.stringify(copy)), /camp/i, modify.toString())
+  }
+  game.actors[0].tempHP = 3
+  assert.throws(() => parseCampaign(JSON.stringify(game)), /character/i)
+})
+
+test('successful Firewood covers one fire in either order, including edits and a correction of the final check', () => {
+  const { game, camp, assign, roll } = atCamp(2)
+  camp.stock.torches = 3
+  assert.ok(app.lightCamp(camp))
+  const wood = assign(0, 'Firewood')
+  assert.ok(roll(0, 20))
+  assert.equal(app.balance(camp).torches, 3)
+  assert.ok(app.undoTask(camp, wood))
+  assert.equal(app.balance(camp).torches, 0)
+  assert.ok(app.campfireLit(camp))
+  assert.ok(roll(0, 20))
+  camp.stock.torches = 1
+  assert.equal(app.canUndoTask(camp, wood), false)
+  assign(1, 'Firewood')
+  assert.ok(roll(1, 17))
+  assert.equal(app.balance(camp).torches, 1)
+  restore(game)
 })

@@ -30,6 +30,7 @@ import {
   writeGame,
 } from './storage'
 import { rollDice } from '../server/dice.mjs'
+import { withCampfire } from './camp'
 import { recordExploration } from './lighting'
 import { tokenStart } from './vision'
 import { lockTable, placementPieces, type Reposition } from './tabletop'
@@ -40,6 +41,7 @@ export type Menu =
   | 'campaigns'
   | 'travel'
   | 'hexTravel'
+  | 'camp'
   | 'calendar'
   | 'announcement'
   | 'files'
@@ -223,8 +225,9 @@ export async function flush() {
 export function change() {
   if (game.view === 'board' && !game.display.blank && !inHandout() && board().remember) {
     const shared = game.display.minis && board().tracking === 'party'
-    recordExploration(board(), game.actors, shared)
-    if (shared && net.room) recordExploration(board(), game.actors)
+    const lit = withCampfire(game, board())
+    recordExploration(lit, game.actors, shared)
+    if (shared && net.room) recordExploration(lit, game.actors)
   }
   ui.saving = true
   revision++

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { Files } from './files'
 import { CalendarMenu } from './calendar'
 import { HexSetup } from './hex-travel'
+import { Camping } from './camping'
 import { TravelMenu } from './travel'
 import { AnnouncementEditor } from './announcements'
 import { Handouts } from './handout-editor'
@@ -89,6 +90,8 @@ function Panel() {
       return <HexSetup />
     case 'travel':
       return <TravelMenu />
+    case 'camp':
+      return <Camping />
     case 'calendar':
       return <CalendarMenu />
     case 'announcement':

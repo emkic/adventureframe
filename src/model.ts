@@ -1,4 +1,5 @@
 import { rollDice } from '../server/dice.mjs'
+import type { Camp } from './camp'
 import type { Announcement, Calendar, Danger } from './almanac'
 import { hexCovered } from '../server/hex.mjs'
 import type { HexTravel } from './hex'
@@ -147,6 +148,7 @@ export type Actor = {
   kind: 'Hero' | 'Enemy' | 'Ally'
   level: number
   hp: number
+  tempHP?: number
   max: number
   ac: number
   initiative: number
@@ -271,6 +273,7 @@ export type Mixer = {
   repeat: boolean
 }
 export type Campaign = {
+  camp?: Camp
   calendar?: Calendar
   version: 1
   id: string
@@ -948,5 +951,6 @@ export function viewSheet(a: Actor): PlaySheet {
     failures,
     actions,
     inventory,
+    ...(a.tempHP ? { tempHP: a.tempHP } : {}),
   }
 }

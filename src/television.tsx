@@ -789,7 +789,9 @@ export function SeatCards({ f, src }: { f: Frame; src: (key: string) => string }
               ? 'Crawl ' + (position + 1)
               : 'Init ' + a.initiative
         const hp = options.hp && a.hp !== null && a.max !== null
-        const stats = [hp && a.hp + '/' + a.max + ' HP', slot].filter(Boolean).join(' · ')
+        const stats = [hp && a.hp + '/' + a.max + ' HP' + (a.tempHP ? ' +' + a.tempHP : ''), slot]
+          .filter(Boolean)
+          .join(' · ')
         const conditions = options.conditions && a.conditions.join(' · ')
         return (
           <div

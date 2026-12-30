@@ -1,3 +1,4 @@
+import { validCamp } from './camp'
 import { validHex } from './hex'
 import { validCalendar, validAnnouncement, dangerLevels } from './almanac'
 import { content, maxHandouts, readLayout } from './handouts'
@@ -368,6 +369,7 @@ export function parseCampaign(raw: string, files?: Campaign['files']): Campaign 
       string(c.gm),
     'campaign',
   )
+  requireData(c.camp === undefined || validCamp(c.camp), 'camp')
   requireData(c.calendar === undefined || validCalendar(c.calendar), 'calendar')
   const array = (a: unknown, max: number) => Array.isArray(a) && a.length <= max
   requireData(
@@ -592,6 +594,7 @@ export function parseCampaign(raw: string, files?: Campaign['files']): Campaign 
         range(a.failures, 0, 3, true) &&
         range(a.max, 1, 99999, true) &&
         range(a.hp, 0, a.max, true) &&
+        (a.tempHP === undefined || range(a.tempHP, 0, 2, true)) &&
         isBool(a.hidden, a.luck),
       'character',
     )

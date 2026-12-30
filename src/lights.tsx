@@ -1,3 +1,4 @@
+import { withCampfire } from './camp'
 import { useState } from 'preact/hooks'
 import {
   BrickWall,
@@ -182,7 +183,8 @@ function LightRow({ t, b }: { t: Token; b: Board }) {
 export function Lighting() {
   const b = board()
   const mode = b.vision || 'off'
-  const sight = game.display.minis ? partySight(b, game.actors) : visibility(b, game.actors)
+  const lit = withCampfire(game, b)
+  const sight = game.display.minis ? partySight(lit, game.actors) : visibility(lit, game.actors)
   const count = b.walls?.length || 0
   const newToLight = !b.vision && !count && !b.lights?.length && !b.tokens.some(t => t.flame)
   const timed = b.tokens.filter(isLit).filter(t => t.flame.timer)
