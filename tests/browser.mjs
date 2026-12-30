@@ -4368,11 +4368,12 @@ test('imported grid traces a private 3 × 3 sample, aligns fog and snapping, kee
   await gm.context().close()
 })
 
-async function offlineTable(t) {
+async function offlineTable(t, device = {}) {
   const ctx = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    ...device,
     offline: true,
     serviceWorkers: 'block',
-    viewport: { width: 1440, height: 900 },
   })
   const unexpected = []
   const filename = resolve('release/Adventure Frame.html')

@@ -926,6 +926,11 @@ export function MapSurface({
         onPointerMove={drag}
         onPointerUp={end}
         onPointerCancel={end}
+        onTouchEnd={e => {
+          // A map gesture can open an editor under the finger before release.
+          // Don't let the browser send a second tap to the new controls.
+          if (host && e.cancelable && (ui.stack.length || hud)) e.preventDefault()
+        }}
         onPointerLeave={() => {
           hexCursor.current?.setAttribute('points', '')
           if (placingAsset && !gesture.current) pointAsset(null)

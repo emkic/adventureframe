@@ -84,6 +84,54 @@ export default function expeditionTests({
     assert.deepEqual(unexpected, [])
   })
 
+  test('expedition • lifting a finger after a wall hold does not click through to the new editor', async t => {
+    const { ctx, gm, unexpected } = await offlineTable(t, {
+      hasTouch: true,
+      isMobile: true,
+      viewport: { width: 1280, height: 800 },
+    })
+    t.after(() => ctx.close())
+    const file = JSON.parse(await readFile('examples/Rainmoot-Crossing.adventure.json', 'utf8'))
+    // The middle segment is under the Wall option when the editor opens.
+    const walls = ['wall', 'window', 'door'].map((kind, i) => ({
+      a: { x: (i + 1) / 5, y: 0.32 },
+      b: { x: (i + 2) / 5, y: 0.32 },
+      kind,
+    }))
+    file.scenes[0].board.walls = walls
+    await gm.getByTitle('Switch campaign').tap()
+    await dialog(gm)
+      .locator('input[type=file]')
+      .setInputFiles({
+        name: 'tablet.adventure.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify(file)),
+      })
+    await checkText(gm.locator('.campaign'), file.name)
+    await btn(gm, 'Walls').tap()
+    const touch = await ctx.newCDPSession(gm)
+    const box = await gm.locator('.plane').boundingBox()
+    const point = { x: box.x + box.width / 2, y: box.y + box.height * 0.32 }
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] })
+    const option = btn(dialog(gm), 'Window')
+    await see(gm, option)
+    assert.equal(await option.getAttribute('aria-pressed'), 'true')
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await gm.evaluate(
+      () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    )
+    assert.equal(await option.getAttribute('aria-pressed'), 'true')
+    await btn(dialog(gm), 'Wall').tap()
+    await btn(dialog(gm), 'Save wall').tap()
+    await btn(gm, 'Finish walls').tap()
+    await gm.getByTitle('Switch campaign').tap()
+    const saved = gm.waitForEvent('download')
+    await action(gm, 'Export current')
+    const after = JSON.parse(await readFile(await (await saved).path(), 'utf8'))
+    assert.deepEqual(after.scenes[0].board.walls, [walls[0], { ...walls[1], kind: 'wall' }, walls[2]])
+    assert.deepEqual(unexpected, [])
+  })
+
   test('expedition • announcements are private drafts, fit the TV and a phone and disappear under blackout', async t => {
     const gm = await make()
     t.after(() => gm.context().close())
