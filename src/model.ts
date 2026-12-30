@@ -315,6 +315,19 @@ export const gallery = [
   ['Moonrise Abbey', 'art/land-2.webp'],
   ['The Iron Gate', 'art/land-3.webp'],
 ]
+// Empty scenes have no media reference. Only small thumbnail slots (including
+// covers for custom audio) need an image URL for these two solid backgrounds.
+export const plainScene = (art: string) => art === '' || art === 'dark'
+export const sceneColor = (art: string) => (art === 'dark' ? '#000000' : '#646b76')
+export const sceneCover = (art: string) =>
+  plainScene(art)
+    ? 'data:image/svg+xml,' +
+      encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="9"><rect width="16" height="9" fill="' +
+          sceneColor(art) +
+          '"/></svg>',
+      )
+    : art
 export const portraits = Array.from({ length: 9 }, (_, i) => 'art/face-' + i + '.webp')
 export const maps = [
   ["King's Crossing", 'art/bridge.webp'],
@@ -433,7 +446,7 @@ export const getTracks = (c: Campaign) =>
         src: f.id,
         title: f.name,
         category: 'My library',
-        cover: activeScene(c).art,
+        cover: sceneCover(activeScene(c).art),
         duration: f.duration,
       })),
   )
@@ -465,7 +478,7 @@ export const makeBoard = (image = maps[0][1], aspect = 1.5): Board => ({
   paths: [],
   fog: [],
 })
-export function makeScene(name: string, art: string): Scene {
+export function makeScene(name: string, art = ''): Scene {
   const pos = gallery.findIndex(([, src]) => src === art)
   const b = makeBoard(maps[pos]?.[1] || '')
   b.columns = [21, 18, 15, 21, 27][pos] ?? 21

@@ -74,6 +74,18 @@ test('backups preserve calendar, danger and typography, with strict validation a
   assert.throws(load)
 })
 
+test('blank and black backdrops survive a backup without allowing arbitrary artwork URLs', () => {
+  const c = newCampaign()
+  c.scenes.push(app.makeScene('Bare stage'), app.makeScene('Darkness', 'dark'))
+  const roundtrip = parseCampaign(JSON.stringify(c))
+  assert.deepEqual(
+    roundtrip.scenes.slice(-2).map(s => s.art),
+    ['', 'dark'],
+  )
+  c.scenes.at(-1).art = 'https://example.invalid/cover.webp'
+  assert.throws(() => parseCampaign(JSON.stringify(c)))
+})
+
 test('hex picking, snap, path distance and paint strokes agree for both orientations on cropped images', () => {
   for (const orientation of ['pointy', 'flat']) {
     for (const aspect of [0.5, 1.5, 3.1]) {

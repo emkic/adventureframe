@@ -33,6 +33,7 @@ import {
 import {
   ambiences,
   getTracks,
+  sceneCover,
   signed,
   sounds,
   timeLabel,
@@ -616,7 +617,7 @@ export function SceneCues() {
         {audio ? (
           <div class="card stack">
             <div class="line">
-              <img class="cover-small" width="54" height="54" src={imageSrc(s.art)} alt="" />
+              <img class="cover-small" width="54" height="54" src={imageSrc(sceneCover(s.art))} alt="" />
               <div class="fill">
                 <strong>{tracks.find(t => t.src === audio.track)?.title}</strong>
                 <small>{Object.keys(audio.loops).join(' · ') || 'Music only'}</small>

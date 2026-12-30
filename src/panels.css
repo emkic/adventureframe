@@ -473,6 +473,27 @@ select option {
   background: #151419d9;
   color: white;
 }
+.plain-scenes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.plain-scenes small {
+  flex: 1 1 160px;
+  line-height: 1.4;
+}
+.plain-scenes button[aria-pressed='true'] {
+  background: var(--accentFog);
+  color: var(--bright);
+  border-color: var(--accentLine);
+}
+.plain-scenes i {
+  width: 19px;
+  height: 14px;
+  border: 1px solid #ffffff55;
+  border-radius: 3px;
+}
 .stage-preview {
   pointer-events: none;
 }

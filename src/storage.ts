@@ -18,6 +18,7 @@ import {
   tracks,
   themes,
   newCampaign,
+  plainScene,
   viewSheet,
   uid,
   type Campaign,
@@ -439,8 +440,7 @@ export function parseCampaign(raw: string, files?: Campaign['files']): Campaign 
     requireData(
       newId(s.id) &&
         string(s.name) &&
-        images.includes(s.art) &&
-        s.art &&
+        (plainScene(s.art) || images.includes(s.art)) &&
         times.includes(s.light) &&
         skyNames.includes(s.sky) &&
         (s.danger === undefined || dangerLevels.includes(s.danger)) &&

@@ -60,6 +60,7 @@ import {
   phase,
   clamp,
   ordered,
+  sceneCover,
   timeLabel,
   torchStarted,
   type Actor,
@@ -397,7 +398,12 @@ function SceneStrip() {
             open('editScene', item.id)
           }}
         >
-          <img src={imageSrc(item.art)} loading={i > 5 ? 'lazy' : 'eager'} alt="" draggable={false} />
+          <img
+            src={imageSrc(sceneCover(item.art))}
+            loading={i > 5 ? 'lazy' : 'eager'}
+            alt=""
+            draggable={false}
+          />
           {item === s && (
             <span class="current-gem">
               <Gem />

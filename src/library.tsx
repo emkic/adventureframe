@@ -50,6 +50,8 @@ import {
   makeScene,
   maps,
   portraits,
+  sceneColor,
+  sceneCover,
   skyNames,
   themes,
   times,
@@ -285,7 +287,11 @@ export function ScenesMenu() {
                   </svg>
                 </span>
               ) : (
-                <img src={imageSrc(s.mapFirst ? s.board.image : s.art)} alt={s.name} loading="lazy" />
+                <img
+                  src={imageSrc(s.mapFirst ? s.board.image : sceneCover(s.art))}
+                  alt={s.name}
+                  loading="lazy"
+                />
               )}
             </button>
             {s === scene() && (
@@ -335,10 +341,7 @@ export function EditScene({ id }: { id: string }) {
   const [draft, set] = useState<Scene>(() =>
     s
       ? { ...s, board: { ...s.board } }
-      : makeScene(
-          game.files[id]?.name || (id ? items(game).find(a => a.id === id)?.name : '') || '',
-          id || gallery[0][1],
-        ),
+      : makeScene(game.files[id]?.name || (id ? items(game).find(a => a.id === id)?.name : '') || '', id),
   )
   const [position, move] = useState(s ? game.scenes.indexOf(s) : game.scenes.length)
   const [pickedMap, chooseMap] = useState(false)
@@ -482,6 +485,16 @@ export function EditScene({ id }: { id: string }) {
           />
           <div class="container-art">
             <Backdrop name={draft.name} art={imageSrc(draft.art)} sky={draft.sky} light={draft.light} />
+          </div>
+          <div class="plain-scenes" role="group" aria-label="No artwork">
+            {['', 'dark'].map(art => (
+              <button class="btn small" aria-pressed={draft.art === art} onClick={() => update({ art })}>
+                <i style={{ background: sceneColor(art) }} />
+                {art ? 'Dark' : 'Blank'}
+                {draft.art === art && <Check size={14} />}
+              </button>
+            ))}
+            <small>Artwork is optional. Your map stays separate.</small>
           </div>
           <div class="line">
             <Picker

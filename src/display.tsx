@@ -703,7 +703,13 @@ export function PlayerStage({
           calibrate={f.calibrate}
         />
       ) : (
-        <Backdrop art={src(f.image)} name={f.scene} sky={f.sky} light={f.light} still={still} />
+        <Backdrop
+          art={f.image === 'dark' ? 'dark' : src(f.image)}
+          name={f.scene}
+          sky={f.sky}
+          light={f.light}
+          still={still}
+        />
       )}
       {f.reposition && f.reposition.step !== 'place' && (
         <div class="lift-notice" role="status">

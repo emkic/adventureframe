@@ -1854,7 +1854,7 @@ export function NewMap({ initial = '' }: { initial?: string }) {
       toast('Make room for another scene first.', true)
       return
     }
-    const s = makeScene(name.trim() || 'Untitled map', scene().art)
+    const s = makeScene(name.trim() || 'Untitled map')
     s.mapFirst = true
     const b = s.board
     Object.assign(b, { columns, aspect, scale, unit, image, gridOrigin, vision: 'day' })

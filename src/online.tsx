@@ -26,8 +26,8 @@ import {
 } from 'lucide-preact'
 import { PerformanceControls } from './performance'
 import { download } from './storage'
-import { formulaFor, mod, proficiency, signed, skills } from './model'
-import { back, close, confirm, game, net, open, refresh, toast } from './state'
+import { formulaFor, mod, proficiency, sceneCover, signed, skills } from './model'
+import { back, close, confirm, game, imageSrc, net, open, refresh, toast } from './state'
 import {
   assign,
   clearUnread,
@@ -378,14 +378,7 @@ export function OnlineMenu({ initial }: { initial: string }) {
       {!host ? (
         <>
           <div class="online-cover">
-            <img
-              src={
-                game.files[game.scenes[0].art]?.src ||
-                window.__files?.[game.scenes[0].art] ||
-                game.scenes[0].art
-              }
-              alt=""
-            />
+            <img src={imageSrc(sceneCover(game.scenes[0].art))} alt="" />
             <h2>{game.name}</h2>
           </div>
           <Section title="Host this campaign">

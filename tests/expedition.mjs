@@ -246,6 +246,71 @@ export default function expeditionTests({
     await checkText(dialog(gm), '1 Long Sun, 147')
   })
 
+  test('expedition • plain scenes need no artwork and dark backdrops preserve the map, title and date on both screens', async t => {
+    const gm = await make(1440, 900)
+    t.after(() => gm.context().close())
+    const player = await guest(await asHost(gm), 'Ash')
+    t.after(() => player.context().close())
+    await close(gm)
+    const tv = await popup(gm)
+    await action(gm, 'Done')
+    await press(gm, 'Add scene')
+    assert.equal(await btn(dialog(gm), 'Blank').getAttribute('aria-pressed'), 'true')
+    await named(gm, 'Scene name').fill('The quiet road')
+    await action(gm, 'Create scene')
+    const check = async color => {
+      for (const p of [gm, tv, player]) {
+        await eventually(
+          () =>
+            p
+              .locator((p === gm ? '.stage' : '.projection') + ' .backdrop')
+              .evaluateAll(
+                (nodes, rgb) =>
+                  nodes.some(n => getComputedStyle(n).backgroundColor === rgb && !n.querySelector('img')),
+                color,
+              ),
+          'No artwork request for ' + color,
+        )
+        await checkText(p.locator('h1'), 'The quiet road')
+      }
+    }
+    await check('rgb(100, 107, 118)')
+    await gm.getByTitle('Edit current scene').click()
+    await action(gm, 'Map')
+    await action(gm, 'Stone Circle')
+    await action(gm, 'Scene')
+    await action(gm, 'Dark')
+    await named(gm, 'Danger level').selectOption('Risky')
+    await snap(gm, 'expedition-dark')
+    await action(gm, 'Save scene')
+    await check('rgb(0, 0, 0)')
+    await press(gm, 'Travel')
+    await action(gm, 'Calendar')
+    await action(gm, 'Save calendar')
+    await action(gm, 'Done')
+    for (const p of [tv, player]) {
+      await checkText(p.locator('.scene-almanac'), '1 January, 1')
+      await checkText(p.locator('.scene-almanac'), 'Risky')
+    }
+    await gm.getByTitle('Switch campaign').click()
+    const file = gm.waitForEvent('download')
+    await action(gm, 'Export current')
+    const bytes = await readFile(await (await file).path())
+    const saved = JSON.parse(bytes)
+    const place = saved.scenes.find(s => s.id === saved.scene)
+    assert.equal(place.art, 'dark')
+    assert.equal(place.board.image, 'art/woods.webp')
+    await close(gm)
+    await gm.getByTitle('Edit current scene').click()
+    await action(gm, 'Blank')
+    await action(gm, 'Save scene')
+    await check('rgb(100, 107, 118)')
+    await gm.getByTitle('Edit current scene').click()
+    await action(gm, 'Whisperwood')
+    await action(gm, 'Save scene')
+    for (const p of [tv, player]) await see(p, p.locator('.projection .artwork'))
+  })
+
   test('expedition • hex travel sends flattened cover and only a visible party marker to the TV and online room', async t => {
     const gm = await make(1550, 960)
     t.after(() => gm.context().close())

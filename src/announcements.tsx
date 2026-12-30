@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { Megaphone, EyeOff } from 'lucide-preact'
 import { Button, Field, Modal, Picker, Slider } from './bits'
 import { fonts, positions, type Announcement } from './almanac'
+import { sceneCover } from './model'
 import { back, change, game, imageSrc, scene, ui } from './state'
 
 // Size is a percentage of a 16:9 reference width. Fit to the actual line
@@ -103,7 +104,7 @@ export function AnnouncementEditor() {
       }
     >
       <div class="announcement-sample">
-        <img alt="" src={imageSrc(scene().art)} />
+        <img alt="" src={imageSrc(sceneCover(scene().art))} />
         <AnnouncementBanner message={{ ...draft, text: text || 'Your message' }} />
       </div>
       <Field
