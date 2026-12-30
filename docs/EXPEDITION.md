@@ -16,6 +16,16 @@ Open **Adventure-Frame.html** from the extracted offline kit. To follow along wi
 
 The shared screen can be a TV or online players’ browsers. Open **Player display → Open display** to use the TV. Move that window to an extended screen and double-click for full screen. Use the GM preview before revealing anything. **B** blacks out the view. The same key brings it back.
 
+## Try Rainmoot Crossing
+
+Choose the campaign name → **Import backup** and select **Rainmoot-Crossing.adventure.json**. In the hosted kit it is in **examples**. It opens as a separate Shadowdark campaign with physical miniatures enabled. Open the player display to compare both screens. Read **Scene notes** on your screen for the story. Keep the notes and the backup with the GM. The journal’s two clues are safe to share.
+
+1. **The Flood Road.** A cart is stranded beside the river. Open **Travel → Hex travel**. The group has come 50 yards. Drag **Reveal** over the blue tiles on the east bank, then choose **Party** and tap the far end of the bridge. Check the TV for the marker and your own screen for the route. Choose **Done**. Open **Player display → Announce** and show the prepared warning. End it, close the overview and choose **Scenes → The Willow Ring**.
+2. **The Willow Ring.** Choose **Travel → Resume camp**. A blue rune glows in the centre of the ring. Ansel has Firewood, Kit has Cook and the other two heroes each watch half the night. Resolve Ansel first. For a rehearsal, enter 18 as the physical d20 result on each task. Watch the light change as the fire catches. Turn on **Share progress**, run both watches, then choose **Review rest**. Check **Ration** for the heroes who eat and **Full rest** for those who recover. **Finish rest** changes 28 Rainmoot to 1 Apple Bloom. Choose **Done** twice, then **Scenes → The Bell Abbey**.
+3. **The Bell Abbey.** The heroes start outside. Find the entrance in the middle of the south wall. Right-click it, turn off **Secret door** and **Locked door**, turn on **Open door**, then save. Watch the nave appear on the TV. Use **Undo map change** to try converting the same segment to a window. A window lets the party see into the abbey while the entrance stays blocked.
+
+The practice map changes scale between scenes. Lift physical miniatures before changing scenes, and calibrate and lock the TV before placing them again. Import the practice file again to start over.
+
 ## Run the table
 
 **Change a wall.** Open **Walls** to see every segment. Right-click the middle of the piece you want, or hold it on a touchscreen in Walls. Choose **Wall**, **Window** or **Door** and save. A window passes sight and light but stops movement. A secret door conceals the opening. A locked door needs unlocking before it opens. Changing the whole segment preserves both endpoints. Use the regular Door tool if you want to cut a shorter opening into a long wall. **Undo map change** restores the previous type.

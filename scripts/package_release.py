@@ -64,6 +64,7 @@ def offline_zip():
             ("scripts/guide/START-HERE.txt", "START-HERE.txt"),
             ("release/Expedition-Guide.html", "Expedition-Guide.html"),
             ("examples/Wayfarer.calendar.json", "Wayfarer.calendar.json"),
+            ("examples/Rainmoot-Crossing.adventure.json", "Rainmoot-Crossing.adventure.json"),
             ("docs/EXPEDITION.md", "Travel-and-Camp.md"),
             ("release/Workshop-Guide.html", "Workshop-Guide.html"),
             ("examples/The-Lantern-Key.adventure.json", "The-Lantern-Key.adventure.json"),

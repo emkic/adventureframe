@@ -12,6 +12,8 @@ This branch includes the next set of tools for running a game in person. **[Read
 - **Player display → Announce** sends large text to the group. Preview the font, size and position before showing it.
 - **Edit in place.** Right-click a wall, window or door to change its type. Click an initiative number to edit it and choose **Sort** when ready.
 
+**Try it in a separate campaign.** Click the campaign name, choose **Import backup** and open [Rainmoot Crossing](examples/Rainmoot-Crossing.adventure.json). Reveal the far bank, make camp in a stone circle, then open a hidden gate at dawn. [Follow the three scenes](docs/EXPEDITION.md#try-rainmoot-crossing) with physical dice and miniatures.
+
 To build this preview from source, run `npm ci` and `npm run portable`, then open `release/Adventure Frame.html`. Run `npm run guide` for the full offline kit. Export a backup before using a preview with a campaign you care about.
 
 ## Stable downloads · 1.4.0 · The Digital Table

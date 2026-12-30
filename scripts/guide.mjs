@@ -256,7 +256,15 @@ for (const name of ['Workshop', 'Handouts', 'Expedition']) {
   const dir = 'scripts/guide/' + name.toLowerCase()
   const expedition = name === 'Expedition'
   const filename = expedition ? 'Wayfarer.calendar.json' : 'The-Lantern-Key.adventure.json'
-  const steps = JSON.parse(text(dir + '/steps.json'))
+  const chapters = text(dir + '/steps.json')
+  const steps = JSON.parse(
+    expedition
+      ? chapters.replace(
+          '@@practice@@',
+          data('examples/Rainmoot-Crossing.adventure.json', 'application/json'),
+        )
+      : chapters,
+  )
   const pictures = {}
   if (name !== 'Handouts') {
     for (const step of steps)

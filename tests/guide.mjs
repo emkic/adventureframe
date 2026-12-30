@@ -137,7 +137,7 @@ try {
   for (const [name, count] of [
     ['Workshop', 8],
     ['Handouts', 6],
-    ['Expedition', 8],
+    ['Expedition', 9],
   ]) {
     html = await readFile('release/' + name + '-Guide.html')
     await p.goto('http://127.0.0.1:37832/' + name + '-Guide.html')
@@ -159,12 +159,13 @@ try {
       }
     }
     if (name === 'Expedition') {
-      const file = 'Wayfarer.calendar.json'
-      const event = p.waitForEvent('download')
-      await p.locator('a[download]').click()
-      const saved = await event
-      assert.equal(saved.suggestedFilename(), file)
-      assert.ok((await readFile(await saved.path())).equals(await readFile('examples/' + file)))
+      for (const file of ['Wayfarer.calendar.json', 'Rainmoot-Crossing.adventure.json']) {
+        const event = p.waitForEvent('download')
+        await p.locator('a[download="' + file + '"]').click()
+        const saved = await event
+        assert.equal(saved.suggestedFilename(), file)
+        assert.ok((await readFile(await saved.path())).equals(await readFile('examples/' + file)))
+      }
       await steps.nth(3).click()
       await p.locator('figure .tabs button').nth(1).click()
       await p.locator('#enlarge').click()
@@ -180,6 +181,8 @@ try {
           await step.click()
           assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width)
         }
+        if (width === 1440 || width === 320)
+          await p.screenshot({ path: resolve(folder, 'rainmoot-guide-' + width + '.png'), fullPage: true })
         await steps.nth(3).click()
         await p.locator('figure .tabs button').nth(1).click()
         await p.locator('#screen').evaluate(im => im.decode())

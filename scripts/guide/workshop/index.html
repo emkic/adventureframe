@@ -54,7 +54,9 @@ dialog img{display:block;width:auto;max-width:calc(99vw - 24px);max-height:calc(
 @media(max-width:1050px){main{grid-template-columns:minmax(0,1.85fr) minmax(290px,1fr)}nav button{font-size:13px;gap:5px}.brand small{display:none}nav span{display:none}}
 @media(max-width:895px){main{display:flex;flex-direction:column;gap:16px}figure{width:100%}nav{margin:12px 0 16px}nav button{min-height:35px;padding:7px}article{display:contents}article>div:first-child{order:-1}.kicker{margin:2px 0 6px}h1{margin:0;font-size:36px}.tip{margin:12px 0 0}figcaption{margin-top:9px}header{padding:14px 0}.brand{font-size:16px;gap:8px}.brand img{width:29px;height:29px}}
 @media(max-width:690px){nav{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}.tabs button{font-size:12px;padding:5px 8px}.tabs{gap:1px}.largehead{align-items:stretch}.largehead .tabs{flex:1;min-width:0}dialog img{max-height:calc(98dvh - 128px)}footer button{padding:7px 11px}}
+@media(max-width:690px){nav:has(button:nth-child(9)){grid-template-columns:repeat(3,1fr)}}
 @media(max-width:520px){.brand{font-size:14px;line-height:1.1;max-width:145px}.brand img{height:33px;width:33px}a{font-size:12px;gap:6px;padding:7px 10px}a{padding-inline:7px;white-space:nowrap;gap:4px}article,figcaption{font-size:14px}.photo span{padding:6px;bottom:6px;right:6px}nav button{font-size:12px;padding:5px 3px}h1{font-size:31px}.count{font-size:12px}.tabs{width:100%}.tabs button{flex:auto}.largehead>button{padding:7px}.largehead{gap:6px}}
+@media(max-width:490px){.tabs:has(button:nth-child(6)){display:grid;grid-template-columns:repeat(3,1fr);width:100%}}
 @media(max-width:359px){.brand{font-size:12px}.brand img{width:26px;height:26px}a{font-size:11px}header{gap:4px}}
 @media(min-width:896px) and (max-aspect-ratio:2/1) and (max-height:855px){
   body{padding-bottom:10px}header{padding:10px 0}
@@ -134,7 +136,7 @@ function go(n){
     if(n===i)btn.setAttribute('aria-current','step')
     else btn.removeAttribute('aria-current')
   }
-  byId('kicker').textContent='Practice '+number(n)+' / '+name
+  byId('kicker').textContent='Step '+number(n)+' / '+name
   byId('title').textContent=title
   byId('copy').innerHTML=paras.map(p=>'<p>'+p+'</p>').join('')+'<div class="tip"><small>At the table</small>'+tip+'</div>'
   byId('progress').textContent=(n+1)+' of '+steps.length

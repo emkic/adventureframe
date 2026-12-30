@@ -417,3 +417,38 @@ test('successful Firewood covers one fire in either order, including edits and a
   assert.equal(app.balance(camp).torches, 1)
   restore(game)
 })
+
+test('Rainmoot Crossing keeps the journey separate from sight, camp light and the hidden abbey entrance', async () => {
+  const raw = await readFile(
+    new URL('../examples/Rainmoot-Crossing.adventure.json', import.meta.url),
+    'utf8',
+  )
+  const game = parseCampaign(raw)
+  const [road, ring, abbey] = game.scenes
+  const h = road.board.hex
+  assert.equal(game.scene, road.id)
+  assert.equal(app.journeyLength(h.route), 5)
+  for (const [key, cover] of Object.entries(h.cells)) {
+    const [q, r] = key.split(',').map(Number)
+    assert.equal(hexCovered(road.board, hexCenter(road.board, { q, r })), cover !== 'dim')
+  }
+  assert.equal(game.camp.spot.scene, ring.id)
+  assert.equal(app.lightCamp(game.camp), true)
+  assert.equal(app.withCampfire(game, road.board), road.board)
+  game.scene = ring.id
+  const fire = app.visibility(app.withCampfire(game, ring.board), game.actors)
+  assert.equal(fire.lamps.length, 2)
+  assert.equal(fire.observers.length, 4)
+  assert.deepEqual(
+    game.camp.members.filter(m => m.task === 'Keep Watch').map(m => m.half),
+    [0, 1],
+  )
+  assert.equal(calendarLabel(stepDate(game.calendar, 1)), '1 Apple Bloom, 147')
+  game.scene = abbey.id
+  const gate = abbey.board.walls.find(w => w.kind === 'door')
+  assert.ok(gate.secret && gate.locked && !gate.open)
+  const center = { x: 0.5, y: 0.5 }
+  assert.equal(app.visibility(abbey.board, game.actors).canSee(center), false)
+  Object.assign(gate, { secret: false, locked: false, open: true })
+  assert.equal(app.visibility(abbey.board, game.actors).canSee(center), true)
+})

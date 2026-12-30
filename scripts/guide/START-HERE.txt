@@ -5,6 +5,15 @@ In your usual version, select the campaign name and choose Export current.
 Keep this backup. A fresh browser profile separates this build from campaigns
 already saved on your computer. Some browsers share storage between files.
 
+FOLLOW A SHORT JOURNEY
+Select the campaign name > Import backup > Rainmoot-Crossing.adventure.json.
+This opens a separate Shadowdark practice game. The scene notes are for you.
+On the Flood Road, open Travel > Hex travel and reveal the far bank. Choose
+Done, then Scenes > The Willow Ring. Select Travel > Resume camp. Resolve
+Firewood first. Complete two watches, finish the night and choose Scenes >
+The Bell Abbey. Right-click the entrance in the middle of the south wall.
+See Travel-and-Camp.md for the full walkthrough.
+
 TRY THE NEW TOOLS
 1. Extract this ZIP and open Adventure-Frame.html in a desktop browser.
    Open Expedition-Guide.html beside it. Both files work offline.
@@ -66,5 +75,5 @@ MORE HELP
 Handouts-Guide.html demonstrates layouts and resizing.
 Adventure-Frame-Guide.html covers the full app and includes The Dawn Thief.
 Tabletop-TV.md explains physical calibration and screen placement.
-Both practice campaigns contain private GM material. Share only the player
+All practice campaigns contain private GM material. Share only the player
 window and the specific clues you choose.

@@ -28,6 +28,11 @@ A browser tabletop for fantasy adventures
 
    Local computer only      node server/index.mjs --host 127.0.0.1
 
+To try travel and camp, click the campaign name, choose Import backup and
+open examples/Rainmoot-Crossing.adventure.json. The three scenes include
+a covered river crossing, a camp and a secret entrance. See docs/EXPEDITION.md
+for the walkthrough. Keep this backup and the scene notes with the GM.
+
 Try Scene notes to begin The Shattered Crown. Press ? for shortcuts.
 For rules, go to Systems. For music, press K.
 
