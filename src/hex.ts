@@ -1,6 +1,10 @@
 import {
   hexAt,
   hexCenter,
+  hexCoordinates,
+  hexLocal,
+  hexWorld,
+  hexAngle,
   hexId,
   hexDistance,
   readHex,
@@ -17,12 +21,16 @@ export type HexTravel = {
   columns: number
   dx: number
   dy: number
+  angle?: number
+  stretch?: number
   scale: number
   unit: string
   shade: number
   base: Cover
   cells: Record<string, Cover>
   route: string[]
+  record?: boolean
+  pin?: string
 }
 export const defaultHex = (b: Board): HexTravel => ({
   active: true,
@@ -33,16 +41,26 @@ export const defaultHex = (b: Board): HexTravel => ({
   scale: 6,
   unit: 'mi',
   shade: 60,
-  base: 'clear',
+  base: 'hidden',
+  record: false,
   cells: {},
   route: [],
 })
 export const hasHexCover = (h?: HexTravel) => !!h && (h.base !== 'clear' || !!Object.keys(h.cells).length)
+// Bound the number of interactive tiles, including on tall maps. A square map
+// can have close to 200 spacings across, a 1:6 portrait still supports 80.
+export const maxHexColumns = (aspect: number, stretch = 1) =>
+  Math.min(200, Math.floor(Math.sqrt(38400 * aspect * stretch)))
 export const sameHexGrid = (a: HexTravel | undefined, b: HexTravel | undefined) =>
-  a?.columns === b?.columns && a?.orientation === b?.orientation && a?.dx === b?.dx && a?.dy === b?.dy
+  a?.columns === b?.columns &&
+  a?.orientation === b?.orientation &&
+  a?.dx === b?.dx &&
+  a?.dy === b?.dy &&
+  (a?.stretch ?? 1) === (b?.stretch ?? 1) &&
+  (a?.angle ?? 0) === (b?.angle ?? 0)
 export const hexStamp = (h?: HexTravel) =>
-  h && [h.active, h.columns, h.orientation, h.dx, h.dy, h.base, h.cells, h.shade]
-export function validHex(h: HexTravel) {
+  h && [h.active, h.columns, h.orientation, h.dx, h.dy, h.angle, h.stretch, h.base, h.cells, h.shade]
+export function validHex(h: HexTravel, aspect = 1.5) {
   const address = (v: string) => typeof v === 'string' && /^-?\d{1,3},-?\d{1,3}$/.test(v)
   const cover = (v: Cover) => ['clear', 'hidden', 'opaque', 'dim'].includes(v)
   return (
@@ -50,8 +68,10 @@ export function validHex(h: HexTravel) {
     typeof h.active === 'boolean' &&
     ['pointy', 'flat'].includes(h.orientation) &&
     Number.isFinite(h.columns) &&
-    h.columns >= 4 &&
-    h.columns <= 80 &&
+    h.columns >= 2 &&
+    (h.angle === undefined || (Number.isFinite(h.angle) && Math.abs(h.angle) <= 30)) &&
+    (h.stretch === undefined || (Number.isFinite(h.stretch) && h.stretch >= 0.65 && h.stretch <= 1.55)) &&
+    h.columns <= maxHexColumns(aspect, h.stretch) &&
     [h.dx, h.dy].every(x => Number.isFinite(x) && Math.abs(x) <= 1) &&
     Number.isFinite(h.scale) &&
     h.scale >= 0.1 &&
@@ -68,23 +88,36 @@ export function validHex(h: HexTravel) {
     !Array.isArray(h.cells) &&
     Object.keys(h.cells).length <= 48000 &&
     Object.entries(h.cells).every(([key, v]) => address(key) && cover(v)) &&
+    (h.record === undefined || typeof h.record === 'boolean') &&
+    (h.pin === undefined || (h.record === false && (h.pin === '' || address(h.pin)))) &&
     Array.isArray(h.route) &&
     h.route.length <= 2000 &&
     h.route.every(address)
   )
 }
-export function markHexes(h: HexTravel, keys: Iterable<string>, value: Cover): HexTravel {
+export type HexBrush = Cover | 'cycle'
+export const cycleCover = (was: Cover): Cover =>
+  was === 'dim' ? 'opaque' : was === 'opaque' ? 'clear' : 'dim'
+export function markHexes(h: HexTravel, keys: Iterable<string>, brush: HexBrush): HexTravel {
   const cells = { ...h.cells }
+  let dirty = false
   for (const key of keys) {
+    const previous = h.cells[key] ?? h.base
+    const value = brush === 'cycle' ? cycleCover(previous) : brush
+    if (value === previous) continue
+    dirty = true
     if (value === h.base) delete cells[key]
     else cells[key] = value
   }
-  return { ...h, cells }
+  return dirty ? { ...h, cells } : h
 }
 export function strokeCells(board: Board, from: Point, to: Point, out: Set<string>) {
   const steps = Math.max(
     1,
-    Math.ceil(3 * board.hex!.columns * Math.hypot(to.x - from.x, (to.y - from.y) / board.aspect)),
+    Math.ceil(
+      ((3 * board.hex!.columns) / Math.min(1, board.hex!.stretch ?? 1)) *
+        Math.hypot(to.x - from.x, (to.y - from.y) / board.aspect),
+    ),
   )
   for (let i = 0; i <= steps; i++)
     out.add(
@@ -130,10 +163,8 @@ const corners = Array.from({ length: 6 }, (_, i) => {
   return { x: Math.cos(angle) * hexRadius, y: Math.sin(angle) * hexRadius }
 })
 function edge(path: Path2D, b: Board, t: Tile, full = true) {
-  const h = b.hex!,
-    p = hexCenter(b, t)
-  const x = p.x * h.columns,
-    y = (p.y * h.columns) / b.aspect
+  const h = b.hex!
+  const { x, y } = hexCoordinates(h, t)
   const flat = h.orientation === 'flat'
   for (let i = 0; i < (full ? 6 : 4); i++) {
     const c = corners[i]
@@ -144,38 +175,90 @@ function edge(path: Path2D, b: Board, t: Tile, full = true) {
   }
   if (full) path.closePath()
 }
-function tiles(b: Board, visit: (tile: Tile) => void) {
+function tiles(
+  b: Board,
+  visit: (tile: Tile) => void,
+  viewport?: { x0: number; y0: number; x1: number; y1: number },
+) {
   const h = b.hex!,
     flat = h.orientation === 'flat'
-  const across = flat ? h.columns / b.aspect : h.columns
-  const along = flat ? h.columns : h.columns / b.aspect
-  for (let r = -3; r <= Math.ceil(along / hexPitch) + 2; r++)
-    for (let q = -Math.ceil(r / 2) - 3; q <= Math.ceil(across - r / 2) + 2; q++) visit({ q, r })
+  // Inverse-project the image corners. Cropped, tilted maps can start well
+  // before row zero, and the dark cover must reach all four corners.
+  const { x0, y0, x1, y1 } = viewport ?? { x0: 0, y0: 0, x1: 1, y1: 1 }
+  const box = [
+    { x: x0, y: y0 },
+    { x: x1, y: y0 },
+    { x: x0, y: y1 },
+    { x: x1, y: y1 },
+  ].map(p => hexLocal(b, p))
+  const across = box.map(p => (flat ? p.y - h.dy : p.x - h.dx))
+  const along = box.map(p => (flat ? p.x - h.dx : p.y - h.dy))
+  const left = Math.min(...across) - 2,
+    right = Math.max(...across) + 2
+  const top = Math.floor(Math.min(...along) / hexPitch) - 2,
+    bottom = Math.ceil(Math.max(...along) / hexPitch) + 2
+  for (let r = top; r <= bottom; r++)
+    for (let q = Math.floor(left - r / 2); q <= right - r / 2; q++) visit({ q, r })
 }
-function hexTransform(ctx: CanvasRenderingContext2D, b: Board) {
-  const w = ctx.canvas.width / b.hex!.columns,
-    h = (ctx.canvas.height * b.aspect) / b.hex!.columns
-  ctx.setTransform(w, 0, 0, h, 0, 0)
+type PreviewGrid = { x: number; y: number; width: number; ink: string; density: number }
+function hexTransform(ctx: CanvasRenderingContext2D, b: Board, preview?: PreviewGrid) {
+  const w = (preview?.width ?? ctx.canvas.width) / b.hex!.columns,
+    h = preview ? w : (ctx.canvas.height * b.aspect) / b.hex!.columns
+  ctx.setTransform(w, 0, 0, h, preview?.x ?? 0, preview?.y ?? 0)
+  ctx.rotate(hexAngle(b.hex!))
+  ctx.scale(1, b.hex!.stretch ?? 1)
   ctx.lineJoin = 'round'
-  return Math.min(w, h)
+  return Math.min(w, h) * Math.min(1, b.hex!.stretch ?? 1)
 }
-export function paintHexGrid(ctx: CanvasRenderingContext2D, b: Board, opacity = b.gridOpacity ?? 40) {
+export function paintHexGrid(
+  ctx: CanvasRenderingContext2D,
+  b: Board,
+  opacity = b.gridOpacity ?? 40,
+  preview?: PreviewGrid,
+) {
+  if (!opacity) return
   ctx.save()
-  hexTransform(ctx, b)
+  const px = hexTransform(ctx, b, preview) / (preview?.density ?? 1)
   const grid = new Path2D()
-  tiles(b, t => edge(grid, b, t, false))
-  ctx.lineWidth = 0.065
+  // At high zoom only build paths for the visible part of the print.
+  const visible = preview && {
+    x0: Math.max(0, -preview.x / preview.width),
+    y0: Math.max(0, (-preview.y * b.aspect) / preview.width),
+    x1: Math.min(1, (ctx.canvas.width - preview.x) / preview.width),
+    y1: Math.min(1, ((ctx.canvas.height - preview.y) * b.aspect) / preview.width),
+  }
+  tiles(b, t => edge(grid, b, t, false), visible)
+  ctx.lineWidth = preview ? 3 / px : 0.065
   ctx.globalAlpha *= opacity / 100
   ctx.strokeStyle = '#100e11c9'
   ctx.stroke(grid)
-  ctx.strokeStyle = '#fff'
-  ctx.lineWidth = 0.032
+  ctx.strokeStyle = preview?.ink ?? '#fff'
+  ctx.lineWidth = preview ? 1.35 / px : 0.032
   ctx.stroke(grid)
   ctx.restore()
 }
 export function paintHexCover(ctx: CanvasRenderingContext2D, b: Board, mode: 'player' | 'gm' | 'erase') {
   const h = b.hex
   if (!h || !hasHexCover(h)) return
+  const outlines = mode === 'gm' && b.grid && b.gridOpacity !== 0
+  if (h.base === 'hidden' && !Object.keys(h.cells).length) {
+    ctx.save()
+    ctx.resetTransform()
+    ctx.globalAlpha = 1
+    if (mode === 'erase') ctx.globalCompositeOperation = 'destination-out'
+    ctx.fillStyle = '#090a0e'
+    ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height)
+    if (outlines) {
+      hexTransform(ctx, b)
+      const grid = new Path2D()
+      tiles(b, t => edge(grid, b, t, false))
+      ctx.lineWidth = 0.025
+      ctx.strokeStyle = '#daa963'
+      ctx.stroke(grid)
+    }
+    ctx.restore()
+    return
+  }
   const paths = { hidden: new Path2D(), opaque: new Path2D(), dim: new Path2D() }
   const add = (tile: Tile) => {
     const v = h.cells[hexId(tile)] ?? h.base
@@ -203,7 +286,7 @@ export function paintHexCover(ctx: CanvasRenderingContext2D, b: Board, mode: 'pl
     ctx.lineWidth = 0.025
     ctx.strokeStyle = '#a2b5c6aa'
     ctx.stroke(paths.opaque)
-    if (mode === 'gm') {
+    if (outlines) {
       ctx.strokeStyle = '#daa963'
       ctx.stroke(paths.hidden)
     }
@@ -214,14 +297,11 @@ export function paintHexCover(ctx: CanvasRenderingContext2D, b: Board, mode: 'pl
 export function hexOutline(b: Board, p: Point) {
   const h = b.hex!,
     flat = h.orientation === 'flat',
-    center = hexCenter(b, hexAt(b, p))
+    center = hexCoordinates(h, hexAt(b, p))
   return corners
-    .map(
-      c =>
-        center.x * h.columns +
-        (flat ? c.y : c.x) +
-        ',' +
-        ((center.y * h.columns) / b.aspect + (flat ? c.x : c.y)),
-    )
+    .map(c => {
+      const v = hexWorld(h, center.x + (flat ? c.y : c.x), center.y + (flat ? c.x : c.y))
+      return v.x + ',' + v.y
+    })
     .join(' ')
 }

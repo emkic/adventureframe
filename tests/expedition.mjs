@@ -323,8 +323,11 @@ export default function expeditionTests({
     await snap(gm, 'expedition-travel')
     await action(gm, 'Hex travel')
     await snap(gm, 'expedition-hex-setup')
+    assert.equal(await named(gm, 'Starting cover').inputValue(), 'hidden')
+    await named(gm, 'Starting cover').selectOption('clear')
+    await clicks(gm, 'Record party route')
     await action(gm, 'Start hex travel')
-    await see(gm, btn(gm, 'Move travel party'))
+    await press(gm, 'Move travel party')
     const row = 1 / Math.sqrt(3) + Math.sqrt(3) * 4
     await boardAction(gm, 5.5, row)
     await boardAction(gm, 8.5, row)
@@ -394,8 +397,17 @@ export default function expeditionTests({
     await named(gm, 'Hex orientation').selectOption('flat')
     await action(gm, 'Start hex travel')
     await see(gm, gm.locator('.hex-grid'))
-    await checkText(gm.locator('.hex-hint'), 'Hex travel')
-    assert.equal(await gm.locator('.travel-pin').count(), 0)
+    await checkText(gm.locator('.hex-hint'), 'Click to cycle')
+    await see(gm, gm.locator('.travel-pin'))
+    const reopened = await popup(gm)
+    for (const p of [reopened, player]) {
+      await see(p, p.locator('.battle-art'))
+      await eventually(
+        async () => Math.max(...(await pixels(p, 8.5, row)).slice(0, 3)) < 25,
+        'Realigned cover is dark',
+      )
+      assert.equal(await p.locator('.travel-pin').count(), 0)
+    }
   })
 
   test('expedition • camping resolves physical Shadowdark checks, shares only the watch and survives a night offline', async t => {
@@ -756,9 +768,9 @@ export default function expeditionTests({
     await action(gm, 'Save calendar')
     await action(gm, 'Hex travel')
     await named(gm, 'Hex orientation').selectOption('flat')
-    await clicks(gm, 'Hide all hexes')
+    await clicks(gm, 'Record party route')
     await action(gm, 'Start hex travel')
-    await see(gm, btn(gm, 'Reveal hexes'))
+    await press(gm, 'Reveal hexes')
     await boardAction(gm, 11.5, 6.5, 16.5, 6.5)
     await press(gm, 'Move travel party')
     await boardAction(gm, 12.5, 6.5)

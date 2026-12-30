@@ -31,6 +31,8 @@ import {
 } from './storage'
 import { rollDice } from '../server/dice.mjs'
 import { withCampfire } from './camp'
+import { partyHex, type StopEdit } from './journey'
+import { sameHexGrid } from './hex'
 import { recordExploration } from './lighting'
 import { tokenStart } from './vision'
 import { lockTable, placementPieces, type Reposition } from './tabletop'
@@ -41,6 +43,7 @@ export type Menu =
   | 'campaigns'
   | 'travel'
   | 'hexTravel'
+  | 'hexRoute'
   | 'camp'
   | 'calendar'
   | 'announcement'
@@ -113,6 +116,7 @@ export const ui = {
   hideNewTokens: false,
   wallEditor: '',
   hexEditor: '',
+  stopEdit: null as StopEdit | null,
   lightDefaults: null as LightSettings | null,
   roll: null as Entry | null,
   confirm: null as { title: string; message: string; label: string; do: () => void } | null,
@@ -317,6 +321,7 @@ export function selectScene(delta: number) {
 export function toggleMovement() {
   if (ui.reposition) return
   game.movementPaused = !game.movementPaused
+  ui.stopEdit = null
   ui.moveStamp = uid()
   if (game.movementPaused) {
     ui.ignoreWalls = false
@@ -468,6 +473,7 @@ export function setTurn(delta: number) {
 export const history = { undo: [] as Board[], redo: [] as Board[] }
 export function clearHistory() {
   ui.hexEditor = ''
+  ui.stopEdit = null
   ui.lightDefaults = null
   ui.assetDraft = null
   ui.assetRepeat = ui.hideNewAssets = ui.hideNewTokens = false
@@ -496,7 +502,12 @@ export function undo(redo = false) {
   ) {
     return toast('Resume token movement to undo or redo a move.')
   }
-  if (game.movementPaused && current.hex?.route.at(-1) !== b.hex?.route.at(-1))
+  const realigned = current.hex && b.hex && !sameHexGrid(current.hex, b.hex)
+  if (realigned && tableProtected()) return
+  if (
+    game.movementPaused &&
+    (partyHex(current.hex) !== partyHex(b.hex) || (realigned && partyHex(current.hex)))
+  )
     return toast('Resume movement before changing the travel marker.')
   if ((current.image !== b.image || !sameGrid(current, b)) && tableProtected()) return
   if (
@@ -508,6 +519,7 @@ export function undo(redo = false) {
   }
   from.pop()
   to.push(board())
+  ui.stopEdit = null
   scene().board = b
   change()
 }

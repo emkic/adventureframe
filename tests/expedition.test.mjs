@@ -9,7 +9,7 @@ import { readFile } from 'node:fs/promises'
 const { outputFiles } = await build({
   stdin: {
     contents:
-      "export * from './src/camp';export * from './src/hex';export * from './src/vision';export * from './src/almanac';export * from './src/model';export * from './src/storage';",
+      "export * from './src/camp';export * from './src/hex';export * from './src/hex-fit';export * from './src/journey';export * from './src/vision';export * from './src/almanac';export * from './src/model';export * from './src/storage';",
     resolveDir: fileURLToPath(new URL('../', import.meta.url)),
   },
   bundle: true,
@@ -84,6 +84,161 @@ test('blank and black backdrops survive a backup without allowing arbitrary artw
   )
   c.scenes.at(-1).art = 'https://example.invalid/cover.webp'
   assert.throws(() => parseCampaign(JSON.stringify(c)))
+})
+
+test('travel starts dark. A stroke cycles each crossed cell once without changing untouched terrain', () => {
+  const b = app.makeBoard(),
+    h = app.defaultHex(b)
+  b.hex = h
+  assert.equal(h.base, 'hidden')
+  assert.equal(app.recording(h), false)
+  assert.equal(app.partyHex(h), '')
+  const p = { x: 0.1, y: 0.4 },
+    end = { x: 0.64, y: 0.73 }
+  const path = new Set()
+  app.strokeCells(b, p, end, path)
+  const once = Array.from(path)
+  app.strokeCells(b, end, p, path)
+  assert.deepEqual(Array.from(path), once)
+  const a = once[0],
+    z = once.at(-1)
+  let state = app.markHexes(h, [a], 'dim')
+  for (const [left, right] of [
+    ['opaque', 'dim'],
+    ['clear', 'opaque'],
+    ['dim', 'clear'],
+    ['opaque', 'dim'],
+  ]) {
+    state = app.markHexes(state, path, 'cycle')
+    assert.equal(state.cells[a], left)
+    assert.equal(state.cells[z], right)
+    assert.equal(state.base, 'hidden')
+  }
+  assert.deepEqual(h.cells, {})
+  assert.equal(app.markHexes(h, [a], 'hidden'), h)
+  assert.deepEqual(app.markHexes(state, path, 'hidden'), h)
+  const old = { ...h, base: 'clear' }
+  assert.equal(app.markHexes(old, [a], 'cycle').cells[a], 'dim')
+})
+test('two printed centers recover orientation, spacing and phase from any of the six directions', () => {
+  for (const aspect of [1 / 6, 0.61, 1, 1.5, 3, 6])
+    for (const orientation of ['flat', 'pointy'])
+      for (const angle of [-8.31, 0, 4.06]) {
+        const b = app.makeBoard('', aspect)
+        b.hex = { ...app.defaultHex(b), columns: 34.673, orientation, dx: -0.431, dy: 0.238, angle }
+        const start = hexAt(b, { x: 0.41, y: 0.62 })
+        const a = hexCenter(b, start)
+        for (const [q, r] of steps)
+          for (const n of [1, 6]) {
+            const z = hexCenter(b, { q: start.q + n * q, r: start.r + n * r })
+            const h = app.traceHex(app.defaultHex(b), aspect, a, z, n, !!angle)
+            assert.ok(h && app.validHex(h, aspect))
+            assert.equal(h.orientation, orientation)
+            assert.ok(Math.abs(h.columns - b.hex.columns) < 1e-9)
+            assert.ok(Math.abs(h.angle - angle) < 1e-8)
+            // Independent far-away printed centers must still coincide.
+            for (const point of [
+              { x: 0.02, y: 0.04 },
+              { x: 0.93, y: 0.96 },
+              { x: 0.2, y: 0.8 },
+            ]) {
+              const p = hexCenter(b, hexAt(b, point)),
+                other = { ...b, hex: h }
+              const match = hexCenter(other, hexAt(other, p))
+              assert.ok(Math.hypot(p.x - match.x, p.y - match.y) < 1e-10)
+            }
+          }
+      }
+  const h = app.defaultHex(app.makeBoard())
+  const p = { x: 0.2, y: 0.3 }
+  assert.equal(app.traceHex(h, 1, p, p, 1), null)
+  assert.equal(app.traceHex(h, 1, p, { x: 0.4, y: 0.3 }, -1), null)
+  assert.equal(app.traceHex(h, 1, p, { x: 0.4, y: 0.3 }, 1).orientation, 'pointy')
+  assert.equal(app.traceHex(h, 1, p, { x: 0.4, y: 0.301 }, 1).angle, 0)
+})
+test('rotated stretched maps keep the same center targets for cover, route projection, snap and backups', () => {
+  for (const aspect of [0.55, 1.5, 3])
+    for (const orientation of ['flat', 'pointy'])
+      for (const stretch of [0.77, 1.2]) {
+        const game = newCampaign(),
+          b = game.scenes[0].board
+        b.aspect = aspect
+        const center = { x: 0.53, y: 0.41 }
+        const h = app.anchorHex(
+          { ...app.defaultHex(b), orientation, stretch, angle: 7.25, columns: 19.42 },
+          aspect,
+          center,
+        )
+        b.hex = h
+        const cell = hexAt(b, center),
+          key = hexId(cell)
+        assert.ok(app.validHex(h, aspect))
+        const p = hexCenter(b, cell)
+        assert.ok(Math.hypot(p.x - center.x, p.y - center.y) < 1e-12)
+        assert.deepEqual(app.positionOnBoard(b, center), p)
+        b.hex = app.markHexes(h, [key], 'clear')
+        b.hex = app.placeParty(b.hex, key)
+        assert.equal(hexCovered(b, p), false)
+        for (const [q, r] of steps) {
+          const z = hexCenter(b, { q: cell.q + q, r: cell.r + r })
+          assert.ok(hexCovered(b, z))
+        }
+        const fresh = app.anchorHex({ ...b.hex, angle: -3.2, columns: 20 }, aspect, p)
+        const guarded = app.realignHex(b, fresh, false),
+          carried = app.realignHex(b, fresh, true)
+        assert.equal(hexCovered({ ...b, hex: guarded }, p), true)
+        assert.equal(hexCovered({ ...b, hex: carried }, p), false)
+        assert.equal(app.partyHex(carried), hexId(hexAt({ ...b, hex: carried }, p)))
+        b.hex = carried
+        assert.deepEqual(parseCampaign(JSON.stringify(game)).scenes[0].board.hex, carried)
+      }
+})
+test('a pin moves independently, editing a route changes only the chosen leg and earlier journeys still work', () => {
+  let h = app.defaultHex(app.makeBoard())
+  const a = '1,2',
+    b = '2,2',
+    c = '4,2',
+    d = '6,2'
+  h = app.placeParty(app.placeParty(h, a), b)
+  assert.equal(app.partyHex(h), b)
+  assert.deepEqual(h.route, [])
+  h = app.recordJourney(h, true)
+  h = app.placeParty(h, d)
+  assert.deepEqual(h.route, [b, d])
+  h = app.placeParty(h, c, { index: 0, action: 'insert' })
+  assert.deepEqual(h.route, [b, c, d])
+  h = app.placeParty(h, a, { index: 0, action: 'move' })
+  assert.deepEqual(h.route, [a, c, d])
+  assert.equal(app.partyHex(h), d)
+  h = app.removeStop(h, 1)
+  assert.deepEqual(h.route, [a, d])
+  h = app.recordJourney(h, false)
+  h = app.placeParty(h, c)
+  assert.equal(app.partyHex(h), c)
+  assert.deepEqual(h.route, [a, d])
+  h = app.recordJourney(h, true)
+  assert.deepEqual(h.route, [a, d, c])
+  h = app.clearJourney(h)
+  assert.equal(app.partyHex(h), c)
+  assert.equal(app.recording(h), false)
+  h = app.placeParty(h, '')
+  assert.equal(app.partyHex(h), '')
+  delete h.record
+  delete h.pin
+  h.route = [a, b]
+  assert.equal(app.recording(h), true)
+  assert.equal(app.partyHex(h), b)
+  assert.ok(app.validHex(h))
+  for (const patch of [
+    { record: 'true' },
+    { pin: 'x' },
+    { pin: a, record: true },
+    { stretch: 0 },
+    { angle: 40 },
+    { columns: 201 },
+  ]) {
+    assert.ok(!app.validHex({ ...h, ...patch }))
+  }
 })
 
 test('hex picking, snap, path distance and paint strokes agree for both orientations on cropped images', () => {

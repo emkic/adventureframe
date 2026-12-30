@@ -5333,25 +5333,27 @@ test('stationary light and carried light update independently during movement, m
 })
 
 import expeditionTests from './expedition.mjs'
-expeditionTests({
-  offlineTable,
-  make,
-  press,
-  btn,
-  see,
-  action,
-  dialog,
-  named,
-  checkText,
-  clicks,
-  eventually,
-  popup,
-  close,
-  asHost,
-  guest,
-  mapCommand,
-  boardAction,
-  pixels,
-  snap,
-  drag,
-})
+import hexTests from './hex-tools.mjs'
+for (const install of [expeditionTests, hexTests])
+  install({
+    offlineTable,
+    make,
+    press,
+    btn,
+    see,
+    action,
+    dialog,
+    named,
+    checkText,
+    clicks,
+    eventually,
+    popup,
+    close,
+    asHost,
+    guest,
+    mapCommand,
+    boardAction,
+    pixels,
+    snap,
+    drag,
+  })

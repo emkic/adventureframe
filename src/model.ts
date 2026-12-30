@@ -827,6 +827,10 @@ export function coveredGrid(b: Grid) {
   const { cols, rows } = gridBounds(b)
   return Array.from({ length: cols * rows }, (_, i) => (i % cols) + ',' + Math.floor(i / cols))
 }
+export function fullyFogged(b: Grid & { fog: string[] }) {
+  const { cols, rows } = gridBounds(b)
+  return b.fog.length >= cols * rows && new Set(b.fog).size === cols * rows
+}
 export function remapFog(before: Grid & { fog: string[] }, next: number | Grid) {
   const after = typeof next === 'number' ? { columns: next, aspect: before.aspect } : next
   if (sameGrid(before, after) || !before.fog.length) return before.fog

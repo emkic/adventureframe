@@ -1,8 +1,17 @@
 import { GMTools, PlayerTools, navigateTools, toggleFreedom, type Tool } from './map-tools'
 import { useMemo, useRef, useState, useEffect, useLayoutEffect } from 'preact/hooks'
 import { withCampfire } from './camp'
-import { hexAt, hexDistance, hexCenter, readHex } from '../server/hex.mjs'
-import { HexLayer, TravelMarker, HexPalette, commitHex, type HexTool } from './hex-travel'
+import { partyHex } from './journey'
+import { hexAt, hexId, hexDistance, hexCenter, readHex } from '../server/hex.mjs'
+import {
+  HexLayer,
+  TravelMarker,
+  HexPalette,
+  planParty,
+  commitHex,
+  cancelStopEdit,
+  type HexTool,
+} from './hex-travel'
 import { hasHexCover, hexOutline, hexArrow, journeyLabel, strokeCells } from './hex'
 import { movementBlocked } from '../server/geometry.mjs'
 import {
@@ -225,8 +234,9 @@ export function MapSurface({
   const viewing = host && !!ui.eyes
   const placing = host ? people.find(a => ui.placement === a.id) : undefined
   const hexCursor = useRef<SVGPolygonElement>(null)
-  const [hexTool, setHexTool] = useState<HexTool>('party')
+  const [hexTool, setHexTool] = useState<HexTool>('cycle')
   const [hexDraft, showHexDraft] = useState<Set<string> | null>(null)
+  const [partyTarget, previewParty] = useState('')
   const [chosen, toolSet] = useState<Tool>(() => (host && ui.wallEditor === game.scene ? 'walls' : 'move')),
     [color, setColor] = useState(colors[0])
   const placingAsset = host && !viewing ? ui.assetDraft : null
@@ -337,6 +347,10 @@ export function MapSurface({
     setPan({ x: 0, y: 0 })
   }, [camera?.key])
   useLayoutEffect(() => {
+    if (gesture.current?.mode === 'hex' && hexTool === 'party') {
+      gesture.current = null
+      previewParty('')
+    }
     if (gesture.current?.token && gesture.current.mode === 'move') {
       gesture.current = null
       clearTimeout(holdTimer.current)
@@ -373,8 +387,11 @@ export function MapSurface({
       toast('Miniature moves follow walls and painted fog.')
     }
     if (t === 'lights' && tool !== 'lights') setLightTool('place')
+    if (host && t !== 'hex') ui.stopEdit = null
+    if (t === 'hex' && tool !== 'hex') setHexTool('cycle')
     toolSet(t)
     showHexDraft(null)
+    previewParty('')
     draftLight(null)
     setAnchor(null)
     drawWalls([])
@@ -443,6 +460,13 @@ export function MapSurface({
       }
       if (!ui.stack.length && e.key === 'Escape' && tool === 'hex' && !viewing) {
         e.preventDefault()
+        if (ui.stopEdit || gesture.current?.mode === 'hex') {
+          gesture.current = null
+          showHexDraft(null)
+          previewParty('')
+          cancelStopEdit()
+          return
+        }
         gesture.current = null
         pick('move')
       }
@@ -459,7 +483,7 @@ export function MapSurface({
     if (!host || ui.hexEditor !== game.scene || !b.hex?.active) return
     ui.hexEditor = ''
     pick('hex')
-    if (b.hex.base === 'hidden' && !Object.keys(b.hex.cells).length) setHexTool('clear')
+    setHexTool('cycle')
   })
   useEffect(() => {
     if (!host) return
@@ -733,7 +757,9 @@ export function MapSurface({
       }
     } else if (g.mode === 'lights' && lightTool === 'place') {
       draftLight(planLight(b, g.path.points[0], p, true, g.light))
-    } else if (g.mode === 'hex' && b.hex?.active && hexTool !== 'party') {
+    } else if (g.mode === 'hex' && b.hex?.active && hexTool === 'party') {
+      if (!paused && g.moveStamp === moveStamp) previewParty(hexId(hexAt(b, p)))
+    } else if (g.mode === 'hex' && b.hex?.active) {
       const count = g.fog.size
       strokeCells(b, g.last, p, g.fog)
       if (g.fog.size !== count) showHexDraft(new Set(g.fog))
@@ -774,7 +800,9 @@ export function MapSurface({
     } else if (e.type === 'pointerup') {
       if (g.mode === 'hex' && tool === 'hex' && host && b.hex?.active) {
         if (g.moved && hexTool !== 'party') strokeCells(b, g.last, p, g.fog)
-        commitHex(b, hexTool, g.fog, g.moved ? p : g.last)
+        if (hexTool !== 'party' || (g.moveStamp === moveStamp && !paused)) {
+          commitHex(b, hexTool, g.fog, g.moved ? p : g.last, g.moved ? g.path.points[0] : undefined)
+        } else toast('Resume movement before moving the travel party.')
       } else if (g.mode === 'lights' && tool === 'lights' && host) {
         if (lightTool === 'vision') {
           if (g.token) open('tokenVision', g.token.id)
@@ -838,6 +866,7 @@ export function MapSurface({
     }
     gesture.current = null
     showHexDraft(null)
+    previewParty('')
     draftLight(null)
     drawWalls([])
     setGhost(null)
@@ -866,6 +895,11 @@ export function MapSurface({
   const isFog = tool === 'hide' || tool === 'reveal' || miniFog
   const making = tool === 'walls'
   const traveling = host && tool === 'hex'
+  const partyPreview =
+    traveling && !paused && partyTarget && gesture.current?.mode === 'hex' && b.hex?.active
+      ? planParty(b, partyTarget, gesture.current.path.points[0]).next
+      : undefined
+  const travelPin = partyHex(partyPreview ?? b.hex)
   const hexGrid = b.hex?.active && !isFog && !(making && wallSnap)
   const lighting = host && tool === 'lights'
   const choosingSight = lighting && lightTool === 'vision'
@@ -1033,16 +1067,8 @@ export function MapSurface({
               />
             ))}
           </svg>
-          {hexGrid && (b.grid || traveling) && (
-            <HexLayer
-              b={b}
-              width={w}
-              mask={false}
-              gm={host && !viewing}
-              editing={traveling}
-              draft={null}
-              paint="party"
-            />
+          {hexGrid && b.grid && (
+            <HexLayer b={b} width={w} mask={false} gm={host && !viewing} draft={null} paint="party" />
           )}
           {!host && glow && b.flicker?.enabled && !steady() && (
             <img
@@ -1055,15 +1081,7 @@ export function MapSurface({
           )}
           {host && <Barriers b={trace} sight={sight} w={w} preview={viewing} edit={making} />}
           {host && b.hex && (hasHexCover(b.hex) || hexDraft) && (
-            <HexLayer
-              b={b}
-              width={w}
-              mask
-              gm={!viewing}
-              editing={traveling}
-              draft={hexDraft}
-              paint={hexTool}
-            />
+            <HexLayer b={b} width={w} mask gm={!viewing} draft={hexDraft} paint={hexTool} />
           )}
           <svg
             class="board-top"
@@ -1224,13 +1242,20 @@ export function MapSurface({
           })}
           {lighting && !choosingSight && <LightHandles b={b} draft={lightDraft} sight={sight} />}
           {b.hex?.active &&
-            !!b.hex.route.length &&
+            !!travelPin &&
             !guides &&
             (!viewing ||
               (() => {
-                const marker = hexCenter(b, readHex(b.hex!.route.at(-1)!))
+                const marker = hexCenter(b, readHex(travelPin))
                 return !fogged(b, marker) && sight.canSee(marker)
-              })()) && <TravelMarker b={b} gm={host && !viewing} width={w} />}
+              })()) && (
+              <TravelMarker
+                b={partyPreview ? { ...b, hex: partyPreview } : b}
+                gm={host && !viewing}
+                width={w}
+                editing={traveling && hexTool === 'party'}
+              />
+            )}
           {traveling && b.hex && (
             <svg
               class="hex-route hex-cursor"
@@ -1386,8 +1411,10 @@ export function MapSurface({
               {traveling && (
                 <HexPalette
                   tool={hexTool}
+                  preview={partyPreview}
                   set={next => {
                     pick('hex')
+                    ui.stopEdit = null
                     setHexTool(next)
                   }}
                   finish={() => pick('move')}
@@ -1590,16 +1617,29 @@ export function BoardSettings() {
         </small>
       </Section>
       <Section title="Grid and ruler">
-        {b.image && b.image !== 'paper' && (
-          <Button
-            label="Align printed grid"
-            disabled={locked}
-            icon={Grid3X3}
-            click={() => {
-              ui.toast = ''
-              align(true)
-            }}
-          />
+        {(b.hex?.active || (b.image && b.image !== 'paper')) && (
+          <div class="wrap">
+            {!b.hex?.active && (
+              <Button
+                label="Align printed grid"
+                disabled={locked}
+                icon={Grid3X3}
+                click={() => {
+                  ui.toast = ''
+                  align(true)
+                }}
+              />
+            )}
+            <Button
+              label="Align hex grid"
+              disabled={locked}
+              icon={Crosshair}
+              click={() => {
+                ui.toast = ''
+                open('hexTravel', 'align')
+              }}
+            />
+          </div>
         )}
         {locked && <small>Unlock the table in TV setup to change the background or grid dimensions.</small>}
         <CheckLine
@@ -1640,6 +1680,12 @@ export function BoardSettings() {
             change()
           }}
         />
+        {b.hex?.active && (
+          <small>
+            Adjust hex spacing and travel distance in Hex travel. The settings below apply to the square
+            grid for fog and wall building.
+          </small>
+        )}
         <div class="line">
           <Num
             label="Columns"

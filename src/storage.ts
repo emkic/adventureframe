@@ -470,7 +470,7 @@ export function parseCampaign(raw: string, files?: Campaign['files']): Campaign 
         atob(trail).length === explorationSize(b.aspect).bytes)
     requireData(
       b &&
-        (b.hex === undefined || validHex(b.hex)) &&
+        (b.hex === undefined || validHex(b.hex, b.aspect)) &&
         images.includes(b.image) &&
         range(b.columns, 4, 80, b.gridOrigin === undefined) &&
         (b.gridOrigin === undefined || (point(b.gridOrigin) && b.gridOrigin.x < 1 && b.gridOrigin.y < 1)) &&

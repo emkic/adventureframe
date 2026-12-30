@@ -11,10 +11,34 @@ export const steps = [
   [1, -1],
 ]
 
+// Rotation and non-uniform printing are applied in image-pixel space, not
+// normalized map coordinates. Use the same inverse for the relay and the GM.
+export const hexAngle = h => ((h.angle || 0) * Math.PI) / 180
+export function hexLocal(board, p) {
+  const h = board.hex
+  const x = p.x * h.columns,
+    y = (p.y * h.columns) / board.aspect
+  if (!h.angle) return { x, y: y / (h.stretch || 1) }
+  const angle = hexAngle(h),
+    c = Math.cos(angle),
+    s = Math.sin(angle)
+  return { x: x * c + y * s, y: (y * c - x * s) / (h.stretch || 1) }
+}
+
+export function hexWorld(h, x, y) {
+  const height = y * (h.stretch || 1)
+  if (!h.angle) return { x, y: height }
+  const angle = hexAngle(h),
+    c = Math.cos(angle),
+    s = Math.sin(angle)
+  return { x: x * c - height * s, y: x * s + height * c }
+}
+
 export function hexAt(board, p) {
   const h = board.hex
-  const x = p.x * h.columns - h.dx
-  const y = (p.y * h.columns) / board.aspect - h.dy
+  const local = hexLocal(board, p)
+  const x = local.x - h.dx
+  const y = local.y - h.dy
   const flat = h.orientation === 'flat'
   const r = ((flat ? x : y) - hexRadius) / hexPitch
   const q = (flat ? y : x) - 0.5 - r / 2
@@ -35,12 +59,17 @@ export function readHex(key) {
   const [q, r] = key.split(',').map(Number)
   return { q, r }
 }
-export function hexCenter(board, cell) {
-  const h = board.hex
+export function hexCoordinates(h, cell) {
   const a = cell.q + cell.r / 2 + 0.5,
     b = cell.r * hexPitch + hexRadius
   const flat = h.orientation === 'flat'
-  return { x: ((flat ? b : a) + h.dx) / h.columns, y: (((flat ? a : b) + h.dy) * board.aspect) / h.columns }
+  return { x: (flat ? b : a) + h.dx, y: (flat ? a : b) + h.dy }
+}
+export function hexCenter(board, cell) {
+  const h = board.hex
+  const p = hexCoordinates(h, cell)
+  const v = hexWorld(h, p.x, p.y)
+  return { x: v.x / h.columns, y: (v.y * board.aspect) / h.columns }
 }
 export function hexDistance(a, b) {
   const x = a.q - b.q,

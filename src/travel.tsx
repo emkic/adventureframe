@@ -1,4 +1,5 @@
 import { enterHexes } from './hex-travel'
+import { recording } from './journey'
 import { journeyLabel, journeyLength } from './hex'
 import { advanceDay, watchName } from './camp'
 import { Tent, Hexagon, CalendarDays, ChevronRight, Compass, EyeOff } from 'lucide-preact'
@@ -48,8 +49,10 @@ export function TravelMenu() {
           <strong>Hex travel</strong>
           <small>
             {s.board.hex?.active
-              ? journeyLabel(journeyLength(s.board.hex.route), s.board.hex) + ' · Open the map'
-              : 'Mark a route and cover hexes'}
+              ? recording(s.board.hex) && s.board.hex.route.length > 1
+                ? journeyLabel(journeyLength(s.board.hex.route), s.board.hex) + ' · Open the map'
+                : 'Cycle cover or place the party'
+              : 'Align a grid and explore the map'}
           </small>
         </div>
         <ChevronRight size={17} />

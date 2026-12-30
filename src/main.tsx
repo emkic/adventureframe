@@ -3,7 +3,7 @@ import { render } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
 import { Files } from './files'
 import { CalendarMenu } from './calendar'
-import { HexSetup } from './hex-travel'
+import { HexSetup, RouteEditor } from './hex-travel'
 import { Camping } from './camping'
 import { TravelMenu } from './travel'
 import { AnnouncementEditor } from './announcements'
@@ -87,7 +87,9 @@ function Panel() {
     case 'confirm':
       return <Confirmation />
     case 'hexTravel':
-      return <HexSetup />
+      return <HexSetup alignFirst={id === 'align'} />
+    case 'hexRoute':
+      return <RouteEditor />
     case 'travel':
       return <TravelMenu />
     case 'camp':

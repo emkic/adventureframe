@@ -8,7 +8,7 @@ import {
   torchStarted,
   fogged,
   fogRuns,
-  gridBounds,
+  fullyFogged,
   type Barrier,
   type Actor,
   type Board,
@@ -25,6 +25,7 @@ import { publicCamp, withCampfire } from './camp'
 import { calendarLabel, type Danger, type Announcement } from './almanac'
 import { hexCenter, readHex } from '../server/hex.mjs'
 import { hasHexCover, hexStamp, paintHexCover } from './hex'
+import { partyHex } from './journey'
 import { audioState, currentTrack, player } from './audio'
 import { game, imageSrc, inHandout, publicRoll, scene, ui } from './state'
 import { content, type HandoutSet } from './handouts'
@@ -152,11 +153,12 @@ let decoded: { key: string; image: HTMLImageElement } | undefined
 // merely because a masked token or a file exists in the GM's campaign.
 async function maskedMap(b: Board, sight: Sight, baked: boolean, individual: boolean) {
   if (
-    dynamic(b) &&
-    (!sight.observers.length ||
-      (b.vision === 'dark' &&
-        !sight.lamps.length &&
-        !sight.observers.some(t => t.darkvision || (b.remember && t.explored))))
+    (b.hex?.base === 'hidden' && !Object.keys(b.hex.cells).length) ||
+    (dynamic(b) &&
+      (!sight.observers.length ||
+        (b.vision === 'dark' &&
+          !sight.lamps.length &&
+          !sight.observers.some(t => t.darkvision || (b.remember && t.explored)))))
   ) {
     if (!darkPlate) {
       const dark = document.createElement('canvas')
@@ -483,13 +485,14 @@ async function renderView(
       // The trail belongs to the GM. A covered destination must not even
       // disclose that a party marker has been placed.
       const h = b.hex
-      const key = h.active && h.route.at(-1)
+      const key = h.active && partyHex(h)
+      delete h.pin
+      delete h.record
       const marker = key && hexCenter(b, readHex(key))
       h.route = key && marker && !fogged(b, marker) && sight!.canSee(marker) ? [key] : []
     }
     if (baked || b.fog.length) {
-      const { cols, rows } = gridBounds(b)
-      if (b.fog.length >= cols * rows && new Set(b.fog).size >= cols * rows) {
+      if (fullyFogged(b)) {
         b.image = ''
       } else if (baked || b.paths.length || (b.image && b.image !== 'paper')) {
         const mask = await maskedMap(b, sight!, baked, !!viewer)

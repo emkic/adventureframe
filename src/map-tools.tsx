@@ -99,7 +99,7 @@ const toolTips: Record<string, string> = {
   'GM free move': 'Ignore walls and grid snapping for GM moves.',
   'Preview player sight': 'Check party sight or select one character.',
   'Toggle grid': 'Show or hide grid lines. Snapping stays the same.',
-  'Hex travel': 'Mark the party route or paint cover over individual hexes.',
+  'Hex travel': 'Cycle hex cover, align the grid or place the party on the map.',
   'Map settings': 'Grid opacity, snapping, distance and background.',
   'Undo map change': 'Ctrl or Cmd + Z',
   'Redo map change': 'Ctrl or Cmd + Shift + Z',

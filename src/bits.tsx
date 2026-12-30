@@ -352,6 +352,7 @@ export function Num({
   )
 }
 export function Picker({
+  disabled = false,
   value,
   set,
   items,
@@ -359,13 +360,19 @@ export function Picker({
 }: {
   value: string
   set: (v: string) => void
+  disabled?: boolean
   items: (string | [string, string])[]
   label: string
 }) {
   return (
     <label class="field">
       <span>{label}</span>
-      <select aria-label={label} value={value} onChange={e => set(e.currentTarget.value)}>
+      <select
+        disabled={disabled}
+        aria-label={label}
+        value={value}
+        onChange={e => set(e.currentTarget.value)}
+      >
         {items.map(item =>
           typeof item === 'string' ? (
             <option value={item}>{item}</option>

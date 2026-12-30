@@ -41,6 +41,7 @@ import {
 } from 'lucide-preact'
 import { GridOpacity, TorchEffects } from './scene-controls'
 import { hasHexCover } from './hex'
+import { HexLayer } from './hex-travel'
 import { DangerPicker } from './travel'
 import { GridAlignment } from './alignment'
 import {
@@ -330,7 +331,7 @@ export function ScenesMenu() {
         </button>
       </div>
       <small>
-        Each scene remembers its weather, notes and battle map. Select an image to show it at the table.
+        Each scene remembers its weather, notes and battle map. Choose a scene to show it at the table.
       </small>
     </Modal>
   )
@@ -352,6 +353,7 @@ export function EditScene({ id }: { id: string }) {
   const protect = !!(net.room || net.display || s?.board.fog.length || hasHexCover(s?.board.hex))
   const locked = s === scene() && !!game.display.tableLock
   const changedMap = b.image !== s?.board.image
+  const travelGrid = !changedMap && b.hex?.active ? b.hex : undefined
   function edit(image: string) {
     chooseMap(true)
     const blank = !image || image === 'paper'
@@ -588,7 +590,10 @@ export function EditScene({ id }: { id: string }) {
             }}
           >
             {b.image && b.image !== 'paper' && <img src={imageSrc(b.image)} alt="Map preview" />}
-            {b.grid && (
+            {b.grid && travelGrid && (
+              <HexLayer b={b} width={520} mask={false} gm draft={null} paint="party" />
+            )}
+            {b.grid && !travelGrid && (
               <i
                 style={{
                   opacity: (b.gridOpacity ?? 40) / 100,
@@ -602,17 +607,33 @@ export function EditScene({ id }: { id: string }) {
               />
             )}
             <span class="pill">
-              {+b.columns.toFixed(2)} × {+(b.columns / b.aspect).toFixed(1)} cells · {b.scale} {b.unit}
+              {travelGrid ? (
+                'Hexes · ' + travelGrid.scale + ' ' + travelGrid.unit + ' each'
+              ) : (
+                <>
+                  {+b.columns.toFixed(2)} × {+(b.columns / b.aspect).toFixed(1)} cells · {b.scale} {b.unit}
+                </>
+              )}
             </span>
           </div>
-          {b.image && b.image !== 'paper' && (
+          {!travelGrid && b.image && b.image !== 'paper' && (
             <Button label="Align printed grid" icon={Grid3X3} disabled={locked} click={() => align(true)} />
           )}
+          <small>
+            {travelGrid
+              ? 'To realign hexes, open this scene and choose Travel → Hex travel → Align.'
+              : 'For a hex map, save the scene and choose Travel → Hex travel → Align to map.'}
+          </small>
           {locked && (
             <small>Unlock the table in TV setup to change the background or grid dimensions.</small>
           )}
-          <CheckLine label="Show grid" value={b.grid} set={v => grid({ grid: v })} />
+          <CheckLine
+            label={travelGrid ? 'Show hex grid' : 'Show grid'}
+            value={b.grid}
+            set={v => grid({ grid: v })}
+          />
           <GridOpacity b={b} set={gridOpacity => grid({ gridOpacity })} />
+          {travelGrid && <small>Square grid for fog and wall building</small>}
           <div class="line">
             <Num
               label="Columns"
@@ -1531,17 +1552,28 @@ export function Help() {
             off <strong>Show date to players</strong> to track it privately.
           </p>
           <p>
-            Choose <strong>Hex travel</strong> for an overland map. Pick a scale and orientation, then
-            choose <strong>Party</strong> to mark stops. Players see the current marker where visible. Only
-            you see the route. <strong>Hide</strong> covers terrain in black, <strong>Opaque</strong>
-            draws a solid tile and <strong>Dim</strong> leaves some detail visible. Use{' '}
-            <strong>Reveal</strong>
-            to remove that layer. Regular fog and darkness still apply.
+            <strong>Hex travel → Align to map</strong> opens a private preview. Click two neighboring hex
+            centers. For a more precise fit, use six centers in a straight row. Enter <strong>5</strong>{' '}
+            steps and click the first and last. Check the far edge, then choose{' '}
+            <strong>Use alignment</strong> and
+            <strong> Start hex travel</strong>. On an active map, choose <strong>Align</strong> to adjust
+            the grid.
           </p>
           <p>
-            <strong>Done</strong> leaves the grid on. <strong>Setup → Use squares</strong> changes the grid
-            while keeping covered terrain private. Use <strong>Clear all hex cover</strong>
-            in Setup to remove that cover.
+            New maps start dark. <strong>Cycle</strong> changes one hex with each click. The first click
+            dims the terrain, the second covers it with a solid tile and the third reveals it. Dim leaves
+            details visible. <strong>Hide</strong> restores darkness. Other fog and lighting still apply.
+          </p>
+          <p>
+            Choose <strong>Party</strong> and click to place or move one pin. Optional{' '}
+            <strong>Record route</strong> connects stops for the GM. Drag a numbered stop or use{' '}
+            <strong>Edit route</strong> to move, insert or delete one. Turn recording off to hide the trail
+            and keep it saved.
+          </p>
+          <p>
+            <strong>Done</strong> leaves the grid on. <strong>Setup → Use squares</strong> keeps covered
+            terrain private. To remove all hex cover, choose <strong>Setup → Map cover → Revealed</strong>{' '}
+            and apply the settings.
           </p>
           <Button label="Travel" click={() => open('travel')} />
         </HelpTopic>
@@ -1592,6 +1624,11 @@ export function Help() {
             Click the campaign name to start a new game or export a backup. In the starter adventure, open{' '}
             <strong>Scene notes</strong> at Emberfall Keep to begin. Save the lineup in{' '}
             <strong>Initiative options → Saved encounters</strong>.
+          </p>
+          <p>
+            Choose <strong>Scenes → Add scene</strong> and enter a name. Keep <strong>Blank</strong> for a
+            gray background, choose <strong>Dark</strong> for black or pick an illustration. The
+            <strong> Map</strong> tab lets you add a separate map.
           </p>
           <p>
             Under <strong>Audio → Scene sound cues</strong>, follow scene changes to recall the local score
