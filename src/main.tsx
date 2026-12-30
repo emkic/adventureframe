@@ -3,6 +3,7 @@ import { render } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
 import { Files } from './files'
 import { CalendarMenu } from './calendar'
+import { HexSetup } from './hex-travel'
 import { TravelMenu } from './travel'
 import { AnnouncementEditor } from './announcements'
 import { Handouts } from './handout-editor'
@@ -84,6 +85,8 @@ function Panel() {
       return <PerformanceMenu />
     case 'confirm':
       return <Confirmation />
+    case 'hexTravel':
+      return <HexSetup />
     case 'travel':
       return <TravelMenu />
     case 'calendar':

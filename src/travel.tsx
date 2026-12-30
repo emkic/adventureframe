@@ -1,4 +1,6 @@
-import { CalendarDays, ChevronRight, Compass, EyeOff } from 'lucide-preact'
+import { enterHexes } from './hex-travel'
+import { journeyLabel, journeyLength } from './hex'
+import { Hexagon, CalendarDays, ChevronRight, Compass, EyeOff } from 'lucide-preact'
 import { Modal, Picker, Button } from './bits'
 import { dangerLevels, calendarLabel, stepDate, type Danger } from './almanac'
 import { back, change, game, open, scene } from './state'
@@ -42,6 +44,18 @@ export function TravelMenu() {
             : 'Set a danger level for this scene to show it to players.'}
         </small>
       </div>
+      <button class="touch-item" aria-label="Hex travel" onClick={enterHexes}>
+        <Hexagon size={21} />
+        <div>
+          <strong>Hex travel</strong>
+          <small>
+            {s.board.hex?.active
+              ? journeyLabel(journeyLength(s.board.hex.route), s.board.hex) + ' · Open the map'
+              : 'Plot the party route and cover individual hexes'}
+          </small>
+        </div>
+        <ChevronRight size={17} />
+      </button>
       <div class="travel-calendar">
         <button class="touch-item" aria-label="Calendar" onClick={() => open('calendar')}>
           <CalendarDays size={21} />

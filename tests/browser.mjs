@@ -25,7 +25,7 @@ const toolCategories = {
   ],
   'View tools': ['Pan player view', 'Lighting', 'Preview player sight', 'Fog of war'],
   'Drawing tools': ['Draw', 'Erase a drawing', 'Ping the map'],
-  'Map tools': ['Map assets', 'Toggle grid', 'Map settings'],
+  'Map tools': ['Map assets', 'Toggle grid', 'Map settings', 'Hex travel'],
 }
 async function mapCommand(page, name, inspect = false) {
   const tools = page.getByRole('toolbar', { name: 'Map tools' })

@@ -1,5 +1,7 @@
 import { rollDice } from '../server/dice.mjs'
 import type { Announcement, Calendar, Danger } from './almanac'
+import { hexCovered } from '../server/hex.mjs'
+import type { HexTravel } from './hex'
 import type { HandoutSet } from './handouts'
 import { positionOnBoard as snapPoint, gridBounds, fogCell } from '../server/geometry.mjs'
 export { gridBounds, fogCell }
@@ -97,6 +99,7 @@ export type VisionMode = 'off' | 'day' | 'dark'
 export type Tracking = 'manual' | 'party' | 'individual'
 export type Path = { color: string; points: Point[] }
 export type Board = {
+  hex?: HexTravel
   image: string
   aspect: number
   columns: number
@@ -791,7 +794,7 @@ export function explorationSize(aspect: number) {
   const height = Math.round(512 * Math.min(1 / aspect, 1))
   return { width, height, bytes: Math.ceil((width * height) / 8) }
 }
-export const fogged = (b: Board, t: Point) => b.fog.includes(fogCell(b, t))
+export const fogged = (b: Board, t: Point) => hexCovered(b, t) || b.fog.includes(fogCell(b, t))
 
 // Coordinates in a scene use fractions of the image. When a grid changes,
 // cover every new cell touching an existing mask, including partial edge cells.

@@ -39,6 +39,7 @@ export let game: Campaign
 export type Menu =
   | 'campaigns'
   | 'travel'
+  | 'hexTravel'
   | 'calendar'
   | 'announcement'
   | 'files'
@@ -109,6 +110,7 @@ export const ui = {
   hideNewAssets: false,
   hideNewTokens: false,
   wallEditor: '',
+  hexEditor: '',
   lightDefaults: null as LightSettings | null,
   roll: null as Entry | null,
   confirm: null as { title: string; message: string; label: string; do: () => void } | null,
@@ -462,6 +464,7 @@ export function setTurn(delta: number) {
 }
 export const history = { undo: [] as Board[], redo: [] as Board[] }
 export function clearHistory() {
+  ui.hexEditor = ''
   ui.lightDefaults = null
   ui.assetDraft = null
   ui.assetRepeat = ui.hideNewAssets = ui.hideNewTokens = false
@@ -490,6 +493,8 @@ export function undo(redo = false) {
   ) {
     return toast('Resume token movement to undo or redo a move.')
   }
+  if (game.movementPaused && current.hex?.route.at(-1) !== b.hex?.route.at(-1))
+    return toast('Resume movement before changing the travel marker.')
   if ((current.image !== b.image || !sameGrid(current, b)) && tableProtected()) return
   if (
     game.movementPaused &&

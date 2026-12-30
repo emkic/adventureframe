@@ -195,4 +195,90 @@ export default function expeditionTests({
     await press(gm, 'Travel')
     await checkText(dialog(gm), '1 Long Sun, 147')
   })
+
+  test('expedition • hex travel sends flattened cover and only a visible party marker to the TV and online room', async t => {
+    const gm = await make(1550, 960)
+    t.after(() => gm.context().close())
+    const player = await guest(await asHost(gm), 'Vale')
+    t.after(() => player.context().close())
+    await close(gm)
+    const tv = await popup(gm)
+    await action(gm, 'Done')
+    await press(gm, 'Travel')
+    await action(gm, 'Hex travel')
+    await snap(gm, 'expedition-hex-setup')
+    await action(gm, 'Start hex travel')
+    await see(gm, btn(gm, 'Move travel party'))
+    const row = 1 / Math.sqrt(3) + Math.sqrt(3) * 4
+    await boardAction(gm, 5.5, row)
+    await boardAction(gm, 8.5, row)
+    await checkText(gm.locator('.hex-hint'), '3 hexes · 18 mi')
+    for (const p of [tv, player]) {
+      await see(p, p.locator('.travel-pin'))
+      const pin = await p.locator('.travel-pin').boundingBox()
+      assert.ok(Math.abs(pin.width - pin.height) < 1 && pin.width <= 54)
+      assert.equal(await p.locator('.hex-route').count(), 0)
+      await see(p, btn(p, 'Goblin Scout token'))
+    }
+    await press(gm, 'Hide hexes')
+    // The scout starts exactly on a shared edge. A click on its center
+    // should target the same tile used by the sight engine.
+    await boardAction(gm, 14.5, 6.5)
+    for (const p of [tv, player]) {
+      await eventually(
+        async () => !(await btn(p, 'Goblin Scout token').count()),
+        'Hidden hex protects its token',
+      )
+      await eventually(
+        async () => Math.max(...(await pixels(p, 14, row - Math.sqrt(3) / 2)).slice(0, 3)) < 24,
+        'Hidden art actually black',
+      )
+    }
+    await press(gm, 'Opaque hexes')
+    await boardAction(gm, 11.5, row, 15.5, row)
+    for (const p of [tv, player]) {
+      await eventually(async () => {
+        const [r, g, b] = await pixels(p, 13.5, row)
+        return Math.abs(r - 51) < 7 && Math.abs(g - 67) < 7 && Math.abs(b - 82) < 7
+      }, 'Opaque hex exports a flat tile')
+    }
+    await press(gm, 'Dim hexes')
+    await boardAction(gm, 5.5, row, 6.5, row)
+    await snap(gm, 'expedition-hex')
+    await snap(tv, 'expedition-hex-tv')
+    await press(gm, 'Hide hexes')
+    await boardAction(gm, 8.5, row)
+    await tv.locator('.travel-pin').waitFor({ state: 'detached' })
+    await press(gm, 'Undo map change')
+    await see(tv, tv.locator('.travel-pin'))
+    await press(gm, 'Reveal hexes')
+    // The scout starts exactly on a shared edge. A click on its center
+    // should target the same tile used by the sight engine.
+    await boardAction(gm, 14.5, 6.5)
+    await see(tv, btn(tv, 'Goblin Scout token'))
+    await press(gm, 'Finish hex travel')
+    await press(gm, 'Measure distance')
+    const z = await gm.locator('.plane').boundingBox()
+    await gm.mouse.move(z.x + (z.width * 5.5) / 21, z.y + (z.height * row) / 14)
+    await gm.mouse.down()
+    await gm.mouse.move(z.x + (z.width * 8.5) / 21, z.y + (z.height * row) / 14, { steps: 8 })
+    await checkText(gm.locator('.measure-label'), '3 hexes · 18 mi')
+    await gm.mouse.up()
+    await press(gm, 'Travel')
+    await action(gm, 'Hex travel')
+    await press(gm, 'Hex settings')
+    await action(gm, 'Use squares')
+    await see(gm, gm.locator('.grid-overlay'))
+    await see(gm, gm.locator('.hex-cover'))
+    assert.equal(await gm.locator('.travel-pin').count(), 0)
+    await gm.reload()
+    await see(gm, gm.locator('.hex-cover'))
+    await press(gm, 'Travel')
+    await action(gm, 'Hex travel')
+    await named(gm, 'Hex orientation').selectOption('flat')
+    await action(gm, 'Start hex travel')
+    await see(gm, gm.locator('.hex-grid'))
+    await checkText(gm.locator('.hex-hint'), 'Hex travel')
+    assert.equal(await gm.locator('.travel-pin').count(), 0)
+  })
 }

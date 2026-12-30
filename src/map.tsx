@@ -1,5 +1,8 @@
 import { GMTools, PlayerTools, navigateTools, toggleFreedom, type Tool } from './map-tools'
 import { useMemo, useRef, useState, useEffect, useLayoutEffect } from 'preact/hooks'
+import { hexAt, hexDistance, hexCenter, readHex } from '../server/hex.mjs'
+import { HexLayer, TravelMarker, HexPalette, commitHex, type HexTool } from './hex-travel'
+import { hasHexCover, hexOutline, hexArrow, journeyLabel, strokeCells } from './hex'
 import { movementBlocked } from '../server/geometry.mjs'
 import {
   buildWalls,
@@ -220,6 +223,9 @@ export function MapSurface({
   const plane = useRef<HTMLDivElement>(null)
   const viewing = host && !!ui.eyes
   const placing = host ? people.find(a => ui.placement === a.id) : undefined
+  const hexCursor = useRef<SVGPolygonElement>(null)
+  const [hexTool, setHexTool] = useState<HexTool>('party')
+  const [hexDraft, showHexDraft] = useState<Set<string> | null>(null)
   const [chosen, toolSet] = useState<Tool>(() => (host && ui.wallEditor === game.scene ? 'walls' : 'move')),
     [color, setColor] = useState(colors[0])
   const placingAsset = host && !viewing ? ui.assetDraft : null
@@ -229,10 +235,10 @@ export function MapSurface({
     ? 'asset'
     : placing
       ? 'place'
-      : viewing || (chosen === 'camera' && locked && !net.room)
+      : viewing || (chosen === 'hex' && !b.hex?.active) || (chosen === 'camera' && locked && !net.room)
         ? 'move'
         : chosen
-  const [box, size] = useSize<HTMLDivElement>(tool === 'lights' || tool === 'walls')
+  const [box, size] = useSize<HTMLDivElement>(tool === 'lights' || tool === 'walls' || tool === 'hex')
   const mini = host && tool === 'minis'
   const physical = host && game.display.minis
   const free = host && !paused && ui.ignoreWalls && !mini
@@ -367,6 +373,7 @@ export function MapSurface({
     }
     if (t === 'lights' && tool !== 'lights') setLightTool('place')
     toolSet(t)
+    showHexDraft(null)
     draftLight(null)
     setAnchor(null)
     drawWalls([])
@@ -433,6 +440,11 @@ export function MapSurface({
         finishAssets()
         return
       }
+      if (!ui.stack.length && e.key === 'Escape' && tool === 'hex' && !viewing) {
+        e.preventDefault()
+        gesture.current = null
+        pick('move')
+      }
       if (!ui.stack.length && e.key === 'Escape' && tool === 'walls' && !viewing) {
         e.preventDefault()
         gesture.current = null
@@ -442,6 +454,12 @@ export function MapSurface({
     window.addEventListener('keydown', cancel, true)
     return () => window.removeEventListener('keydown', cancel, true)
   }, [host, tool, anchor, viewing, hud, physical, roster])
+  useLayoutEffect(() => {
+    if (!host || ui.hexEditor !== game.scene || !b.hex?.active) return
+    ui.hexEditor = ''
+    pick('hex')
+    if (b.hex.base === 'hidden' && !Object.keys(b.hex.cells).length) setHexTool('clear')
+  })
   useEffect(() => {
     if (!host) return
     ui.wallEditor = ''
@@ -533,6 +551,16 @@ export function MapSurface({
       y: clamp((e.clientY - rect.top) / (rect.height || 1), 0, 0.9999999),
     }
   }
+  // Tokens placed on a square grid can straddle two hexes. Within a few
+  // pixels of the token center, target the same cell used for visibility.
+  function hexTarget(e: PointerEvent, p: Point) {
+    const id = (e.target as Element).closest<HTMLElement>('[data-token]')?.dataset.token
+    const token = id && b.tokens.find(t => t.id === id)
+    return token &&
+      Math.hypot((p.x - token.x) * w, (p.y - token.y) * h) < Math.min(5, (w / b.hex!.columns) * 0.22)
+      ? { x: token.x, y: token.y }
+      : p
+  }
   function inspectEdge(edge: Barrier) {
     clearTimeout(holdTimer.current)
     gesture.current = null
@@ -592,7 +620,8 @@ export function MapSurface({
       lightTool === 'place' &&
       (e.target as Element).closest<HTMLElement>('[data-map-light]')
     const light = lightNode ? b.lights?.find(l => l.id === lightNode.dataset.mapLight) : undefined
-    if (mode === 'lights' && !plane.current?.contains(e.target as Element)) return
+    if ((mode === 'lights' || mode === 'hex') && !plane.current?.contains(e.target as Element)) return
+    if (mode === 'hex') Object.assign(p, hexTarget(e, p))
     const prop = (e.target as Element).closest<HTMLElement>('[data-asset]')
     const asset =
       mode === 'move' && e.button === 0 && host && !viewing && prop && !token
@@ -635,6 +664,10 @@ export function MapSurface({
         }, 490)
       }
     }
+    if (mode === 'hex' && b.hex?.active && hexTool !== 'party') {
+      strokeCells(b, p, p, g.fog)
+      showHexDraft(g.fog)
+    }
     if (mode === 'measure') measure([p, p])
     if (mode === 'draw') sketch(g.path)
     if (mode === 'hide' || mode === 'reveal') {
@@ -643,6 +676,10 @@ export function MapSurface({
     }
   }
   function drag(e: PointerEvent & { currentTarget: HTMLDivElement }) {
+    if (hexCursor.current && b.hex?.active) {
+      const target = plane.current?.contains(e.target as Element)
+      hexCursor.current.setAttribute('points', target ? hexOutline(b, hexTarget(e, local(e))) : '')
+    }
     if (!contacts.current.has(e.pointerId)) {
       if (placingAsset) pointAsset(assetPosition(b, local(e), free || e.altKey))
       if (tool === 'walls' && anchor) drawWalls(construction(anchor, anchor, local(e), e.altKey))
@@ -695,6 +732,10 @@ export function MapSurface({
       }
     } else if (g.mode === 'lights' && lightTool === 'place') {
       draftLight(planLight(b, g.path.points[0], p, true, g.light))
+    } else if (g.mode === 'hex' && b.hex?.active && hexTool !== 'party') {
+      const count = g.fog.size
+      strokeCells(b, g.last, p, g.fog)
+      if (g.fog.size !== count) showHexDraft(new Set(g.fog))
     } else if (g.mode === 'walls') {
       drawWalls(construction(g.wallStart, anchor || g.path.points[0], p, e.altKey))
     } else if (g.mode === 'draw' && g.path.points.length < 1500) {
@@ -730,7 +771,10 @@ export function MapSurface({
         } else if (host) directCamera(point)
       } else if (host) hooks.panTV(null)
     } else if (e.type === 'pointerup') {
-      if (g.mode === 'lights' && tool === 'lights' && host) {
+      if (g.mode === 'hex' && tool === 'hex' && host && b.hex?.active) {
+        if (g.moved && hexTool !== 'party') strokeCells(b, g.last, p, g.fog)
+        commitHex(b, hexTool, g.fog, g.moved ? p : g.last)
+      } else if (g.mode === 'lights' && tool === 'lights' && host) {
         if (lightTool === 'vision') {
           if (g.token) open('tokenVision', g.token.id)
           else toast('Choose a token to edit its sight.')
@@ -792,6 +836,7 @@ export function MapSurface({
       }
     }
     gesture.current = null
+    showHexDraft(null)
     draftLight(null)
     drawWalls([])
     setGhost(null)
@@ -819,6 +864,8 @@ export function MapSurface({
   const miniFog = mini && physical && b.tracking === 'manual'
   const isFog = tool === 'hide' || tool === 'reveal' || miniFog
   const making = tool === 'walls'
+  const traveling = host && tool === 'hex'
+  const hexGrid = b.hex?.active && !isFog && !(making && wallSnap)
   const lighting = host && tool === 'lights'
   const choosingSight = lighting && lightTool === 'vision'
   const origin = ghost && b.tokens.find(t => t.id === ghost.id)
@@ -877,6 +924,7 @@ export function MapSurface({
         onPointerUp={end}
         onPointerCancel={end}
         onPointerLeave={() => {
+          hexCursor.current?.setAttribute('points', '')
           if (placingAsset && !gesture.current) pointAsset(null)
         }}
         onContextMenu={e => {
@@ -950,7 +998,7 @@ export function MapSurface({
                 <path d="M0 1V0H1" stroke="#fff" stroke-width=".034" fill="none" />
               </pattern>
             </defs>
-            {(b.grid || isFog || (making && wallSnap)) && (
+            {!hexGrid && (b.grid || isFog || (making && wallSnap)) && (
               <rect
                 class="grid-overlay"
                 opacity={Math.max(
@@ -977,6 +1025,17 @@ export function MapSurface({
               />
             ))}
           </svg>
+          {hexGrid && (b.grid || traveling) && (
+            <HexLayer
+              b={b}
+              width={w}
+              mask={false}
+              gm={host && !viewing}
+              editing={traveling}
+              draft={null}
+              paint="party"
+            />
+          )}
           {!host && glow && b.flicker?.enabled && !steady() && (
             <img
               src={src(glow)}
@@ -987,6 +1046,17 @@ export function MapSurface({
             />
           )}
           {host && <Barriers b={trace} sight={sight} w={w} preview={viewing} edit={making} />}
+          {host && b.hex && (hasHexCover(b.hex) || hexDraft) && (
+            <HexLayer
+              b={b}
+              width={w}
+              mask
+              gm={!viewing}
+              editing={traveling}
+              draft={hexDraft}
+              paint={hexTool}
+            />
+          )}
           <svg
             class="board-top"
             viewBox={'0 0 ' + cols + ' ' + rows}
@@ -1112,7 +1182,13 @@ export function MapSurface({
                   if (d[e.key]) {
                     e.preventDefault()
                     e.stopPropagation()
-                    if (!paused) move?.(t.id, { x: t.x + d[e.key][0] / cols, y: t.y + d[e.key][1] / rows })
+                    if (!paused)
+                      move?.(
+                        t.id,
+                        b.hex?.active && b.snap && !free
+                          ? hexArrow(b, t, d[e.key][0], d[e.key][1])
+                          : { x: t.x + d[e.key][0] / cols, y: t.y + d[e.key][1] / rows },
+                      )
                   }
                 }}
               >
@@ -1139,6 +1215,24 @@ export function MapSurface({
             )
           })}
           {lighting && !choosingSight && <LightHandles b={b} draft={lightDraft} sight={sight} />}
+          {b.hex?.active &&
+            !!b.hex.route.length &&
+            !guides &&
+            (!viewing ||
+              (() => {
+                const marker = hexCenter(b, readHex(b.hex!.route.at(-1)!))
+                return !fogged(b, marker) && sight.canSee(marker)
+              })()) && <TravelMarker b={b} gm={host && !viewing} width={w} />}
+          {traveling && b.hex && (
+            <svg
+              class="hex-route hex-cursor"
+              viewBox={'0 0 ' + b.hex.columns + ' ' + b.hex.columns / b.aspect}
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <polygon ref={hexCursor} fill="#ffd88a2b" stroke="#ffe4a5" stroke-width=".065" />
+            </svg>
+          )}
           {shared && !viewing && (
             <span
               class="party-marker"
@@ -1151,7 +1245,9 @@ export function MapSurface({
           )}
           {line.length === 2 && (
             <div class="measure-label" style={{ top: line[1].y * 100 + '%', left: line[1].x * 100 + '%' }}>
-              {+(pointsDistance(line[0], line[1], cols, rows) * b.scale).toFixed(1)} {b.unit}
+              {b.hex?.active
+                ? journeyLabel(hexDistance(hexAt(b, line[0]), hexAt(b, line[1])), b.hex)
+                : +(pointsDistance(line[0], line[1], cols, rows) * b.scale).toFixed(1) + ' ' + b.unit}
             </div>
           )}
           {targetMark && tvView && (
@@ -1279,6 +1375,16 @@ export function MapSurface({
                   </button>
                 </div>
               )}
+              {traveling && (
+                <HexPalette
+                  tool={hexTool}
+                  set={next => {
+                    pick('hex')
+                    setHexTool(next)
+                  }}
+                  finish={() => pick('move')}
+                />
+              )}
               {lighting && (
                 <LightPalette
                   tool={lightTool}
@@ -1393,7 +1499,7 @@ export function BoardSettings() {
   const [aligning, align] = useState(false)
   const original = useRef({ columns: b.columns, fog: b.fog, aspect: b.aspect, gridOrigin: b.gridOrigin })
   const locked = !!game.display.tableLock
-  const protect = !!(net.room || net.display || b.fog.length)
+  const protect = !!(net.room || net.display || b.fog.length || hasHexCover(b.hex))
   function setMap(image: string) {
     if (b.image === image || tableProtected()) return
     checkpoint()
@@ -1401,6 +1507,7 @@ export function BoardSettings() {
     const keepAspect = blank && (!b.image || b.image === 'paper')
     b.image = image
     delete b.gridOrigin
+    delete b.hex
     b.columns = Math.round(b.columns)
     delete b.tracking
     delete b.partyMarker
@@ -1488,7 +1595,7 @@ export function BoardSettings() {
         )}
         {locked && <small>Unlock the table in TV setup to change the background or grid dimensions.</small>}
         <CheckLine
-          label="Show grid"
+          label={b.hex?.active ? 'Show hex grid' : 'Show grid'}
           value={b.grid}
           set={v => {
             checkpoint()
@@ -1496,6 +1603,7 @@ export function BoardSettings() {
             change()
           }}
         />
+        <Button label="Hex travel" click={() => open('hexTravel')} />
         <GridOpacity
           b={b}
           set={(v, first) => {
@@ -1594,6 +1702,7 @@ export function BoardSettings() {
               b.paths = []
               b.assets = []
               b.fog = []
+              delete b.hex
               change()
             },
           )

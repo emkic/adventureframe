@@ -1,3 +1,4 @@
+import { hexSnap } from './hex.mjs'
 // Grid math shared by the GM, the room relay and local play. Map positions are
 // stored as fractions so barriers remain registered with a resized image.
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v))
@@ -24,6 +25,7 @@ export function fogCell(board, p) {
   return col + ',' + row
 }
 export function positionOnBoard(board, p, size = 1) {
+  if (board.hex?.active && board.snap) return hexSnap(board, p, size)
   const rows = board.columns / board.aspect
   const axis = (n, count, origin = 0) => {
     if (board.snap && board.gridOrigin && count >= size + origin) {

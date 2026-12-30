@@ -1,12 +1,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { hexAt, hexCenter, hexId, hexDistance, hexCovered, steps } from '../server/hex.mjs'
 import { build } from 'esbuild'
 import { fileURLToPath } from 'node:url'
 import { readFile } from 'node:fs/promises'
 
 const { outputFiles } = await build({
   stdin: {
-    contents: "export * from './src/almanac';export * from './src/model';export * from './src/storage';",
+    contents:
+      "export * from './src/hex';export * from './src/vision';export * from './src/almanac';export * from './src/model';export * from './src/storage';",
     resolveDir: fileURLToPath(new URL('../', import.meta.url)),
   },
   bundle: true,
@@ -69,4 +71,72 @@ test('backups preserve calendar, danger and typography, with strict validation a
   c.scenes[0].danger = 'Unsafe'
   c.calendar.day = 15
   assert.throws(load)
+})
+
+test('hex picking, snap, path distance and paint strokes agree for both orientations on cropped images', () => {
+  for (const orientation of ['pointy', 'flat']) {
+    for (const aspect of [0.5, 1.5, 3.1]) {
+      const b = app.makeBoard('', aspect)
+      b.hex = { ...app.defaultHex(b), columns: 17.5, orientation, dx: 0.22, dy: -0.15 }
+      const center = hexAt(b, { x: 0.5, y: 0.5 })
+      const p = hexCenter(b, center)
+      assert.equal(hexId(hexAt(b, p)), hexId(center))
+      for (const [q, r] of steps) {
+        const to = { q: center.q + q, r: center.r + r }
+        const pt = hexCenter(b, to)
+        assert.equal(hexDistance(to, center), 1)
+        assert.deepEqual(app.positionOnBoard(b, pt), pt)
+        const cells = new Set()
+        const last = { q: center.q + q * 3, r: center.r + r * 3 }
+        app.strokeCells(b, p, hexCenter(b, last), cells)
+        assert.equal(cells.size, 4)
+        assert.ok(cells.has(hexId(to)))
+        assert.equal(app.journeyLength([hexId(center), hexId(to), hexId(last)]), 3)
+      }
+    }
+  }
+})
+test('hidden and opaque hexes suppress sight, observers and lamps even when square lines are restored', () => {
+  const c = newCampaign(),
+    b = c.scenes[0].board,
+    hero = b.tokens[0]
+  b.hex = app.defaultHex(b)
+  const cell = hexId(hexAt(b, hero))
+  b.lights = [
+    {
+      id: 'a',
+      x: hero.x,
+      y: hero.y,
+      flame: { lit: true, color: '#aacc00', range: 15, bright: 10 },
+      brightness: 100,
+      arc: 360,
+      direction: 0,
+    },
+  ]
+  for (const cover of ['opaque', 'hidden', 'dim', 'clear']) {
+    b.hex = app.markHexes(b.hex, [cell], cover)
+    for (const active of [true, false]) {
+      b.hex.active = active
+      const hidden = cover === 'opaque' || cover === 'hidden'
+      const sight = app.visibility(b, c.actors)
+      assert.equal(hexCovered(b, hero), hidden)
+      assert.equal(sight.visible.has(hero.id), !hidden)
+      assert.equal(
+        sight.observers.some(t => t.id === hero.id),
+        !hidden,
+      )
+      assert.equal(sight.lamps.length, hidden ? 0 : 1)
+      assert.equal(sight.canSee(hero), !hidden)
+    }
+  }
+  delete b.lights
+  b.hex.base = 'hidden'
+  b.hex = app.markHexes(b.hex, [cell], 'clear')
+  assert.ok(!app.fogged(b, hero))
+  assert.ok(app.fogged(b, b.tokens[1]))
+  b.fog = [app.fogCell(b, hero)]
+  assert.ok(app.fogged(b, hero))
+  assert.deepEqual(parseCampaign(JSON.stringify(c)).scenes[0].board.hex, b.hex)
+  b.hex.cells.bad = 'hidden'
+  assert.throws(() => parseCampaign(JSON.stringify(c)))
 })

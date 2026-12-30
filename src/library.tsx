@@ -40,6 +40,7 @@ import {
   X,
 } from 'lucide-preact'
 import { GridOpacity, TorchEffects } from './scene-controls'
+import { hasHexCover } from './hex'
 import { DangerPicker } from './travel'
 import { GridAlignment } from './alignment'
 import {
@@ -345,7 +346,7 @@ export function EditScene({ id }: { id: string }) {
   const b = draft.board
   const update = (p: Partial<Scene>) => set(prev => ({ ...prev, ...p }))
   const grid = (p: Partial<Board>) => set(prev => ({ ...prev, board: { ...prev.board, ...p } }))
-  const protect = !!(net.room || net.display || s?.board.fog.length)
+  const protect = !!(net.room || net.display || s?.board.fog.length || hasHexCover(s?.board.hex))
   const locked = s === scene() && !!game.display.tableLock
   const changedMap = b.image !== s?.board.image
   function edit(image: string) {
@@ -377,6 +378,7 @@ export function EditScene({ id }: { id: string }) {
       next.fog = remapFog(current, b)
     }
     if (changedMap) {
+      delete next.hex
       delete next.tracking
       delete next.partyMarker
       next.fog = protect ? coveredGrid(next) : []

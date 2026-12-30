@@ -6,6 +6,7 @@ import {
   type PlayPhase,
   type TableSettings,
   torchStarted,
+  fogged,
   fogRuns,
   gridBounds,
   type Barrier,
@@ -21,6 +22,8 @@ import {
   uid,
 } from './model'
 import { calendarLabel, type Danger, type Announcement } from './almanac'
+import { hexCenter, readHex } from '../server/hex.mjs'
+import { hasHexCover, hexStamp, paintHexCover } from './hex'
 import { audioState, currentTrack, player } from './audio'
 import { game, imageSrc, inHandout, publicRoll, scene, ui } from './state'
 import { content, type HandoutSet } from './handouts'
@@ -168,6 +171,7 @@ async function maskedMap(b: Board, sight: Sight, baked: boolean, individual: boo
     b.columns,
     b.aspect,
     b.fog,
+    hexStamp(b.hex),
     b.paths,
     b.assets?.map(a => [a.src, a.x, a.y, a.width, a.aspect, a.angle, a.opacity, a.flip]),
     baked && b.grid,
@@ -277,6 +281,7 @@ async function makePlate(b: Board, sight: Sight, baked: boolean, individual: boo
   for (const r of fogRuns(b.fog, b)) {
     ctx.fillRect(Math.floor(r.x * w), Math.floor(r.y * h), Math.ceil(w * r.length) + 1, Math.ceil(h) + 1)
   }
+  paintHexCover(ctx, b, 'player')
   const blob = await new Promise<Blob | null>(resolve =>
     c.toBlob(resolve, baked ? 'image/jpeg' : 'image/webp', individual ? 0.8 : 0.88),
   )
@@ -465,7 +470,15 @@ async function renderView(
   if (selected) {
     const b = selected
     b.assets = permittedAssets(b, sight!)
-    const baked = dynamic(b) || !!b.walls?.length || !!b.assets.length
+    const baked = dynamic(b) || !!b.walls?.length || !!b.assets.length || hasHexCover(b.hex)
+    if (b.hex) {
+      // The trail belongs to the GM. A covered destination must not even
+      // disclose that a party marker has been placed.
+      const h = b.hex
+      const key = h.active && h.route.at(-1)
+      const marker = key && hexCenter(b, readHex(key))
+      h.route = key && marker && !fogged(b, marker) && sight!.canSee(marker) ? [key] : []
+    }
     if (baked || b.fog.length) {
       const { cols, rows } = gridBounds(b)
       if (b.fog.length >= cols * rows && new Set(b.fog).size >= cols * rows) {
