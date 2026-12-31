@@ -175,6 +175,23 @@ test('tool search ranks names before aliases and accepts task words in any order
   assert.deepEqual(items('['), [])
   assert.deepEqual(items('turn audio off'), [])
 })
+test('tool search understands plurals and puts visible controls ahead of related settings', () => {
+  const tools = [
+    { label: 'TV setup', terms: 'ruler lock table', path: 'Player display' },
+    { label: 'Measure distance', terms: 'range', path: 'Battle map › Ruler' },
+    { label: 'Announcement', terms: 'message', path: 'Player display' },
+    { label: 'Calendar', terms: 'custom month', path: 'Travel' },
+    { label: 'Initiative', terms: 'sort scores', path: 'Turns' },
+  ]
+  const best = q => matches(tools, q)[0]?.label
+  assert.equal(best('Ruler'), 'Measure distance')
+  assert.equal(best('TV ruler'), 'TV setup')
+  assert.equal(best('announcements'), 'Announcement')
+  assert.equal(best('custom months'), 'Calendar')
+  assert.equal(best('sort by score'), 'Initiative')
+  assert.equal(best('lock the table'), 'TV setup')
+  assert.equal(best('move the table'), undefined)
+})
 test('a fresh and a demo campaign have independent tables and consistent positions', () => {
   const empty = newCampaign('Glass Harbor', false),
     demo = newCampaign()

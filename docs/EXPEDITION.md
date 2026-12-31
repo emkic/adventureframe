@@ -4,7 +4,7 @@ Open **Adventure-Frame.html** from the extracted offline kit. To follow along wi
 
 ## Find the travel tools
 
-Choose **Travel** in the right panel, or along the bottom on a phone. For a shortcut, press **/** and search for **calendar**, **camping** or **align hex grid**. While hex travel is active, **place party** opens the pin controls directly. The **Party** tab in the right panel always manages characters and creatures.
+Choose **Travel** in the right panel, or along the bottom on a phone. For a shortcut, press **/** and search for **calendar**, **camping** or **align hex grid**. While hex travel is active, **place party** opens the pin controls directly. Search for **edit route** to jump to the stops on a route you’re recording. If recording is off, that search opens the pin controls and leaves the saved trail alone. The **Party** tab in the right panel always manages characters and creatures.
 
 ## At a glance
 

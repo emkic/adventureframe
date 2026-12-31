@@ -53,6 +53,7 @@ import {
   type PanelName,
 } from './state'
 import { enterHexes } from './hex-travel'
+import { recording } from './journey'
 import { preview } from './lights'
 import type { Tool } from './map-tools'
 import { matches, type Destination } from './find'
@@ -96,15 +97,21 @@ function destinations() {
     Monitor,
     tv,
     'Top bar',
-    'screen window share second monitor tv blackout hide reveal preview live',
+    'open screen window show share second monitor tv blackout hide reveal preview live view as what players see',
     menu('display'),
   )
-  add(Swords, 'Initiative', 'Turns', 'combat round turn order tracker scores', tab('Turns'))
+  add(
+    Swords,
+    'Initiative',
+    'Turns',
+    'edit change sort score combat end next round turn order tracker',
+    tab('Turns'),
+  )
   add(
     UsersRound,
     'Party & creatures',
     'Party',
-    'players characters sheets heroes monsters enemies npc hp',
+    'show players characters sheets heroes monsters enemies npc hp',
     tab('Party'),
   )
   add(
@@ -119,7 +126,7 @@ function destinations() {
     Compass,
     'Travel & time',
     travel,
-    'danger level journey exploration scene shadowdark travel',
+    'set change danger level journey exploration scene shadowdark travel',
     tab('Travel'),
   )
   add(D20, 'Dice tray', 'Dice', 'd20 formula private rolls', tab('Dice', 'Roll'), 'D')
@@ -131,15 +138,21 @@ function destinations() {
     FileText,
     'Handouts',
     tv,
-    'images text show multiple layout arrange position resize pin share',
+    'images clues text show multiple layout arrange move position resize pin share',
     menu('handouts'),
   )
-  add(Megaphone, 'Announcement', tv, 'message screen text banner font size share', menu('announcement'))
+  add(
+    Megaphone,
+    'Announcement',
+    tv,
+    'send message public screen text banner font size share',
+    menu('announcement'),
+  )
   add(
     Tv,
     'TV setup',
     tv,
-    'physical miniatures scale align ruler fit position lock unlock calibration screen television',
+    'physical miniatures scale size align ruler fit position lock unlock table calibration screen television',
     menu('display', 'TV setup'),
   )
   add(
@@ -160,7 +173,7 @@ function destinations() {
     Globe,
     'Online room',
     'Top bar',
-    'invite join host network link share remote players qr' + (net.room ? '' : ' chat whisper'),
+    'add invite join host game network link share remote players qr' + (net.room ? '' : ' chat whisper'),
     menu('room'),
   )
   if (net.room) add(MessageCircle, 'Table chat', 'Chat', 'messages whisper private', tab('Chat'))
@@ -168,20 +181,28 @@ function destinations() {
     Hexagon,
     'Hex travel',
     travel,
-    'hexes route path record edit place position cover party pin location opaque dim hidden dark revealed grid',
+    'hexes cover opaque dim hidden dark revealed grid' +
+      (b.hex?.active ? '' : ' route path record edit place position party pin location'),
     () => {
       close()
       enterHexes()
     },
   )
-  if (b.hex?.active)
+  if (b.hex?.active) {
+    const pinPath = openMap + ' › Hex travel › Party pin'
     add(
       MapPin,
       'Place party pin',
-      openMap + ' › Hex travel › Party pin',
-      'pin move party position location marker route path stops edit record',
+      pinPath,
+      'move position location marker route path stops edit record',
       () => selectMapTool('hex', true),
     )
+    if (recording(b.hex) && b.hex.route.length)
+      add(Footprints, 'Edit route', pinPath, 'party path stops insert move remove clear trail', () => {
+        selectMapTool('hex', true)
+        go('hexRoute')
+      })
+  }
   if (!b.hex?.active && b.image && b.image !== 'paper' && !game.display.tableLock)
     add(
       Grid3X3,
@@ -197,34 +218,34 @@ function destinations() {
     'hexes fit printed map resize alignment grid spacing orientation offset rotation stretch match calibrate',
     menu('hexTravel', 'align'),
   )
-  add(CalendarDays, 'Calendar', travel, 'date month year day import', menu('calendar'))
+  add(CalendarDays, 'Calendar', travel, 'set date custom month year day import export', menu('calendar'))
   add(Tent, 'Camping', travel, 'rest watches actions campfire night tasks', menu('camp'))
   add(
     Map,
     'Map settings',
     board + ' › Map',
-    'size grid square scale background snap walls distance columns rows alignment printed fit map offset calibrate',
+    'upload change size grid square scale background snap walls distance columns rows alignment printed fit map offset calibrate',
     menu('boardSettings'),
   )
   add(
     BrickWall,
     'Walls & doors',
     openMap + ' › Walls',
-    'build secret locked hidden door windows barriers edit',
+    'draw build change type secret locked hidden door windows barriers edit mode',
     map('walls'),
   )
   add(
     Lightbulb,
     'Place lights',
     openMap + ' › Lights',
-    'sources radial brightness color radius light torch',
+    'sources radial brightness color radius light lighting mode torch',
     map('lights'),
   )
   add(
     Sun,
     'Lighting & vision',
     board + ' › View',
-    'darkness dark global illumination sight token light shadow',
+    'darkness darkvision dark global illumination sight token light shadow',
     menu('lighting'),
   )
   add(
@@ -247,7 +268,7 @@ function destinations() {
     UsersRound,
     'Manage tokens',
     board + ' › Tokens',
-    'place add heroes move characters markers pc',
+    'place add remove party heroes move characters markers pc',
     menu('tokens'),
   )
   add(Package, 'Map assets', board + ' › Map', 'props objects place stickers images art', menu('assets'))
@@ -267,10 +288,10 @@ function destinations() {
     Images,
     'Scene settings',
     'Top bar',
-    'art artwork title sky weather background blank dark',
+    'art artwork title sky weather background blank dark black',
     menu('editScene', game.scene),
   )
-  add(Images, 'Add scene', 'Scenes', 'new create blank art illustration dark', menu('newScene'))
+  add(Images, 'Add scene', 'Scenes', 'new create blank art illustration dark black', menu('newScene'))
   add(Map, 'New map', 'Scenes', 'create dungeon board add grid empty', menu('newMap'))
   add(NotebookPen, 'Scene notes', 'Journal', 'current gm private', menu('note', 'scene'))
   add(NotebookPen, 'New note', 'Journal', 'write create add entry', menu('newNote'))
@@ -284,14 +305,20 @@ function destinations() {
   add(AudioLines, 'Mixer', 'Audio', 'music volume levels', tab('Audio', 'Mixer'))
   add(AudioLines, 'Scene sound cues', 'Audio', 'automatic soundtrack ambience', menu('cues'))
   add(FolderOpen, 'Files', table, 'library images artwork folders upload audio', menu('files'))
-  add(BookOpen, 'Campaigns', table, 'new switch save backup import export copy rename', menu('campaigns'))
+  add(
+    BookOpen,
+    'Campaigns',
+    table,
+    'new switch save game backup import export copy rename',
+    menu('campaigns'),
+  )
   add(Library, 'Systems', table, 'rules dnd shadowdark game', menu('systems'))
   add(UsersRound, 'GM profile', table, 'avatar portrait name', menu('profile'))
   add(
     Settings,
     'Settings',
     table,
-    'theme panels appearance toolbar categories group tools left sidebar storage',
+    'theme panels appearance toolbar categories group map tools left sidebar storage',
     menu('settings'),
   )
   add(Settings, 'Performance', table + ' › Settings', 'motion detail battery speed', menu('performance'))

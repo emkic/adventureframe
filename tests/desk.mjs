@@ -129,6 +129,22 @@ export default function deskTests({
       await query.fill(text)
       await checkText(gm.locator('.tool-results [aria-selected=true]'), label)
     }
+    await select('ruler', 'Measure distance')
+    for (const [phrase, target] of [
+      ['lock table', 'TV setup'],
+      ['view as player', 'Player display'],
+      ['custom months', 'Calendar'],
+      ['edit initiative', 'Initiative'],
+      ['set danger level', 'Travel & time'],
+      ['change wall type', 'Walls & doors'],
+      ['announcements', 'Announcement'],
+      ['audio', 'Music'],
+    ]) {
+      await query.fill(phrase)
+      await checkText(gm.locator('.tool-results [aria-selected=true]'), target)
+    }
+    await query.press('Escape')
+    await query.waitFor({ state: 'detached' })
     await select('locked door', 'Walls & doors')
     await checkText(gm.locator('.tool-results'), 'Open battle map')
     await query.press('Enter')
@@ -240,6 +256,28 @@ export default function deskTests({
     await find('place my party', 'Place party')
     await see(gm, named(gm, 'Record route'))
     assert.equal(await named(gm, 'Record route').getAttribute('aria-checked'), 'false')
+    await find('edit route', 'Place party pin')
+    assert.equal(await named(gm, 'Record route').getAttribute('aria-checked'), 'false')
+    await clicks(gm, 'Record route')
+    const map = await gm.locator('.plane').boundingBox()
+    for (const fraction of [0.37, 0.61])
+      await gm.mouse.click(map.x + map.width * fraction, map.y + map.height * 0.42)
+    await see(gm, btn(gm, 'Edit route'))
+    await press(gm, 'Finish hex travel')
+    await press(gm, 'Scene')
+    await find('edit party route', 'Edit route')
+    await action(gm, 'Move stop 2')
+    await checkText(gm.locator('.party-prompt'), 'stop 2')
+    const pin = gm.locator('.travel-pin')
+    const origin = await pin.boundingBox()
+    const target = await gm.locator('.plane').boundingBox()
+    await gm.mouse.click(target.x + target.width * 0.76, target.y + target.height * 0.62)
+    await eventually(async () => (await pin.boundingBox()).x > origin.x + 30, 'Stop moved')
+    assert.equal(await gm.locator('.route-index').count(), 2)
+    await clicks(gm, 'Record route')
+    await find('edit route', 'Place party pin')
+    assert.equal(await named(gm, 'Record route').getAttribute('aria-checked'), 'false')
+    assert.equal(await gm.locator('.hex-route polyline,.route-index').count(), 0)
     await find('hex travel', 'Hex travel')
     await eventually(
       async () => (await btn(gm, 'Cycle hexes').getAttribute('aria-pressed')) === 'true',

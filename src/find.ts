@@ -14,8 +14,9 @@ export function matches<T extends Destination>(all: T[], query: string) {
   if (!query.trim()) return all
   const parts = words(query)
   const input =
-    parts.length > 1 ? parts.filter(w => !['a', 'an', 'the', 'to', 'on', 'my'].includes(w)) : parts
+    parts.length > 1 ? parts.filter(w => !['a', 'an', 'the', 'to', 'on', 'my', 'by'].includes(w)) : parts
   if (!input.length) return []
+  const phrase = input.join(' ')
   return all
     .map(item => {
       const label = words(item.label)
@@ -23,14 +24,19 @@ export function matches<T extends Destination>(all: T[], query: string) {
       const path = words(item.path)
       let score = 0
       for (const word of input) {
+        const singular = word.length > 3 && word.endsWith('s') ? word.slice(0, -1) : word
         if (label.includes(word)) score += 10
+        else if (label.includes(singular)) score += 9
         else if (label.some(w => w.startsWith(word))) score += 7
-        else if (hints.some(w => w.startsWith(word))) score += 5
+        else if (hints.some(w => w.startsWith(word) || w === singular)) score += 5
         else if (path.some(w => w.startsWith(word))) score += 3
         else if (word.length > 2 && [...label, ...hints].some(w => w.includes(word))) score += 1
         else return null
       }
-      if (label.join(' ') === input.join(' ')) score += 25
+      // A printed control name such as Ruler or Audio beats a passing
+      // mention of the same word in a different tool's description.
+      if (label.join(' ') === phrase) score += 25
+      else if (words(item.path.slice(item.path.lastIndexOf('›') + 1)).join(' ') === phrase) score += 5
       return { item, score }
     })
     .filter(r => r !== null)
