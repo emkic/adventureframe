@@ -9,6 +9,7 @@ import {
   Monitor,
   Moon,
   Sun,
+  Swords,
   Tent,
   Undo2,
   UsersRound,
@@ -50,7 +51,19 @@ import {
   type Task,
 } from './camp'
 import { mod, shadow, signed, type Actor } from './model'
-import { actor, back, board, change, confirm, game, inHandout, open, scene, ui } from './state'
+import {
+  actor,
+  back,
+  board,
+  change,
+  confirm,
+  game,
+  hideCampsite,
+  inHandout,
+  open,
+  scene,
+  ui,
+} from './state'
 import { publicRoster } from './tabletop'
 import { builtIn } from './storage'
 import { campArt, campMoment, campScene, story } from './camp-scene'
@@ -110,7 +123,7 @@ function CampSetup({ c, set }: { c: Camp; set: (camp: Camp | null) => void }) {
             click={() => {
               game.camp = c
               ui.campsite = show
-              ui.rollingEvents = false
+              ui.campCue = null
               set(null)
               change()
             }}
@@ -229,14 +242,15 @@ function CampConsole({ c }: { c: Camp }) {
   const [preview, look] = useState(false)
   const done = c.stage === 'done'
   const night = c.stage === 'tasks' || c.stage === 'watches'
+  const content = ui.campsite ? 'the campsite' : 'the encounter message'
   const blocked = game.display.blank
     ? 'Blackout is on. Press B to reveal when ready.'
     : inHandout()
-      ? 'End handouts to reveal the campsite.'
+      ? 'End handouts to reveal ' + content + '.'
       : ui.calibrate || ui.reposition
-        ? 'Finish TV setup before sharing the campsite.'
+        ? 'Finish TV setup before sharing ' + content + '.'
         : ''
-  const view = preview ? campScene(c, publicRoster(board(), game.actors, null), ui.rollingEvents) : null
+  const view = preview ? campScene(c, publicRoster(board(), game.actors, null), ui.campCue) : null
   return (
     <div class="camp-console">
       <div class="camp-controls">
@@ -280,7 +294,8 @@ function CampConsole({ c }: { c: Camp }) {
             icon={Monitor}
             label={ui.campsite ? 'Hide campsite' : done ? 'Show morning summary' : 'Show campsite'}
             click={() => {
-              ui.campsite = !ui.campsite
+              if (ui.campsite) hideCampsite()
+              else ui.campsite = true
               change()
             }}
           />
@@ -296,7 +311,7 @@ function CampConsole({ c }: { c: Camp }) {
           />
         </div>
       )}
-      {ui.campsite && blocked ? (
+      {(ui.campsite || ui.campCue) && blocked ? (
         <small role="status">{blocked}</small>
       ) : (
         <small>
@@ -778,9 +793,18 @@ function CampTasks({ c }: { c: Camp }) {
     </>
   )
 }
+const defaultEncounter = 'Encounter!'
 function CampWatch({ c }: { c: Camp }) {
   const w = c.watches[c.index]
-  const role = campMoment(c, ui.rollingEvents) === 'story'
+  const role = campMoment(c, ui.campCue) === 'story'
+  const rolling = ui.campCue?.type === 'rolling'
+  const live = ui.campCue?.type === 'encounter' ? ui.campCue.message : ''
+  const [draft, write] = useState(live || defaultEncounter)
+  const message = draft.trim() || defaultEncounter
+  function clearCue() {
+    ui.campCue = null
+    change()
+  }
   const prompt = story(c)
   return (
     <>
@@ -790,7 +814,7 @@ function CampWatch({ c }: { c: Camp }) {
         <span>{watchTime(c, c.index)}</span>
       </div>
       {c.roleplay &&
-        !ui.rollingEvents &&
+        !ui.campCue &&
         (role ? (
           <section class="camp-story">
             <strong>
@@ -863,48 +887,72 @@ function CampWatch({ c }: { c: Camp }) {
           <p>
             Use your normal encounter procedure{scene().danger ? ' · ' + scene().danger + ' danger' : ''}.
           </p>
-          {ui.campsite && !ui.rollingEvents && (
+          {ui.campsite && !ui.campCue && (
             <>
               <Button
                 label="Check for events"
                 icon={Dices}
                 click={() => {
-                  ui.rollingEvents = true
+                  ui.campCue = { type: 'rolling' }
                   patch(w, { storyDone: true })
                 }}
               />
               <small>Show the rolling message before using physical dice or the built-in d6.</small>
             </>
           )}
-          {ui.rollingEvents && (
+          {rolling && (
             <strong class="gold" role="status">
               Rolling events and encounters..
             </strong>
           )}
-          <div class="wrap">
-            {(!ui.campsite || ui.rollingEvents) && (
-              <Button
-                label={w.roll ? 'Reroll d6' : 'Roll encounter d6'}
-                cls="small"
-                icon={Dices}
-                click={() => patch(w, { roll: throwDie(6) })}
-              />
-            )}
-            {ui.rollingEvents && (
-              <Button
-                label="Finish rolling"
-                cls="small"
-                click={() => {
-                  ui.rollingEvents = false
-                  change()
-                }}
-              />
-            )}
-            {w.roll && (
-              <strong class="gold" role="status">
-                Rolled {w.roll}
-              </strong>
-            )}
+          {(rolling || w.roll || (!ui.campsite && !live)) && (
+            <div class="wrap">
+              {(!ui.campsite || rolling) && !live && (
+                <Button
+                  label={w.roll ? 'Reroll d6' : 'Roll encounter d6'}
+                  cls="small"
+                  icon={Dices}
+                  click={() => patch(w, { roll: throwDie(6) })}
+                />
+              )}
+              {rolling && <Button label="Finish rolling" cls="small" click={clearCue} />}
+              {w.roll && (
+                <strong class="gold" role="status">
+                  Rolled {w.roll}
+                </strong>
+              )}
+            </div>
+          )}
+          <div class="camp-encounter">
+            <Field
+              label="Encounter message"
+              value={draft}
+              set={write}
+              placeholder={defaultEncounter}
+              max={96}
+            />
+            <div class="wrap">
+              {(!live || live !== message) && (
+                <Button
+                  label={live ? 'Update message' : 'Show encounter'}
+                  icon={Swords}
+                  cls="small"
+                  primary={rolling || !!live}
+                  click={() => {
+                    ui.campCue = { type: 'encounter', message }
+                    patch(w, { storyDone: true })
+                  }}
+                />
+              )}
+              {live && <Button label="End encounter" cls="small" click={clearCue} />}
+            </div>
+            <small role="status">
+              {live
+                ? 'Live message · ' + live
+                : ui.campsite
+                  ? 'Edit privately, then choose Show encounter.'
+                  : 'Show the message over the table without sharing the campsite.'}
+            </small>
           </div>
           <CheckLine
             label="Sleep interrupted"
@@ -1081,12 +1129,12 @@ export function Camping() {
     dawn = c.stage === 'dawn'
   const last = c.index === c.watches.length - 1
   const previous = () => {
-    ui.rollingEvents = false
+    ui.campCue = null
     patch(c, dawn ? { stage: 'watches' } : { index: c.index - 1 })
   }
   function leave() {
     if (done && ui.campsite) {
-      ui.campsite = false
+      hideCampsite()
       change()
     }
     back()
@@ -1098,7 +1146,7 @@ export function Camping() {
       'Discard camp',
       () => {
         delete game.camp
-        ui.campsite = ui.rollingEvents = false
+        hideCampsite()
         change()
       },
     )
@@ -1154,7 +1202,7 @@ export function Camping() {
                 primary
                 icon={last ? Sun : Moon}
                 click={() => {
-                  ui.rollingEvents = false
+                  ui.campCue = null
                   nextWatch(c)
                   change()
                 }}

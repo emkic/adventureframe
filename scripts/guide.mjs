@@ -304,7 +304,7 @@ for (const name of ['Workshop', 'Handouts', 'Expedition']) {
     crimson: values.crimson,
     title: expedition ? 'Travel and camp' : 'The Lantern Key',
     edition: expedition
-      ? '1.5 Preview 4 &nbsp; / &nbsp; Travel and camp'
+      ? '1.5 Preview 5 &nbsp; / &nbsp; Travel and camp'
       : 'Digital Table &nbsp; / &nbsp; Workshop',
     filename,
     save: expedition ? 'calendar' : 'practice map',

@@ -252,7 +252,8 @@
     "Play a scene, then check for events",
     [
       "Enable <b>Roleplaying scenes</b> to begin each watch with a short question. Choose <b>Another prompt</b> or <b>End scene</b> whenever you like.",
-      "With the campsite showing, choose <b>Check for events</b>. The group sees “Rolling events and encounters..” while you use your own dice or <b>Roll encounter d6</b>. Select <b>Finish rolling</b> when ready.",
+      "With the campsite showing, choose <b>Check for events</b>. The group sees “Rolling events and encounters..” while you use your own dice or <b>Roll encounter d6</b>. If nothing happens, choose <b>Finish rolling</b>.",
+      "Choose <b>Show encounter</b> for “Encounter!” or edit <b>Encounter message</b> first. Only <b>Update message</b> sends edits to players. <b>End encounter</b> returns to the watch.",
       "After the final watch, choose <b>Review rest</b>. Mark meals and full rests, then <b>Finish rest</b>. The morning summary stays on screen until <b>Done</b>."
     ],
     "To show the recap again, reopen Camping and choose <b>Show morning summary</b>. Rest benefits apply only once.",
@@ -271,6 +272,16 @@
         "campsite-events",
         "Rolling",
         "Use physical dice or the private d6. The result is yours to narrate."
+      ],
+      [
+        "campsite-alert",
+        "Events",
+        "You choose the outcome. Mark Sleep interrupted separately if the party wakes up."
+      ],
+      [
+        "campsite-encounter",
+        "Encounter",
+        "The message stays up until you dismiss it or change watches. With the campsite hidden, it appears over the map."
       ],
       [
         "campsite-morning",

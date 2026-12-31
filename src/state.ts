@@ -31,6 +31,7 @@ import {
 } from './storage'
 import { rollDice } from '../server/dice.mjs'
 import { withCampfire } from './camp'
+import type { CampCue } from './camp-scene'
 import { partyHex, type StopEdit } from './journey'
 import { sameHexGrid } from './hex'
 import { recordExploration } from './lighting'
@@ -98,9 +99,9 @@ function newPanelState() {
 export const ui = {
   stack: [] as Page[],
   announcing: false,
-  // Live stage decisions stay out of backups, including the pre-roll cue.
+  // Live stage decisions and encounter messages stay out of backups.
   campsite: false,
-  rollingEvents: false,
+  campCue: null as CampCue,
   toast: '',
   error: false,
   temporary: false,
@@ -287,6 +288,10 @@ export function exportGame() {
   )
   toast('Campaign backup downloaded')
 }
+export function hideCampsite() {
+  ui.campsite = false
+  ui.campCue = null
+}
 export async function switchGame(target: Campaign | string) {
   if (tableProtected()) return
   try {
@@ -301,7 +306,7 @@ export async function switchGame(target: Campaign | string) {
     ui.temporary = volatile
     c.display.blank = false
     ui.announcing = false
-    ui.campsite = ui.rollingEvents = false
+    hideCampsite()
     ui.handoutSession = ''
     storeHandouts(c.display, [])
     ui.focused = false
@@ -347,7 +352,7 @@ export function chooseScene(
   if (tableProtected()) return
   if (game.scene !== id) {
     ui.camera = null
-    ui.campsite = ui.rollingEvents = false
+    hideCampsite()
     ui.moveStamp = uid()
   }
   game.scene = id

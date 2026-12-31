@@ -384,3 +384,51 @@
     font-size: 5.2cqw;
   }
 }
+
+/* Keep the alert between the watch lists, with the fire visible below. */
+.camp-stage .cue-encounter {
+  top: 43%;
+  bottom: auto;
+  left: 29%;
+  width: 42%;
+  transform: translateY(-50%);
+  --cue-unit: min(1cqw, 1.75cqh);
+  text-shadow:
+    0 0.05em 0.12em #180304,
+    0 0 0.35em #210509;
+}
+.camp-stage .cue-encounter:before {
+  inset: -8cqh -5cqw;
+  background: radial-gradient(ellipse closest-side, #280607ed 15%, #44100bc9 60%, transparent);
+}
+.cue-encounter .camp-cue-title {
+  color: #ffc380;
+  font-size: calc(2.4 * var(--cue-unit));
+  filter: drop-shadow(0 1px 5px #210101);
+}
+.cue-encounter .camp-cue-title:before,
+.cue-encounter .camp-cue-title:after {
+  background: linear-gradient(90deg, transparent, #ffa45d);
+}
+.camp-stage .cue-encounter p {
+  font-size: calc(6.8 * var(--cue-unit));
+  font-weight: 650;
+  line-height: 1;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: #fff1d7;
+}
+.camp-stage .cue-encounter p.medium {
+  font-size: calc(3.8 * var(--cue-unit));
+}
+.camp-stage .cue-encounter p.long {
+  font-size: calc(2.65 * var(--cue-unit));
+}
+.camp-stage.tall .cue-encounter {
+  top: 32%;
+  bottom: auto;
+  --cue-unit: min(2.1cqw, 1.25cqh);
+}
+.camp-stage.tall .cue-encounter:before {
+  inset: -6cqh -4cqw;
+}

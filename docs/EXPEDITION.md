@@ -1,4 +1,4 @@
-# Adventure Frame 1.5 preview 4 · Travel and camp
+# Adventure Frame 1.5 preview 5 · Travel and camp
 
 Open **Adventure-Frame.html** from the extracted offline kit. To follow along with the actual GM and player screens, open **Expedition-Guide.html** beside the app. The kit works offline. Use **Export current** in your usual version before trying the preview with an existing campaign. Keep the original backup.
 
@@ -128,8 +128,11 @@ Choose **Travel → Camping**. Heroes are selected initially. Include or remove 
 1. **Assign tasks and watches.** The two lists show the visible campers and highlight the current guard. Shadowdark uses the task names and the selected half of Keep Watch. Other systems let you select numbered watches beside each camper. Write player-safe tasks and click **Publish actions**. Later edits stay private until **Update actions**. **Hide actions** removes the shared text. Keep GM secrets in watch notes.
 2. **Light the fire.** Shadowdark follows the rules below. Other systems use a visual **Campfire** switch. Battery mode and reduced motion leave the fire steady. Dawn puts it out.
 3. **Roleplaying scenes** opens each watch with a question. Choose **Another prompt**, or **End scene** to leave the watch schedule on screen. The prompts are optional and never change checks or supplies.
-4. **Check for events** displays “Rolling events and encounters..” before you roll. Use physical dice or **Roll encounter d6**. The dice and GM notes stay private. Choose **Finish rolling** to return to the watch. **Hide campsite** brings the map or artwork back for an encounter without ending camp. **Map badge** shows just the phase and time over the map. Use **Travel → Resume camp** to return.
-5. **Review rest** lets you settle meals and recovery. With the campsite live, **Finish rest** shows the morning date if shared, watch interruptions, full rests and meals. Choose **Done** to return to the table. Reopen Camping and choose **Show morning summary** to bring the recap back without applying the rest twice.
+4. **Check for events** displays “Rolling events and encounters..” before you roll. Use physical dice or **Roll encounter d6**. The dice and GM notes stay private. If nothing happens, choose **Finish rolling**.
+5. **Show encounter** displays “Encounter!” or the text you type in **Encounter message**. You decide when to show it, even if you skipped the roll. Edit the text privately and choose **Update message** to replace it. **End encounter** returns to the same watch. Mark **Sleep interrupted** separately if needed.
+6. **Review rest** lets you settle meals and recovery. With the campsite live, **Finish rest** shows the morning date if shared, watch interruptions, full rests and meals. Choose **Done** to return to the table. Reopen Camping and choose **Show morning summary** to bring the recap back without applying the rest twice.
+
+**Playing with miniatures?** Use **Show encounter** while the campsite is hidden to show just the message over your map. **Hide campsite** clears the cue and returns to the map without ending camp. **Map badge** shows the phase and time. Use **Travel → Resume camp** to return.
 
 Blackout and handouts take priority over the campsite. The map keeps its locked scale. Keep the campaign backup with the GM because it contains the full private report.
 

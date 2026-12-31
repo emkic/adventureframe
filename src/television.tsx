@@ -41,6 +41,7 @@ import {
   refresh,
   endReposition,
   toggleBlackout,
+  hideCampsite,
 } from './state'
 import { type CardSettings, type TableSettings, type Point, type Zone, clamp } from './model'
 import type { Frame } from './frame'
@@ -365,7 +366,7 @@ export function TVSetup() {
               cls="small"
               click={() => {
                 clearHandouts()
-                ui.campsite = ui.rollingEvents = false
+                hideCampsite()
                 game.view = 'board'
                 change()
               }}

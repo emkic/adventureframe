@@ -391,10 +391,17 @@ async function renderView(
     return person
   })
   const pin = pins.current && Date.now() - pins.current.at < 2700 ? pins.current : null
-  const message = ui.announcing && kind !== 'blank' && !guide && !ui.calibrate && d.announcement
+  // A map-only table gets the alert without exposing the campsite or changing the GM's announcement.
+  const encounter = c.camp?.stage === 'watches' && ui.campCue?.type === 'encounter' && ui.campCue.message
+  let message: Announcement | undefined
+  if (kind !== 'blank' && !guide && !ui.calibrate) {
+    if (encounter && normal && !ui.reposition)
+      message = { text: encounter, font: 'Cinzel', position: 'Center', size: 9 }
+    else if (ui.announcing && !(encounter && kind === 'camp')) message = d.announcement
+  }
   const frame: Frame = {
     camp: normal && !guide ? publicCamp(c.camp) : undefined,
-    campsite: kind === 'camp' ? campScene(c.camp!, seen, ui.rollingEvents) : undefined,
+    campsite: kind === 'camp' ? campScene(c.camp!, seen, ui.campCue) : undefined,
     date:
       (normal || kind === 'camp') && !guide && c.calendar?.visible ? calendarLabel(c.calendar) : undefined,
     danger: (normal || kind === 'camp') && !guide ? s.danger : undefined,

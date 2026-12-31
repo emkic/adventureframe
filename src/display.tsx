@@ -45,6 +45,7 @@ import {
   endReposition,
   toast,
   toggleBlackout,
+  hideCampsite,
 } from './state'
 import { snapshot, type Frame, type Snapshot } from './frame'
 import { builtIn } from './storage'
@@ -465,7 +466,7 @@ export function DisplayMenu() {
                   <Button
                     label="Hide campsite"
                     click={() => {
-                      ui.campsite = ui.rollingEvents = false
+                      hideCampsite()
                       change()
                     }}
                   />

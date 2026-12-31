@@ -116,7 +116,7 @@ On the right, open **Scenes → Scene settings**. Changes to the form take effec
 
 **Travel and camp.** Select **Travel** on the right. Set the scene’s danger and open **Calendar** for a custom date or import. Use **Camping** for tasks, watches and rest. The offline kit includes **Expedition-Guide.html** with examples for the GM and players.
 
-**Show campsite** shares the illustration, actions and watch schedule. Choose **Roleplaying scenes** for questions and **Check for events** before rolling. At dawn, **Finish rest** shows the morning summary. **Done** returns to the table. Choose **Hide campsite** at any time to switch back for an encounter. **Map badge** keeps the time visible on the map.
+**Show campsite** shares the illustration, actions and watch schedule. Choose **Roleplaying scenes** for questions and **Check for events** before rolling. If you get an encounter, edit **Encounter message** or keep “Encounter!” and choose **Show encounter**. **Update message** shares edits. **End encounter** returns to the watch. At dawn, **Finish rest** shows the morning summary. **Done** returns to the table. Choose **Hide campsite** at any time to switch back for an encounter. **Map badge** keeps the time visible on the map.
 
 **Align a hex map.** Choose **Travel → Hex travel → Align to map**. Click two adjacent centers. For a more precise fit, pick the first and last of six centers in a row and enter five steps. Zoom in, drag the lines or nudge them with arrow keys. Choose **Use alignment → Start hex travel**. New maps start dark for players. Left-click to cycle through dim, opaque and revealed. Choose **Hide** to restore darkness.
 

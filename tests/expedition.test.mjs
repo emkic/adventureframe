@@ -34,13 +34,20 @@ test('camp scenes keep drafts, hidden actors, checks and GM notes out of the pub
   const w = c.watches[0]
   Object.assign(w, { ids: [b.id, a.id], notes: 'Hidden door', roll: 4 })
   w.prompt = app.story(c, 1).index
-  const view = app.campScene(c, game.actors, false)
+  const view = app.campScene(c, game.actors, null)
   assert.deepEqual(view.watches[0].duty, [0])
   assert.equal(view.actions[0].task, 'Tend the horses')
   assert.doesNotMatch(JSON.stringify(view), /GM draft|Secret actor|Hidden door|"roll"|"dc"|"id"/)
   assert.equal(view.moment, 'story')
-  assert.equal(app.campScene(c, game.actors, true).moment, 'rolling')
-  assert.equal(app.campScene(c, game.actors, true).prompt, '')
+  assert.equal(app.campScene(c, game.actors, { type: 'rolling' }).moment, 'rolling')
+  assert.equal(app.campScene(c, game.actors, { type: 'rolling' }).prompt, '')
+  const cue = { type: 'encounter', message: 'A branch snaps!' }
+  const alert = app.campScene(c, game.actors, cue)
+  assert.equal(alert.moment, 'encounter')
+  assert.equal(alert.prompt, cue.message)
+  assert.doesNotMatch(JSON.stringify(alert), /GM draft|Secret actor|Hidden door|"roll"/)
+  assert.doesNotMatch(JSON.stringify(game), /A branch snaps/)
+  assert.equal(app.campScene({ ...c, stage: 'done' }, game.actors, cue).prompt, '')
   app.nextWatch(c)
   assert.notEqual(app.story(c).text, view.prompt)
   assert.deepEqual(parseCampaign(JSON.stringify(game)).camp, c)

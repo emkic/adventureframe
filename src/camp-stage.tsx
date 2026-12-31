@@ -7,6 +7,7 @@ import {
   Compass,
   Feather,
   Dices,
+  Swords,
   MessagesSquare,
   Hammer,
   Utensils,
@@ -37,6 +38,14 @@ const jobs = new Map<string, LucideIcon>(
     Entertain: Music,
   } satisfies Record<Task, LucideIcon>),
 )
+
+function cueHeading({ moment, fire }: CampScene): [LucideIcon, string] {
+  if (moment === 'encounter') return [Swords, '']
+  if (moment === 'story') return [MessagesSquare, 'Roleplaying scene']
+  if (moment === 'rolling') return [Dices, 'Encounter check']
+  if (moment === 'done') return [Sunrise, 'At first light']
+  return fire ? [Flame, 'Campfire lit'] : [FlameKindling, 'Fire out']
+}
 
 function usePages<T>(all: T[], size: number, start: number, still: boolean) {
   const [offset, step] = useState(0)
@@ -105,16 +114,7 @@ export function CampStage({
         : 'Making camp'
   const Icon = dawn ? Sunrise : Moon
   const moment = v.moment
-  const StageIcon =
-    moment === 'story'
-      ? MessagesSquare
-      : moment === 'rolling'
-        ? Dices
-        : morning
-          ? Sunrise
-          : v.fire
-            ? Flame
-            : FlameKindling
+  const [StageIcon, cueTitle] = cueHeading(v)
   const subtitle = watching
     ? active.time
     : v.hours + ' hours · ' + v.watches.length + (v.watches.length === 1 ? ' watch' : ' watches')
@@ -182,17 +182,11 @@ export function CampStage({
       <div class={'camp-cue cue-' + moment} role="status" aria-live="polite">
         <div class="camp-cue-title">
           <StageIcon />
-          {moment === 'story'
-            ? 'Roleplaying scene'
-            : moment === 'rolling'
-              ? 'Encounter check'
-              : morning
-                ? 'At first light'
-                : v.fire
-                  ? 'Campfire lit'
-                  : 'Fire out'}
+          {cueTitle}
         </div>
-        {moment === 'story' ? (
+        {moment === 'encounter' ? (
+          <p class={v.prompt.length > 48 ? 'long' : v.prompt.length > 16 ? 'medium' : ''}>{v.prompt}</p>
+        ) : moment === 'story' ? (
           <p>{v.prompt}</p>
         ) : moment === 'rolling' ? (
           <p>Rolling events and encounters..</p>

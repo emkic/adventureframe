@@ -85,8 +85,9 @@
   min-width: 115px;
   gap: 3px;
 }
-.camp-select select {
+.camp .camp-select .field select {
   height: 34px;
+  padding-block: 4px;
 }
 .camp-preview {
   position: relative;
@@ -164,4 +165,21 @@
   .camp-story p {
     font-size: 19px;
   }
+}
+
+.camp-encounter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 7px 10px;
+  padding-block: 11px;
+  border-block: 1px solid var(--line);
+}
+.camp-encounter .field {
+  min-width: min(100%, 150px);
+  flex: 1;
+}
+.camp-encounter small {
+  width: 100%;
+  overflow-wrap: anywhere;
 }

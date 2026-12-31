@@ -56,26 +56,34 @@ export function story(c: Camp, advance = 0) {
   return { index: n, text: (n % 2 ? shared : lines)[Math.floor(n / 2)] }
 }
 
-export function campMoment(c: Camp, rolling: boolean) {
+// A roll and a manually announced encounter are mutually exclusive, temporary cues.
+export type CampCue = null | { type: 'rolling' } | { type: 'encounter'; message: string }
+
+export function campMoment(c: Camp, cue: CampCue) {
   if (c.stage !== 'watches') return c.stage
-  if (rolling) return 'rolling'
+  if (cue) return cue.type
   if (c.roleplay && !c.watches[c.index].storyDone) return 'story'
   return 'watch'
 }
 
-// Only a public list and indices into that list go over the wire. Never
-// serialize the camp, an actor, check data, private task text or watch notes.
-export function campScene(c: Camp, seen: Actor[], rolling: boolean) {
+// Share only the public roster, duties and the published cue. Never serialize
+// the camp, an actor, check data, private task text or watch notes.
+export function campScene(c: Camp, seen: Actor[], cue: CampCue) {
   const people = new Map(seen.filter(a => !a.hidden && a.kind !== 'Enemy').map(a => [a.id, a.name]))
   const members = c.members.filter(m => people.has(m.id))
   const positions = new Map(members.map((m, i) => [m.id, i]))
   const morning = c.stage === 'done'
   const cooked = morning && benefits(c, 'Cook').length > 0
-  const moment = campMoment(c, rolling)
+  const moment = campMoment(c, cue)
   return {
     environment: c.environment || 'Forest',
     moment,
-    prompt: moment === 'story' ? story(c).text : '',
+    prompt:
+      moment === 'story'
+        ? story(c).text
+        : moment === 'encounter' && cue?.type === 'encounter'
+          ? cue.message
+          : '',
     fire: c.shadow ? campfireLit(c) : c.visualFire !== false && !morning && c.stage !== 'dawn',
     index: c.index,
     hours: c.hours * c.watches.length,
