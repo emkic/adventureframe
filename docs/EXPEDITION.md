@@ -1,6 +1,10 @@
-# Adventure Frame 1.5 preview 2 · Travel and camp
+# Adventure Frame 1.5 preview 3 · Travel and camp
 
 Open **Adventure-Frame.html** from the extracted offline kit. To follow along with the actual GM and player screens, open **Expedition-Guide.html** beside the app. The kit works offline. Use **Export current** in your usual version before trying the preview with an existing campaign. Keep the original backup.
+
+## Find the travel tools
+
+Choose **Travel** in the right panel, or along the bottom on a phone. For a shortcut, press **/** and search for **calendar**, **camping** or **align hex grid**. While hex travel is active, **place party** opens the pin controls directly. The **Party** tab in the right panel always manages characters and creatures.
 
 ## At a glance
 
@@ -20,7 +24,7 @@ The shared screen can be a TV or online players’ browsers. Open **Player displ
 
 Choose the campaign name → **Import backup** and select **Rainmoot-Crossing.adventure.json**. In the hosted kit it is in **examples**. It opens as a separate Shadowdark campaign with physical miniatures enabled. Open the player display to compare both screens. Read **Scene notes** on your screen for the story. Keep the notes and the backup with the GM. The journal’s two clues are safe to share.
 
-1. **The Flood Road.** A cart is stranded beside the river. Open **Travel → Hex travel**. The group has come 50 yards. Drag **Reveal** over the blue tiles on the east bank, then choose **Party** and tap the far end of the bridge. Check the TV for the marker and your own screen for the route. Choose **Done**. Open **Player display → Announce** and show the prepared warning. End it, close the overview and choose **Scenes → The Willow Ring**.
+1. **The Flood Road.** A cart is stranded beside the river. Open **Travel → Hex travel**. The group has come 50 yards. Drag **Reveal** over the blue tiles on the east bank, then choose **Party pin** and tap the far end of the bridge. Check the TV for the marker and your own screen for the route. Choose **Done**. Open **Player display → Announce** and show the prepared warning. End it, close the overview and choose **Scenes → The Willow Ring**.
 2. **The Willow Ring.** Choose **Travel → Resume camp**. A blue rune glows in the centre of the ring. Ansel has Firewood, Kit has Cook and the other two heroes each watch half the night. Resolve Ansel first. For a rehearsal, enter 18 as the physical d20 result on each task. Watch the light change as the fire catches. Turn on **Share progress**, run both watches, then choose **Review rest**. Check **Ration** for the heroes who eat and **Full rest** for those who recover. **Finish rest** changes 28 Rainmoot to 1 Apple Bloom. Choose **Done** twice, then **Scenes → The Bell Abbey**.
 3. **The Bell Abbey.** The heroes start outside. Find the entrance in the middle of the south wall. Right-click it, turn off **Secret door** and **Locked door**, turn on **Open door**, then save. Watch the nave appear on the TV. Use **Undo map change** to try converting the same segment to a window. A window lets the party see into the abbey while the entrance stays blocked.
 
@@ -30,7 +34,7 @@ The practice map changes scale between scenes. Lift physical miniatures before c
 
 **Change a wall.** Open **Walls** to see every segment. Right-click the middle of the piece you want, or hold it on a touchscreen in Walls. Choose **Wall**, **Window** or **Door** and save. A window passes sight and light but stops movement. A secret door conceals the opening. A locked door needs unlocking before it opens. Changing the whole segment preserves both endpoints. Use the regular Door tool if you want to cut a shorter opening into a long wall. **Undo map change** restores the previous type.
 
-**Update initiative.** Click the number next to a name and type a whole number. Press **Enter** or click away to save. **Escape** cancels. Choose **Sort** when you want descending scores. The active character keeps the turn. During a Shadowdark crawl the number represents a seat. Changing it moves that character in the clockwise sequence. For clockwise combat, keep the seats in order and choose the starting character in initiative options.
+**Update initiative.** Click the number next to a name and type a whole number. Press **Enter** or click away to save. **Escape** cancels. Choose **Sort by score** when you want descending scores. The active character keeps the turn. During a Shadowdark crawl the number represents a seat. Changing it moves that character in the clockwise sequence. For clockwise combat, keep the seats in order and choose the starting character in initiative options.
 
 **Send a message.** Choose **Announce** in the player display overview. The sample stays private while you write. Pick Cinzel, Crimson Pro or Inter, a top, center or bottom position and a size from 2% to 14%. Try a single short sentence at 8%. Messages can be up to 320 characters and shrink to fit smaller screens. **Show announcement** publishes the text over a map, scene or handout. **Edit announcement** changes the draft while the earlier message stays up. Choose **Update announcement** to replace it or **End announcement** to clear it. Blackout temporarily hides the message. The campaign remembers the last text and style, and starts with announcements off.
 
@@ -100,7 +104,7 @@ Changing a map while players are connected covers it in square fog. When startin
 
 ### Place a pin or record a route
 
-- **Pin only** is the default. Choose **Party** and click a hex. The next click moves the same pin. **Remove pin** lifts it. Players see the current pin only when the location is visible.
+- **Pin only** is the default. Choose **Party pin** and click a hex. The next click moves the same pin. **Remove pin** lifts it. Players see the current pin only when the location is visible.
 - **Record route** starts a private trail from the current pin. Click each destination to add a numbered stop. The GM sees the shortest hex distance between stops and the total in the chosen unit. Add intermediate stops to count a detour. **Ruler** measures without moving anyone.
 - **Edit route** opens a list of stops. Choose **Move** or **Insert after**, then click the target hex. You can also drag a numbered stop directly. The preview stays private until you release it. Escape cancels a pending edit. Use the bin to remove one stop or **Back** to remove the last one. The pin follows the last stop.
 - Switch recording off to hide and save the trail. Move the pin freely. Switching recording back on connects the current location to the saved route. **Edit route → Clear route** keeps the pin and turns recording off. Existing multi-stop routes from the first preview stay enabled.

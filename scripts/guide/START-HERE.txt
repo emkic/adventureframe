@@ -1,9 +1,23 @@
-Adventure Frame 1.5 Preview 2  /    Travel and camp
+Adventure Frame 1.5 Preview 3   /   Around the table
 
 START WITH A COPY
 In your usual version, select the campaign name and choose Export current.
 Keep this backup. A fresh browser profile separates this build from campaigns
 already saved on your computer. Some browsers share storage between files.
+
+FIND YOUR TOOLS
+Open Adventure-Frame.html. Press / and type a task, such as "locked door"
+or "align hex grid". Arrow keys select a result. Enter opens it. Look for
+the magnifying glass near the crest. The crest opens the Table menu.
+
+In Battle map the map tools run down the left. The right panel shows one
+task at a time. Click a tab to switch, click it again to collapse. Drag
+the divider to resize. On a phone use the tabs along the bottom.
+
+Choose Player display to see what is public. Open display creates a second
+window for the TV. Press B to black it out or bring it back. Online players
+have separate tabs for chat, dice, their character, notes and the group.
+Open Adventure-Frame-Guide.html and choose Find your tools for pictures.
 
 TRY THE HEX MAP
 Extract this ZIP. Open Adventure-Frame.html and Expedition-Guide.html in a
@@ -18,7 +32,7 @@ Choose Greywater-Vale.png, then Create scene.
    the printed lines. Start hex travel makes this map dark for players.
 3. Left-click to dim a hex. Click again to make it opaque, then again to
    reveal it. Choose Hide for black cover. Dim leaves details visible.
-4. Choose Party and click a revealed hex to place the pin. Click elsewhere
+4. Choose Party pin and click a revealed hex. Click elsewhere
    to move it. Record route is optional. Turn it on to connect stops.
    Drag a stop to move it or open Edit route to change the list.
    Turn recording off to hide and save the trail. Clear route keeps the pin.
@@ -70,7 +84,7 @@ TRY THE LANTERN KEY
 
 MAP TOOLS
 Pan and Ruler stay on the left. Click Tokens, View, Draw or Map for a list.
-Settings > Appearance > Group map tools restores the previous toolbar when
+Table menu > Settings > Appearance > Group map tools restores the previous toolbar when
 switched off. In that layout, look in More for Walls and Lights.
 
 Walls shows construction lines. Door can add Locked or Secret doors. Choose

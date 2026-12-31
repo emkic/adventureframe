@@ -5,6 +5,9 @@ import assert from 'node:assert/strict'
 export default function expeditionTests({
   offlineTable,
   make,
+  showTab,
+  campaigns,
+  panel,
   press,
   btn,
   see,
@@ -99,7 +102,7 @@ export default function expeditionTests({
       kind,
     }))
     file.scenes[0].board.walls = walls
-    await gm.getByTitle('Switch campaign').tap()
+    await campaigns(gm)
     await dialog(gm)
       .locator('input[type=file]')
       .setInputFiles({
@@ -124,7 +127,7 @@ export default function expeditionTests({
     await btn(dialog(gm), 'Wall').tap()
     await btn(dialog(gm), 'Save wall').tap()
     await btn(gm, 'Finish walls').tap()
-    await gm.getByTitle('Switch campaign').tap()
+    await campaigns(gm)
     const saved = gm.waitForEvent('download')
     await action(gm, 'Export current')
     const after = JSON.parse(await readFile(await (await saved).path(), 'utf8'))
@@ -195,7 +198,7 @@ export default function expeditionTests({
     await named(gm, 'Danger level').selectOption('Risky')
     await clicks(gm, 'Hide location name')
     await action(gm, 'Save scene')
-    await press(gm, 'Travel')
+    await showTab(gm, 'Travel')
     await action(gm, 'Calendar')
     await action(gm, 'Import & export')
     await named(gm, 'Import calendar file').setInputFiles('examples/Wayfarer.calendar.json')
@@ -221,7 +224,7 @@ export default function expeditionTests({
     }
     await action(gm, 'Save calendar')
     await action(gm, 'Advance one day')
-    await action(gm, 'Done')
+    await showTab(gm, 'Turns')
     for (const p of [tv, player]) {
       await checkText(p.locator('.scene-almanac'), '14 First Light, 147')
       assert.doesNotMatch(await p.locator('body').innerText(), /Rainmoot|Wayfarer|Emberfall Keep/)
@@ -233,17 +236,17 @@ export default function expeditionTests({
       async () => !(await tv.locator('.scene-almanac [data-danger]').count()),
       'Danger belongs to one scene',
     )
-    await press(gm, 'Travel')
+    await showTab(gm, 'Travel')
     await action(gm, 'Advance one day')
     await checkText(tv.locator('.scene-almanac'), '1 Long Sun, 147')
     await action(gm, 'Calendar')
     await clicks(gm, 'Show date to players')
     await action(gm, 'Save calendar')
     for (const p of [tv, player]) await p.locator('.scene-almanac').waitFor({ state: 'detached' })
-    await action(gm, 'Done')
+    await showTab(gm, 'Turns')
     await gm.reload()
-    await press(gm, 'Travel')
-    await checkText(dialog(gm), '1 Long Sun, 147')
+    await showTab(gm, 'Travel')
+    await checkText(panel(gm), '1 Long Sun, 147')
   })
 
   test('expedition • plain scenes need no artwork and dark backdrops preserve the map, title and date on both screens', async t => {
@@ -254,7 +257,8 @@ export default function expeditionTests({
     await close(gm)
     const tv = await popup(gm)
     await action(gm, 'Done')
-    await press(gm, 'Add scene')
+    await showTab(gm, 'Scenes')
+    await action(gm, 'Add scene')
     assert.equal(await btn(dialog(gm), 'Blank').getAttribute('aria-pressed'), 'true')
     await named(gm, 'Scene name').fill('The quiet road')
     await action(gm, 'Create scene')
@@ -284,15 +288,15 @@ export default function expeditionTests({
     await snap(gm, 'expedition-dark')
     await action(gm, 'Save scene')
     await check('rgb(0, 0, 0)')
-    await press(gm, 'Travel')
+    await showTab(gm, 'Travel')
     await action(gm, 'Calendar')
     await action(gm, 'Save calendar')
-    await action(gm, 'Done')
+    await showTab(gm, 'Turns')
     for (const p of [tv, player]) {
       await checkText(p.locator('.scene-almanac'), '1 January, 1')
       await checkText(p.locator('.scene-almanac'), 'Risky')
     }
-    await gm.getByTitle('Switch campaign').click()
+    await campaigns(gm)
     const file = gm.waitForEvent('download')
     await action(gm, 'Export current')
     const bytes = await readFile(await (await file).path())
@@ -319,7 +323,7 @@ export default function expeditionTests({
     await close(gm)
     const tv = await popup(gm)
     await action(gm, 'Done')
-    await press(gm, 'Travel')
+    await showTab(gm, 'Travel')
     await snap(gm, 'expedition-travel')
     await action(gm, 'Hex travel')
     await snap(gm, 'expedition-hex-setup')
@@ -327,7 +331,7 @@ export default function expeditionTests({
     await named(gm, 'Starting cover').selectOption('clear')
     await clicks(gm, 'Record party route')
     await action(gm, 'Start hex travel')
-    await press(gm, 'Move travel party')
+    await press(gm, 'Party pin')
     const row = 1 / Math.sqrt(3) + Math.sqrt(3) * 4
     await boardAction(gm, 5.5, row)
     await boardAction(gm, 8.5, row)
@@ -383,7 +387,7 @@ export default function expeditionTests({
     await gm.mouse.move(z.x + (z.width * 8.5) / 21, z.y + (z.height * row) / 14, { steps: 8 })
     await checkText(gm.locator('.measure-label'), '3 hexes · 18 mi')
     await gm.mouse.up()
-    await press(gm, 'Travel')
+    await showTab(gm, 'Travel')
     await action(gm, 'Hex travel')
     await press(gm, 'Hex settings')
     await action(gm, 'Use squares')
@@ -392,7 +396,7 @@ export default function expeditionTests({
     assert.equal(await gm.locator('.travel-pin').count(), 0)
     await gm.reload()
     await see(gm, gm.locator('.hex-cover'))
-    await press(gm, 'Travel')
+    await showTab(gm, 'Travel')
     await action(gm, 'Hex travel')
     await named(gm, 'Hex orientation').selectOption('flat')
     await action(gm, 'Start hex travel')
@@ -413,12 +417,12 @@ export default function expeditionTests({
   test('expedition • camping resolves physical Shadowdark checks, shares only the watch and survives a night offline', async t => {
     const { ctx, gm, unexpected } = await offlineTable(t)
     t.after(() => ctx.close())
-    await gm.getByTitle('Switch campaign').click()
+    await campaigns(gm)
     await action(gm, 'Play The Dawn Thief')
     await see(gm, gm.locator('.phase-crawl'))
     const tv = await popup(gm)
     await action(gm, 'Done')
-    await press(gm, 'Travel')
+    await showTab(gm, 'Travel')
     await action(gm, 'Calendar')
     await action(gm, 'Save calendar')
     await action(gm, 'Camping')
@@ -502,7 +506,7 @@ export default function expeditionTests({
     await checkText(gm.locator('.camp-balance'), '4 rations')
     await checkText(tv.locator('.scene-almanac'), '2 January, 1')
     await action(gm, 'Done')
-    await action(gm, 'Done')
+    await showTab(gm, 'Turns')
     const row = gm.locator('.order-row').filter({ hasText: 'Liv Reed' })
     await checkText(row, '+2')
     await gm.waitForTimeout(350)
@@ -512,7 +516,7 @@ export default function expeditionTests({
     await action(gm, 'Damage')
     await checkText(dialog(gm), '+1 temporary')
     await close(gm)
-    await press(gm, 'Travel')
+    await showTab(gm, 'Travel')
     await action(gm, 'Camping')
     await checkText(dialog(gm), 'Hidden map and sleeping wyrm')
     await action(gm, 'New camp')
@@ -521,7 +525,7 @@ export default function expeditionTests({
     await action(gm, 'Back to report')
     await action(gm, 'Done')
     await action(gm, 'Advance one day')
-    await action(gm, 'Done')
+    await showTab(gm, 'Turns')
     assert.doesNotMatch(await row.innerText(), /\+[12]/)
     assert.deepEqual(unexpected, [])
   })
@@ -529,7 +533,7 @@ export default function expeditionTests({
   test('expedition • camping supports custom watch schedules, saved actions and a narrow GM screen', async t => {
     const { ctx, gm, unexpected } = await offlineTable(t)
     t.after(() => ctx.close())
-    await press(gm, 'Travel')
+    await showTab(gm, 'Travel')
     await action(gm, 'Camping')
     await gm.setViewportSize({ width: 375, height: 667 })
     const fits = async () =>
@@ -556,7 +560,7 @@ export default function expeditionTests({
     await gm.setViewportSize({ width: 1152, height: 680 })
     await gm.waitForTimeout(400)
     await gm.reload()
-    await press(gm, 'Travel')
+    await showTab(gm, 'Travel')
     await action(gm, 'Camping')
     assert.equal(await named(gm, 'GM watch notes').inputValue(), 'Hail')
     await action(gm, 'Previous watch')
@@ -575,7 +579,7 @@ export default function expeditionTests({
   test('expedition • a campfire lights the locked tabletop and online map, keeps notes private and gives a player temporary HP', async t => {
     const gm = await make(1450, 900)
     t.after(() => gm.context().close())
-    await gm.getByTitle('Switch campaign').click()
+    await campaigns(gm)
     await action(gm, 'Play The Dawn Thief')
     await see(gm, gm.locator('.phase-crawl'))
     await mapCommand(gm, 'Lighting')
@@ -614,7 +618,7 @@ export default function expeditionTests({
         if (update.frame) received.push(update.frame)
       } catch {}
     })
-    await press(gm, 'Travel')
+    await showTab(gm, 'Travel')
     await action(gm, 'Camping')
     await named(gm, 'Rations').fill('1')
     await action(gm, 'Start camp')
@@ -649,7 +653,8 @@ export default function expeditionTests({
       await eventually(async () => (await light(p)) < 25, 'Light expires at dawn')
     await clicks(gm, 'Ration · Liv Reed')
     await action(gm, 'Finish rest')
-    await close(gm)
+    await action(gm, 'Done')
+    await showTab(gm, 'Turns')
     await press(player, 'Character')
     await checkText(player.locator('.guest-panel'), '8/8 HP · +2 temp')
     await press(player, 'Damage')
@@ -688,10 +693,14 @@ export default function expeditionTests({
           await document.fonts.ready
           await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
         })
-        const ui = await dialog(gm).evaluate(d => {
-          const container = d.querySelector('.modal-body'),
-            footer = d.querySelector('.modal-foot')
-          const elements = [d, ...d.querySelectorAll('.modal-head,.modal-body,.modal-foot')]
+        const surface = key === 'travel' ? panel(gm) : dialog(gm)
+        const ui = await surface.evaluate(d => {
+          const container = d.querySelector('.modal-body,.panel-body'),
+            footer = d.querySelector('.modal-foot') || d
+          const elements = [
+            d,
+            ...d.querySelectorAll('.modal-head,.modal-body,.modal-foot,.panel-title,.panel-body'),
+          ]
           return {
             overflow: elements.map(el => el.scrollWidth - el.clientWidth),
             body: container.clientHeight,
@@ -711,7 +720,7 @@ export default function expeditionTests({
         if (width === 320 || width === 1280) await snap(gm, 'compact-' + key + '-' + width)
       }
     }
-    await gm.getByTitle('Switch campaign').click()
+    await campaigns(gm)
     await action(gm, 'Play The Dawn Thief')
     await see(gm, gm.locator('.phase-crawl'))
     await press(gm, 'Edit Crawling seat · Runa Gale')
@@ -720,7 +729,7 @@ export default function expeditionTests({
     await checkText(gm.locator('.order-row').first(), 'Runa Gale')
     await checkText(gm.locator('.order-row.active'), 'Liv Reed')
     await gm.setViewportSize({ width: 320, height: 568 })
-    await press(gm, 'Travel')
+    await showTab(gm, 'Travel')
     await bounds('travel')
     await action(gm, 'Calendar')
     await action(gm, 'Months')
@@ -755,7 +764,7 @@ export default function expeditionTests({
   test('expedition • a private backup restores the route, camp and calendar without rebroadcasting the last announcement', async t => {
     const { gm, ctx, unexpected } = await offlineTable(t)
     t.after(() => ctx.close())
-    await press(gm, 'Travel')
+    await showTab(gm, 'Travel')
     await named(gm, 'Danger level').selectOption('Unsafe')
     await action(gm, 'Calendar')
     await action(gm, 'Import & export')
@@ -772,12 +781,12 @@ export default function expeditionTests({
     await action(gm, 'Start hex travel')
     await press(gm, 'Reveal hexes')
     await boardAction(gm, 11.5, 6.5, 16.5, 6.5)
-    await press(gm, 'Move travel party')
+    await press(gm, 'Party pin')
     await boardAction(gm, 12.5, 6.5)
     await boardAction(gm, 15.5, 6.5)
     await see(gm, gm.locator('.hex-route polyline'))
     await press(gm, 'Finish hex travel')
-    await press(gm, 'Travel')
+    await showTab(gm, 'Travel')
     await action(gm, 'Camping')
     await action(gm, 'Start camp')
     await named(gm, 'Task · Lyra Ashwood').fill('Hide the map')
@@ -804,7 +813,7 @@ export default function expeditionTests({
     await checkText(tv.locator('.scene-almanac'), 'Unsafe')
     await checkText(tv.locator('.announcement'), 'Watch the ridge')
     await close(gm)
-    await gm.getByTitle('Switch campaign').click()
+    await campaigns(gm)
     const file = gm.waitForEvent('download')
     await action(gm, 'Export current')
     const bytes = await readFile(await (await file).path())
@@ -817,8 +826,8 @@ export default function expeditionTests({
       .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: bytes })
     await checkText(gm.locator('.campaign'), '(copy)')
     await see(gm, gm.locator('.hex-route polyline'))
-    await press(gm, 'Travel')
-    await checkText(dialog(gm), '1 Red Oak, 1')
+    await showTab(gm, 'Travel')
+    await checkText(panel(gm), '1 Red Oak, 1')
     assert.equal(await named(gm, 'Danger level').inputValue(), 'Unsafe')
     await action(gm, 'Camping')
     assert.equal(await named(gm, 'GM watch notes').inputValue(), 'Rain in the high pass')
@@ -835,7 +844,7 @@ export default function expeditionTests({
   test('expedition • practice campaign takes a physical table from the covered bridge to the abbey at dawn', async t => {
     const { ctx, gm, unexpected } = await offlineTable(t)
     t.after(() => ctx.close())
-    await gm.getByTitle('Switch campaign').click()
+    await campaigns(gm)
     await dialog(gm).locator('input[type=file]').setInputFiles('examples/Rainmoot-Crossing.adventure.json')
     await checkText(gm.locator('.campaign'), 'Rainmoot Crossing')
     await see(gm, gm.locator('.hex-route polyline'))
@@ -853,7 +862,7 @@ export default function expeditionTests({
     await checkText(tv.locator('.announcement'), line)
     await action(gm, 'End announcement')
     await action(gm, 'Done')
-    await press(gm, 'Travel')
+    await showTab(gm, 'Travel')
     await action(gm, 'Hex travel')
     await checkText(gm.locator('.hex-hint'), '5 hexes · 50 yd')
     await press(gm, 'Reveal hexes')
@@ -867,15 +876,15 @@ export default function expeditionTests({
     await eventually(covered, 'East bank starts opaque')
     await boardAction(gm, x, y)
     await eventually(async () => !(await covered()), 'The east bank is visible after revealing a hex')
-    await press(gm, 'Move travel party')
+    await press(gm, 'Party pin')
     await boardAction(gm, x, y)
     await checkText(gm.locator('.hex-hint'), '13 hexes · 130 yd')
     await press(gm, 'Finish hex travel')
-    await press(gm, 'Scenes')
+    await showTab(gm, 'Scenes')
     await gm.getByTitle('Switch to The Willow Ring').click()
     await checkText(banner, 'Risky')
     await snap(tv, 'expedition-rainmoot-ring')
-    await press(gm, 'Travel')
+    await showTab(gm, 'Travel')
     await action(gm, 'Camping')
     await clicks(gm, 'Show camp progress to players')
     const members = ['Ansel Moss', 'Kit Alder', 'Sedge Vale', 'Torren Pike']
@@ -894,8 +903,8 @@ export default function expeditionTests({
     await action(gm, 'Finish rest')
     await checkText(banner, '1 Apple Bloom, 147')
     await action(gm, 'Done')
-    await action(gm, 'Done')
-    await press(gm, 'Scenes')
+    await showTab(gm, 'Turns')
+    await showTab(gm, 'Scenes')
     await gm.getByTitle('Switch to The Bell Abbey').click()
     await checkText(banner, 'Deadly')
     await see(gm, btn(gm, 'Secret door 1'))

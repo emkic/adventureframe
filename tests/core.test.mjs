@@ -17,7 +17,7 @@ import {
 const { outputFiles } = await build({
   stdin: {
     contents:
-      "export * from './src/model'; export * from './src/storage'; export * from './src/tabletop'; export * from './src/catalog'; export * from './src/props'; export * from './src/grid'; export * from './src/vision'; export * from './src/handouts'",
+      "export * from './src/model'; export * from './src/storage'; export * from './src/tabletop'; export * from './src/catalog'; export * from './src/props'; export * from './src/grid'; export * from './src/vision'; export * from './src/handouts'; export * from './src/find'",
     resolveDir: fileURLToPath(new URL('../', import.meta.url)),
   },
   bundle: true,
@@ -26,6 +26,7 @@ const { outputFiles } = await build({
   format: 'esm',
 })
 const {
+  matches,
   handoutBoxes,
   readLayout,
   autoLayout,
@@ -157,9 +158,28 @@ test('dice reject unsupported input and enforce bounds', () => {
     assert.throws(() => rollDice(invalid), undefined, invalid)
   for (const sides of [0, 1, NaN, -5, 2.25, 10001]) assert.throws(() => throwDie(sides))
 })
+test('tool search ranks names before aliases and accepts task words in any order', () => {
+  const tools = [
+    { label: 'Map settings', terms: 'grid printed calibration', path: 'Battle map' },
+    { label: 'Align hex grid', terms: 'alignment printed', path: 'Travel › Hex travel' },
+    { label: 'Align printed grid', terms: 'square alignment', path: 'Battle map › Map settings' },
+    { label: 'Music & ambience', terms: 'volumér', path: 'Audio' },
+  ]
+  const items = q => matches(tools, q).map(item => item.label)
+  assert.equal(items('grid align printed')[0], 'Align printed grid')
+  assert.deepEqual(items('align the hex grid'), ['Align hex grid'])
+  assert.deepEqual(items('hex ali tra'), ['Align hex grid'])
+  assert.deepEqual(items('AMBIÉNCE'), ['Music & ambience'])
+  assert.deepEqual(items('volumer'), ['Music & ambience'])
+  assert.equal(items('   ').length, 4)
+  assert.deepEqual(items('['), [])
+  assert.deepEqual(items('turn audio off'), [])
+})
 test('a fresh and a demo campaign have independent tables and consistent positions', () => {
   const empty = newCampaign('Glass Harbor', false),
     demo = newCampaign()
+  assert.equal(empty.dock, false)
+  assert.equal(demo.dock, false)
   assert.equal(activeSystem(empty).id, base.id)
   assert.equal(empty.actors.length, 0)
   assert.equal(empty.scenes.length, 1)

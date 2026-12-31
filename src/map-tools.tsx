@@ -378,11 +378,14 @@ export function PlayerTools({ tool, pick }: { tool: Tool; pick: (t: Tool) => voi
         <IconBtn
           key={k}
           label={title}
-          icon={Icon}
+          class="tool-key"
           active={k === tool}
           pressed={k === tool}
           onClick={() => pick(k)}
-        />
+        >
+          <Icon size={18} />
+          <span>{k === 'measure' ? 'Ruler' : k === 'move' ? 'Pan' : 'Ping'}</span>
+        </IconBtn>
       ))}
     </MapTools>
   )

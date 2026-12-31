@@ -1,12 +1,27 @@
-# Maps and torchlight in Adventure Frame
+# Adventure Frame · Around the table
+
+## Find your tools
+
+**Press / and type a task.** Try “align hex grid”, “locked door”, “whisper” or “share handouts”. Click a result or use the arrow keys and Enter. The smaller text shows the usual menu path. You can also use the magnifying glass, **Ctrl + K** or **⌘ + K**. Press Escape to cancel.
+
+**At the top**, choose the crest for the **Table menu**. Campaigns, Files, Systems, GM profile, Settings and Help live here. Choose **Scene** for artwork or **Battle map** for tokens. **Player display** opens a private preview and controls for the TV. The TV has no sidebars or chat. Press **B** to hide or reveal the shared screen.
+
+**On the right**, pick one panel to keep beside the map. Click its tab again to collapse it, or click another tab to switch. Drag the divider to adjust the width. Double-click to reset it. With the divider focused you can also use the arrow keys and Enter. On a phone the tabs move to the bottom. Choose one, then tap it again to return to the map.
+
+- **Turns** tracks initiative and encounters. **Scenes** switches locations and edits artwork or maps. The pictures button beside the scene arrows shows the thumbnail strip when you want it.
+- **Party** manages characters and creatures. **Journal** holds private notes, files and handouts. Press **J** to open it.
+- **Travel** groups hexes, camping, the calendar and scene danger. In Hex travel, choose **Party pin** on the map to place a pin. Turn on **Record route** only if you want a trail.
+- **Dice** opens rolls and history. **Audio** contains music, ambience, the soundboard and mixer. Choose **Pin to Turns** for playback controls beside initiative. Press **D** for dice or **S** for the soundboard.
+
+**Playing online?** Hosting adds a **Chat** tab. Players have Chat, Dice, Character, Journal, Table and Settings. Use the list above the message box to choose everyone or send a whisper. Type `/r 1d20+2` in chat to roll for that audience. An unsent message keeps its recipient when you change tabs. If you scroll back, choose **New messages** to catch up.
+
+Press **F** for Focus to hide the header and right panel during play. Press it again to bring them back. On the battle map, **Pan** and **Ruler** are always at the top left. Pick **Tokens**, **View**, **Draw** or **Map** below them to open the related tools. Pick **Walls** or **Lights** to keep a second column open while you edit.
+
+These instructions use grouped tools. Switch to the previous layout under **Settings → Appearance → Group map tools**. With grouping off, **Minis**, **Fog** and **Pan TV** are on the left. Open **More** for wall, light, drawing, map and token commands.
 
 ## Play The Dawn Thief
 
 Dawn is three days late. The lighthouse still burns, but a wolf howls every time the keeper tries to ring in the morning. Can the party bring back the dawn?
-
-Press **F** for Focus to hide both side panels during play. Press it again to bring them back. On the battle map, **Pan** and **Ruler** are always at the top left. Pick **Tokens**, **View**, **Draw** or **Map** below them to open the related tools. Pick **Walls** or **Lights** to keep a second column open while you edit.
-
-These instructions use grouped tools. Switch to the previous layout under **Settings → Appearance → Group map tools**. With grouping off, **Minis**, **Fog** and **Pan TV** are on the left. Open **More** for wall, light, drawing, map and token commands.
 
 Allow **45–75 minutes** for two to four players and a GM. The Shadowdark adventure includes four heroes, three maps, two saved encounters, three shareable clues and scene music.
 
@@ -103,7 +118,7 @@ On the right, open **Scenes → Scene settings**. Changes to the form take effec
 
 **Align a hex map.** Choose **Travel → Hex travel → Align to map**. Click two adjacent centers. For a more precise fit, pick the first and last of six centers in a row and enter five steps. Zoom in, drag the lines or nudge them with arrow keys. Choose **Use alignment → Start hex travel**. New maps start dark for players. Left-click to cycle through dim, opaque and revealed. Choose **Hide** to restore darkness.
 
-**Move the party.** Select **Party** and click the current hex. You can move this pin without making a trail. Turn on **Record route** to connect stops for the GM. Drag a stop or use **Edit route** to move, insert or delete one. Turning recording off saves and hides the route.
+**Move the party.** Select **Party pin** and click the current hex. You can move this pin without making a trail. Turn on **Record route** to connect stops for the GM. Drag a stop or use **Edit route** to move, insert or delete one. Turning recording off saves and hides the route.
 
 ## Play on a TV
 
@@ -141,21 +156,21 @@ Choose **Tokens → Track miniatures** on the left of the GM map. The TV cannot 
 
 ## Run the turn order
 
-Select the number beside a name. Enter a score and press **Enter** or click away to save. **Escape** cancels. Choose **Sort** to order by score and keep the active character. In a Shadowdark crawl, editing the seat number moves a character around the table.
+Select the number beside a name. Enter a score and press **Enter** or click away to save. **Escape** cancels. Choose **Sort by score** to order by score and keep the active character. In a Shadowdark crawl, editing the seat number moves a character around the table.
 
 Under **Player display → Seat cards → Choose what appears on cards**, **Follow play** puts torch time and resources first during exploration and emphasizes HP and initiative in combat. You can keep either layout all session or turn individual details off. **Up next** follows the public order. Everyone at the TV can read any resources you enable. **Show torch countdowns** and **Show initiative** under **Visibility** must be on for their card indicators.
 
-Press **Space** on the GM table to freeze all token movement, including drags already in progress. Press it again or click **Resume** to unlock the pieces. The left toolbar also has a pause button. The pause survives a reload. Turns, HP, conditions, light timers, music and camera controls still work.
+Press **Space** on the GM table to freeze all token movement, including drags already in progress. Press it again or click **Resume** to unlock the pieces. You can also choose **Tokens → Pause token movement**. The pause survives a reload. Turns, HP, conditions, light timers, music and camera controls still work.
 
 Shadowdark starts in **Crawling**. Use **Initiative options** to arrange explorers clockwise and choose the first seat. Each pass around the group advances the cycle. Press **N** for the next turn and **Shift + N** to go back.
 
 Choose **Start combat**, check the participants and use **Roll & start** or **Start in listed order**. In Shadowdark the highest result starts and play continues clockwise. The GM rolls once for the enemies. Combat uses rounds and saves the current crawl.
 
-**End combat** restores the paused crawl in Shadowdark. In other systems it stops the turn order and keeps the roster ready. **Hide pane** simply puts the GM tracker away. Use **Show combat pane** to reopen it.
+**End combat** restores the paused crawl in Shadowdark. In other systems it stops the turn order and keeps the roster ready. **Turns → Initiative options → Hide combat pane** puts the GM tracker away. Use **Show combat pane** to reopen it.
 
 ## Organize and save
 
-Select **Files** on the right. Make folders for locations or sessions, then drag in art, audio, text, PDFs or exported character sheets. Filter by type, search by name or tag, star frequent items and move selected files together. Open a picture to create a scene, map or handout. **Place on map** starts a hidden copy. **Show to players** displays the whole picture. **Export sheet** includes private GM notes. Choose **Export player copy** to leave those notes out. Store PDFs for download and use an image or a text handout to present a page.
+Select **Journal → Files** or **Table menu → Files**. Make folders for locations or sessions, then drag in art, audio, text, PDFs or exported character sheets. Filter by type, search by name or tag, star frequent items and move selected files together. Open a picture to create a scene, map or handout. **Place on map** starts a hidden copy. **Show to players** displays the whole picture. **Export sheet** includes private GM notes. Choose **Export player copy** to leave those notes out. Store PDFs for download and use an image or a text handout to present a page.
 
 Players can save personal journal notes in their browser. Keep a separate copy before clearing site data. The GM’s **Export current** saves the campaign, including original uploads and private notes. **Import backup** makes a separate campaign. Share the invitation link with players.
 

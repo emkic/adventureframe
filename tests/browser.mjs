@@ -45,8 +45,32 @@ async function mapCommand(page, name, inspect = false) {
 }
 const cardDetails = gm => dialog(gm).getByText('Choose what appears on cards', { exact: true }).click()
 const dialog = p => p.locator('dialog[open]')
-const action = (p, name) => press(dialog(p), name)
-const close = p => action(p, 'Close')
+const panel = p => p.locator('.desk-content')
+const activeSurface = p => p.locator('dialog[open], body:not(:has(dialog[open])) .desk-content')
+const action = (p, name) => press(activeSurface(p), name)
+async function showTab(p, name) {
+  const tab = btn(p.locator('.desk-tabs'), name)
+  if ((await tab.getAttribute('aria-pressed')) !== 'true') await tab.click()
+  await see(p, panel(p))
+}
+async function menuItem(p, name) {
+  await press(p, 'Table menu')
+  await press(p.locator('.table-links'), name)
+}
+async function campaigns(p) {
+  if (await p.getByTitle('Switch campaign').isVisible()) await p.getByTitle('Switch campaign').click()
+  else await menuItem(p, 'Campaigns')
+}
+async function pinAudio(p) {
+  await showTab(p, 'Audio')
+  await press(panel(p), 'Pin to Turns')
+  await showTab(p, 'Turns')
+}
+async function returnToTable(p) {
+  if (p.viewportSize().width <= 850) await press(p, 'Close panel')
+  else await showTab(p, 'Turns')
+}
+const close = async p => ((await dialog(p).count()) ? press(dialog(p), 'Close') : returnToTable(p))
 const named = (p, k) => p.getByLabel(k, { exact: true })
 async function see(p, locator) {
   await locator.first().waitFor({ state: 'visible' })
@@ -85,7 +109,7 @@ async function snap(p, name) {
   if (!screenshots) return
   await p.waitForTimeout(280)
   await p.screenshot({ path: resolve(screenshots, name + '.png') })
-  if (guideShots.has(name) || name.startsWith('expedition-'))
+  if (guideShots.has(name) || name.startsWith('expedition-') || name.startsWith('desk-'))
     await p.screenshot({ path: resolve(screenshots, name + '.jpg'), type: 'jpeg', quality: 86 })
 }
 async function listen(p) {
@@ -141,7 +165,7 @@ async function popup(p) {
   return display
 }
 async function asHost(p) {
-  await p.getByTitle('Online play').click()
+  await press(p, 'Online room')
   await action(p, 'Host online room')
   const link = named(p, 'Player invitation link')
   await see(p, link)
@@ -288,7 +312,7 @@ test('focus keeps turns and the TV accessible and More dismisses without applyin
   await see(gm, dialog(gm))
   await close(gm)
   await press(gm, 'Exit focus mode')
-  await press(gm, 'Settings')
+  await menuItem(gm, 'Settings')
   await clicks(gm, 'Group map tools')
   await close(gm)
   assert.equal(await tools.locator('.tool-key').count(), 7)
@@ -411,9 +435,11 @@ test('online room, GM approval, permissions, dice, chat, movement, audio and rec
   await press(gm, 'Reveal all')
   await see(p, token)
   await press(gm, 'Scene')
+  await press(gm, 'Show scene strip')
   await press(gm, 'Whisperwood')
   await checkText(p.locator('.stage-title'), 'Whisperwood')
   await press(p, 'Listen')
+  await pinAudio(gm)
   await press(gm, 'Play music')
   await p.waitForFunction(() => window.testClips.some(a => !a.paused && a.currentTime > 0.1))
   await press(gm, 'Expand audio controls')
@@ -426,8 +452,8 @@ test('online room, GM approval, permissions, dice, chat, movement, audio and rec
   await close(gm)
   await press(gm, 'Pause music')
   await p.waitForFunction(() => window.testClips[0].paused)
-  await press(gm, 'Dice')
-  await dialog(gm).getByRole('switch', { name: 'Private GM roll' }).click()
+  await showTab(gm, 'Dice')
+  await panel(gm).getByRole('switch', { name: 'Private GM roll' }).click()
   await named(gm, 'Roll formula').fill('1d87+78')
   await action(gm, 'Roll')
   await close(gm)
@@ -443,7 +469,7 @@ test('online room, GM approval, permissions, dice, chat, movement, audio and rec
   await snap(visitor, 'mobile-guest')
   await press(visitor, 'Character')
   await checkText(visitor.locator('.guest-panel'), 'watching')
-  await gm.getByTitle('Online play').click()
+  await press(gm, 'Online room')
   await action(gm, 'Players')
   await named(gm, 'Lock new joins').click()
   await eventually(
@@ -573,10 +599,10 @@ test('second screen hides secrets, supports art and notes, shows active initiati
   await eventually(async () => (await display.locator('.board-ink > rect').count()) === 0, 'Grid toggled')
   await gm.keyboard.press('m')
   await see(display, display.locator('.artwork'))
-  await press(gm, 'Dice')
+  await showTab(gm, 'Dice')
   await action(gm, 'Roll d20')
   await see(display, display.locator('.roll-float'))
-  await dialog(gm).getByRole('switch', { name: 'Private GM roll' }).click()
+  await panel(gm).getByRole('switch', { name: 'Private GM roll' }).click()
   await action(gm, 'Roll d8')
   await eventually(async () => (await display.locator('.roll-float').count()) === 0, 'GM roll hidden')
   await close(gm)
@@ -587,6 +613,7 @@ test('second screen hides secrets, supports art and notes, shows active initiati
 })
 test('music, all twelve effects, all layers and score replay offline', async () => {
   const p = await make()
+  await pinAudio(p)
   await press(p, 'Play music')
   await p.waitForFunction(() => window.testClips.some(a => !a.paused && a.currentTime > 0.15))
   await press(p, 'Pause music')
@@ -602,15 +629,15 @@ test('music, all twelve effects, all layers and score replay offline', async () 
   assert.equal(await p.evaluate(() => window.testClips[0].volume), 0)
   await press(p, 'Unmute')
   assert.ok((await p.evaluate(() => window.testClips[0].volume)) > 0)
-  await press(p, 'Audio')
+  await showTab(p, 'Audio')
   await action(p, 'Ambience')
   for (const k of ['Rain', 'Fire', 'Wind', 'Forest', 'Thunder', 'River', 'Night', 'Cavern']) {
     await action(p, 'Toggle ' + k)
-    assert.equal(await btn(dialog(p), 'Toggle ' + k).getAttribute('aria-pressed'), 'true')
+    assert.equal(await btn(panel(p), 'Toggle ' + k).getAttribute('aria-pressed'), 'true')
   }
   await action(p, 'Stop layers')
   await action(p, 'Soundboard')
-  for (const button of await dialog(p).locator('.pad').all()) {
+  for (const button of await panel(p).locator('.pad').all()) {
     await button.click()
     assert.ok((await button.getAttribute('class')).includes('chosen'))
   }
@@ -657,17 +684,19 @@ test('a portable build includes its own fonts, images, score, display and offlin
   await see(p, p.locator('h1'))
   await p.waitForFunction(() => Array.from(document.images).every(i => i.complete && i.naturalWidth))
   await p.evaluate(() => document.fonts.ready)
+  await showTab(p, 'Audio')
   await press(p, 'Play music')
   await p.waitForFunction(() => window.testClips.some(a => !a.paused && a.currentTime > 0.15))
   const d = await popup(p)
   await d.waitForFunction(() => document.querySelector('.artwork')?.naturalWidth > 0)
   await close(p)
+  await press(p, 'Show scene strip')
   await press(p, 'Whisperwood')
   await checkText(d.locator('h1'), 'Whisperwood')
-  await p.getByTitle('Online play').click()
+  await press(p, 'Online room')
   await checkText(dialog(p), 'portable offline edition')
   await close(p)
-  await press(p, 'Help')
+  await menuItem(p, 'Help')
   await checkText(dialog(p), 'Set up a session')
   const notices = p.waitForEvent('download')
   await p.getByText('Download license notices').click()
@@ -687,13 +716,14 @@ test('a portable build includes its own fonts, images, score, display and offlin
 })
 test('campaign, scenes, attachments, journal, weather, themes, backup import and storage after reload', async () => {
   const p = await make()
-  await press(p, 'Settings')
+  await menuItem(p, 'Settings')
   for (const theme of ['Dark Fantasy', 'Royal Court', 'Arcane', 'High Fantasy', 'Enchanted Forest']) {
     await action(p, theme)
     assert.equal(await p.locator('html').getAttribute('data-theme'), theme)
   }
   await close(p)
-  await press(p, 'Add scene')
+  await showTab(p, 'Scenes')
+  await action(p, 'Add scene')
   await dialog(p).locator('input[type=file]').setInputFiles('public/art/face-2.webp')
   await eventually(
     async () => (await named(dialog(p), 'Scene name').inputValue()) === 'face-2',
@@ -710,14 +740,14 @@ test('campaign, scenes, attachments, journal, weather, themes, backup import and
   await press(p, 'Scene notes')
   await named(p, 'Private scene notes').fill('The crown belongs to his sister.')
   await close(p)
-  await press(p, 'Journal')
+  await showTab(p, 'Journal')
   await action(p, 'New note')
   await named(p, 'Title').fill('The toll')
   await named(p, 'Note').fill('Leave two silver at the gate.')
   await dialog(p).locator('input[type=file]').setInputFiles('public/art/face-1.webp')
   await see(p, p.locator('.preview-picture img'))
   await action(p, 'Save note')
-  await checkText(dialog(p), 'The toll')
+  await checkText(panel(p), 'The toll')
   await close(p)
   await press(p, 'Battle map')
   await mapCommand(p, 'Map settings')
@@ -734,14 +764,15 @@ test('campaign, scenes, attachments, journal, weather, themes, backup import and
   await action(p, 'Place')
   await close(p)
   assert.equal(await p.locator('.map-token').count(), 1)
-  await press(p, 'Audio')
-  await dialog(p).locator('input[type=file]').setInputFiles('public/audio/3.mp3')
-  await checkText(dialog(p).locator('.touch-item'), 'My library')
-  await dialog(p).locator('.touch-item').filter({ hasText: 'My library' }).click()
+  await showTab(p, 'Audio')
+  await panel(p).locator('input[type=file]').setInputFiles('public/audio/3.mp3')
+  await checkText(panel(p).locator('.touch-item'), 'My library')
+  await panel(p).locator('.touch-item').filter({ hasText: 'My library' }).click()
   await p.waitForFunction(() =>
     window.testClips.some(a => a.src.startsWith('data:audio') && !a.paused && a.currentTime > 0),
   )
   await close(p)
+  await showTab(p, 'Audio')
   await press(p, 'Pause music')
   await p.waitForTimeout(380)
   await p.reload()
@@ -754,7 +785,7 @@ test('campaign, scenes, attachments, journal, weather, themes, backup import and
   await press(p, 'Scene notes')
   assert.equal(await named(p, 'Private scene notes').inputValue(), 'The crown belongs to his sister.')
   await close(p)
-  await p.getByTitle('Switch campaign').click()
+  await campaigns(p)
   const dl = p.waitForEvent('download')
   await action(p, 'Export current')
   const download = await dl
@@ -768,17 +799,17 @@ test('campaign, scenes, attachments, journal, weather, themes, backup import and
   await action(p, 'Create campaign')
   await checkText(p.locator('.campaign'), 'Empty game')
   assert.equal(await p.locator('.order-row').count(), 0)
-  await p.getByTitle('Switch campaign').click()
+  await campaigns(p)
   await dialog(p)
     .locator('input[type=file]')
     .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: dump })
   await checkText(p.locator('.campaign'), '(copy)')
   await checkText(p.locator('h1'), 'The Dwarf King')
-  await press(p, 'Journal')
+  await showTab(p, 'Journal')
   await named(p, 'Search notes').fill('silver')
-  assert.match(await dialog(p).innerText(), /The toll/)
+  assert.match(await panel(p).innerText(), /The toll/)
   await close(p)
-  await p.getByTitle('Switch campaign').click()
+  await campaigns(p)
   await action(p, 'Delete Empty game')
   await action(p, 'Delete campaign')
   await eventually(
@@ -856,7 +887,7 @@ test('roster, initiative, change HP, skip downed, manual order, duplicate and de
 
 test('D&D 5e, Shadowdark, custom 2d6 system, private dice and torch state', async () => {
   const p = await make()
-  await press(p, 'Systems')
+  await menuItem(p, 'Systems')
   await action(p, 'Install & activate')
   await close(p)
   await press(p, 'Lyra Ashwood character sheet')
@@ -865,13 +896,13 @@ test('D&D 5e, Shadowdark, custom 2d6 system, private dice and torch state', asyn
   await dialog(p).getByTitle('Roll DEX check').click()
   await checkText(p.locator('.recent-result'), 'DEX check')
   await close(p)
-  await press(p, 'Dice')
-  await checkText(dialog(p), '2d20kh1+3')
+  await showTab(p, 'Dice')
+  await checkText(panel(p), '2d20kh1+3')
   await action(p, 'Shortcuts')
   await named(p, 'Name').fill('Hammer')
   await named(p, 'Dice formula').fill('3d6+4')
   await action(p, 'Save')
-  await dialog(p).locator('.touch-item').filter({ hasText: 'Hammer' }).click()
+  await panel(p).locator('.touch-item').filter({ hasText: 'Hammer' }).click()
   await checkText(p.locator('.recent-result'), 'Hammer')
   await close(p)
   await press(p, 'Selene Voss character sheet')
@@ -881,7 +912,7 @@ test('D&D 5e, Shadowdark, custom 2d6 system, private dice and torch state', asyn
   await action(p, 'Restore on rest')
   await checkText(dialog(p), '4/4')
   await close(p)
-  await press(p, 'Systems')
+  await menuItem(p, 'Systems')
   await action(p, 'Install & activate')
   await checkText(p.locator('.system-box.chosen'), 'Shadowdark')
   await action(p, 'Torch timer')
@@ -904,7 +935,7 @@ test('D&D 5e, Shadowdark, custom 2d6 system, private dice and torch state', asyn
   await action(p, 'Overview')
   await named(p, 'Luck token').click()
   await close(p)
-  await press(p, 'Systems')
+  await menuItem(p, 'Systems')
   const d = p.waitForEvent('download')
   await action(p, 'Example JSON')
   const system = await d
@@ -918,10 +949,10 @@ test('D&D 5e, Shadowdark, custom 2d6 system, private dice and torch state', asyn
   await named(p, 'Might').fill('3')
   await dialog(p).getByTitle('Roll Might check').click()
   await close(p)
-  await press(p, 'Dice')
-  await checkText(dialog(p), '2d6+3')
+  await showTab(p, 'Dice')
+  await checkText(panel(p), '2d6+3')
   await close(p)
-  await press(p, 'Systems')
+  await menuItem(p, 'Systems')
   await action(p, 'Activate')
   await close(p)
   await press(p, 'Lyra Ashwood character sheet')
@@ -931,8 +962,8 @@ test('D&D 5e, Shadowdark, custom 2d6 system, private dice and torch state', asyn
 test('location sound cues recall a chosen track and layers alongside paired maps', async () => {
   const p = await make()
   const openCue = async () => {
-    await press(p, 'Audio')
-    await dialog(p).getByText('Scene sound cues', { exact: true }).click()
+    await showTab(p, 'Audio')
+    await panel(p).getByText('Scene sound cues', { exact: true }).click()
     await see(p, named(dialog(p), 'Follow scene changes'))
   }
   await openCue()
@@ -943,6 +974,7 @@ test('location sound cues recall a chosen track and layers alongside paired maps
     () => window.testClips[0].src.endsWith('0.mp3') && window.testClips[0].currentTime > 0.1,
   )
   await close(p)
+  await press(p, 'Show scene strip')
   await press(p, 'The Gilded Stag')
   await p.waitForFunction(
     () => window.testClips[0].src.endsWith('1.mp3') && window.testClips[0].currentTime > 0.1,
@@ -950,11 +982,11 @@ test('location sound cues recall a chosen track and layers alongside paired maps
   await press(p, 'Battle map')
   assert.match(await p.locator('.battle-art').getAttribute('src'), /inn\.webp/)
   await p.keyboard.press('m')
-  await press(p, 'Audio')
+  await showTab(p, 'Audio')
   await action(p, 'Ambience')
-  assert.equal(await btn(dialog(p), 'Toggle Fire').getAttribute('aria-pressed'), 'true')
+  assert.equal(await btn(panel(p), 'Toggle Fire').getAttribute('aria-pressed'), 'true')
   await action(p, 'Toggle Rain')
-  await dialog(p).getByText('Scene sound cues', { exact: true }).click()
+  await panel(p).getByText('Scene sound cues', { exact: true }).click()
   await action(p, 'Replace cue with current mix')
   await close(p)
   await press(p, 'Whisperwood')
@@ -1000,8 +1032,9 @@ test('whispers stay between two seats, GM refresh keeps blackout and assignment,
   await gm.waitForTimeout(300)
   await gm.reload()
   await see(gm, btn(gm, 'Reveal player screen'))
-  await press(gm, 'Table chat')
+  await showTab(gm, 'Chat')
   await checkText(gm.locator('.message-list'), 'Nightjar')
+  await press(gm, 'Online room')
   await action(gm, 'Players')
   await eventually(
     async () => !!(await named(gm, 'Assign character to Ivy').inputValue()),
@@ -1016,10 +1049,11 @@ test('whispers stay between two seats, GM refresh keeps blackout and assignment,
   await press(ivy, 'Character')
   await checkText(ivy.locator('.guest-panel'), 'Theron Vale')
   await press(ivy, 'Damage')
+  await showTab(gm, 'Turns')
   await checkText(gm.locator('.order-row'), '26/32')
   assert.ok(views.length > 2)
   for (const view of views) assert.doesNotMatch(view, /Nightjar|1d53\+12/)
-  await gm.getByTitle('Online play').click()
+  await press(gm, 'Online room')
   await action(gm, 'End room')
   await action(gm, 'End room')
   await checkText(guest2.locator('.lobby'), 'closed')
@@ -1107,7 +1141,7 @@ test('online fog masks imported artwork and drawings at the source, including du
 })
 test('assigned characters use rule-specific resources without global sheet access', async () => {
   const gm = await make()
-  await press(gm, 'Systems')
+  await menuItem(gm, 'Systems')
   await action(gm, 'Install & activate')
   await close(gm)
   await press(gm, 'Selene Voss character sheet')
@@ -1144,7 +1178,7 @@ test('assigned characters use rule-specific resources without global sheet acces
     'Healing clears saves',
   )
   await close(gm)
-  await press(gm, 'Systems')
+  await menuItem(gm, 'Systems')
   await action(gm, 'Install & activate')
   await close(gm)
   await press(gm, 'Selene Voss character sheet')
@@ -1174,7 +1208,7 @@ test('restricted storage still permits a temporary game, exports, switching and 
   await p.goto(root)
   await see(p, p.locator('h1'))
   await see(p, p.locator('.storage-warning'))
-  await p.getByTitle('Switch campaign').click()
+  await campaigns(p)
   await checkText(dialog(p), 'unsaved changes')
   await named(p, 'Campaign name').fill('Lanterns in the snow')
   await action(p, 'Create campaign')
@@ -1182,14 +1216,14 @@ test('restricted storage still permits a temporary game, exports, switching and 
   await press(p, 'Scene notes')
   await named(p, 'Private scene notes').fill('The last door opens at dawn.')
   await close(p)
-  await p.getByTitle('Switch campaign').click()
+  await campaigns(p)
   const dl = p.waitForEvent('download')
   await action(p, 'Export current')
   const dump = await readFile(await (await dl).path())
   assert.equal(JSON.parse(dump).scenes[0].note, 'The last door opens at dawn.')
   await dialog(p).locator('.touch-item').filter({ hasText: 'The Shattered Crown' }).click()
   await checkText(p.locator('.campaign'), 'The Shattered Crown')
-  await p.getByTitle('Switch campaign').click()
+  await campaigns(p)
   await dialog(p)
     .locator('input[type=file]')
     .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: dump })
@@ -1227,9 +1261,9 @@ test('compact devices keep table and map controls in bounds in portrait and land
     await p.setViewportSize({ width, height })
     await p.waitForTimeout(70)
     await noOverflow(
-      '.topbar,.stage-actions,.rail,.sidebar,.music,.side-head,.scene-meta,.turn-actions,.quick-loops',
+      '.topbar,.stage-actions,.desk-tabs,.desk-content,.music,.side-head,.scene-meta,.turn-actions,.quick-loops',
     )
-    if (width <= 850) await btn(p, 'Initiative and audio').click({ trial: true })
+    if (width <= 850) await btn(p, 'Turns').click({ trial: true })
     await btn(p, 'Next scene').click({ trial: true })
     await press(p, 'Battle map')
     await see(p, p.locator('.battle-art'))
@@ -1261,16 +1295,16 @@ test('compact devices keep table and map controls in bounds in portrait and land
     await press(p, 'Scene')
   }
   await p.setViewportSize({ width: 320, height: 568 })
-  await press(p, 'Initiative and audio')
+  await press(p, 'Turns')
   await press(p, 'Next turn')
   await checkText(p.locator('.order-row.active'), 'Theron Vale')
   await press(p, 'Lyra Ashwood character sheet')
   await noOverflow('.modal-body,.tabs,.modal-foot,.sheet-head')
   await close(p)
-  await press(p, 'Close sidebar')
-  await press(p, 'Audio')
+  await press(p, 'Close panel')
+  await showTab(p, 'Audio')
   await action(p, 'Soundboard')
-  await noOverflow('.modal-body,.tabs,.modal-foot,.sound-pads')
+  await noOverflow('.panel-body,.tabs,.panel-foot,.sound-pads')
   await close(p)
   await p.close()
 })
@@ -1298,6 +1332,7 @@ test('a custom soundboard clip overlays the score, stops for both listeners and 
   const p = await guest(url)
   await press(p, 'Listen')
   await close(gm)
+  await pinAudio(gm)
   await press(gm, 'Play music')
   await press(gm, 'Soundboard')
   await named(gm, 'Add sound file').setInputFiles({
@@ -1363,6 +1398,7 @@ test('saved encounters restore scores, active turn and round while preserving cu
   await press(p, 'Manage Lyra Ashwood')
   await see(p, btn(dialog(p), 'Reveal character'))
   await close(p)
+  await press(p, 'Show scene strip')
   await press(p, 'Whisperwood')
   await press(p, 'Initiative options')
   await dialog(p).getByText('Saved encounters', { exact: true }).click()
@@ -1375,9 +1411,9 @@ test('saved encounters restore scores, active turn and round while preserving cu
 })
 test('listening fetches imported music on demand and never restarts chat history', async () => {
   const gm = await make()
-  await press(gm, 'Audio')
-  await dialog(gm).locator('input[type=file]').setInputFiles('public/audio/4.mp3')
-  await dialog(gm).locator('.touch-item').filter({ hasText: 'My library' }).click()
+  await showTab(gm, 'Audio')
+  await panel(gm).locator('input[type=file]').setInputFiles('public/audio/4.mp3')
+  await panel(gm).locator('.touch-item').filter({ hasText: 'My library' }).click()
   await close(gm)
   await gm.waitForFunction(() => window.testClips[0].currentTime > 0.15)
   const url = await asHost(gm)
@@ -2061,7 +2097,7 @@ test('explored ground survives a reload, respects manual fog, and stays out of o
 
 test('blank map creation gives the GM precise placement inside walled rooms and reopens the map from Scenes', async () => {
   const gm = await make()
-  await press(gm, 'Scenes')
+  await showTab(gm, 'Scenes')
   await action(gm, 'New map')
   await named(gm, 'Map name').fill('The Counting House')
   await named(gm, 'Columns').fill('21')
@@ -2089,10 +2125,10 @@ test('blank map creation gives the GM precise placement inside walled rooms and 
   await press(gm, 'Window')
   await boardAction(gm, 7, 4.5)
   await snap(gm, 'blank-walls')
-  await press(gm, 'Scenes')
+  await showTab(gm, 'Scenes')
   await gm.getByTitle('Switch to Emberfall Keep').click()
   await see(gm, gm.locator('h1'))
-  await press(gm, 'Scenes')
+  await showTab(gm, 'Scenes')
   await snap(gm, 'map-library')
   await gm.getByTitle('Switch to The Counting House').click()
   await see(gm, btn(gm, 'Open door 1'))
@@ -2135,7 +2171,7 @@ test('corner editing follows connected edges and passing a torch keeps its custo
   await action(gm, 'Resume all torches')
   await see(gm, btn(gm, 'Pause timer for Brom Ironhide'))
   await close(gm)
-  await gm.getByTitle('Switch campaign').click()
+  await campaigns(gm)
   const download = gm.waitForEvent('download')
   await action(gm, 'Export current')
   const doc = JSON.parse((await readFile(await (await download).path())).toString())
@@ -2298,7 +2334,7 @@ test('dragging a wide door on a sloping wall cuts an opening along the actual wa
 
 test('automatic and new character placement avoid a wall through the center of the board', async () => {
   const gm = await make()
-  await press(gm, 'Scenes')
+  await showTab(gm, 'Scenes')
   await action(gm, 'New map')
   await named(gm, 'Columns').fill('21')
   await named(gm, 'Rows').fill('14')
@@ -2346,12 +2382,12 @@ test('The Dawn Thief imports as a separate offline adventure and presents handou
     return route.abort()
   })
   await gm.goto('http://127.0.0.1:37832/Adventure-Frame.html')
-  await gm.getByTitle('Switch campaign').click()
+  await campaigns(gm)
   await dialog(gm).locator('input[type=file]').setInputFiles('examples/The-Dawn-Thief.adventure.json')
   await checkText(gm.locator('.campaign'), 'The Dawn Thief')
   await see(gm, btn(gm, 'Open door 5'))
-  await press(gm, 'Journal')
-  await dialog(gm).getByText('Embers Beneath the Sea', { exact: true }).click()
+  await showTab(gm, 'Journal')
+  await panel(gm).getByText('Embers Beneath the Sea', { exact: true }).click()
   const intro = await named(gm, 'Private scene notes').inputValue()
   assert.match(intro, /THE DAWN THIEF/)
   assert.match(intro, /Liv Reed/)
@@ -2376,8 +2412,8 @@ test('The Dawn Thief imports as a separate offline adventure and presents handou
   assert.equal(await display.locator('.token-burn').count(), 1)
   await action(gm, 'Reset')
   await close(gm)
-  await press(gm, 'Journal')
-  await dialog(gm).getByText('The Lighthouse Letter', { exact: true }).click()
+  await showTab(gm, 'Journal')
+  await panel(gm).getByText('The Lighthouse Letter', { exact: true }).click()
   await action(gm, 'Show to players')
   await checkText(display.locator('body'), 'Dear Liv')
   assert.ok(!(await display.locator('body').innerText()).includes('THE DAWN THIEF'))
@@ -2394,14 +2430,14 @@ test('The Dawn Thief imports as a separate offline adventure and presents handou
     ['The Salt Chapel', 'chapel'],
     ['The Nine Stones', 'forest'],
   ]) {
-    await press(gm, 'Scenes')
+    await showTab(gm, 'Scenes')
     await gm.getByTitle('Switch to ' + name).click()
     await checkText(display.locator('body'), name)
     await display.waitForFunction(() => document.querySelector('.battle-art')?.naturalWidth > 0)
     assert.equal(await display.locator('.map-token').count(), 4)
     await snap(display, 'dawn-' + label)
   }
-  await gm.getByTitle('Switch campaign').click()
+  await campaigns(gm)
   await checkText(dialog(gm), 'The Shattered Crown')
   await checkText(dialog(gm), 'The Dawn Thief')
   assert.deepEqual(unexpected, [])
@@ -2456,7 +2492,7 @@ test('TV grid keeps physical scale across windows, resolutions, scenes and ruler
     async () => !(await tv.locator('.ruler-guide').count()),
     'Guide hidden after calibration',
   )
-  await press(gm, 'Scenes')
+  await showTab(gm, 'Scenes')
   await gm.getByTitle('Switch to Whisperwood').click()
   await press(gm, 'Battle map')
   await see(tv, tv.locator('.plane'))
@@ -2573,11 +2609,11 @@ test('scene editor stages private settings, grid opacity and atmospheric cues wi
   assert.equal(await opacity(gm), 0)
   await press(gm, 'Undo map change')
   assert.equal(await opacity(gm), 0.76)
-  await press(gm, 'Scenes')
+  await showTab(gm, 'Scenes')
   await gm.getByTitle('Switch to Whisperwood').click()
   await press(gm, 'Battle map')
   assert.equal(await opacity(gm), 0.4)
-  await press(gm, 'Scenes')
+  await showTab(gm, 'Scenes')
   await gm.getByTitle('Switch to Emberfall Keep').click()
   assert.equal(await opacity(gm), 0.76)
   await press(gm, 'Scene settings')
@@ -2590,7 +2626,9 @@ test('end combat stops the shared turn and hiding the pane leaves the player rib
   const gm = await make()
   const tv = await popup(gm)
   await close(gm)
-  await press(gm, 'Hide combat pane')
+  await press(gm, 'Initiative options')
+  await action(gm, 'Hide combat pane')
+  await close(gm)
   assert.equal(await gm.locator('.order-row').count(), 0)
   await see(tv, tv.locator('.member.current'))
   await press(gm, 'Show combat pane')
@@ -2606,7 +2644,7 @@ test('end combat stops the shared turn and hiding the pane leaves the player rib
 })
 test('English starter opens directly, Shadowdark resumes the saved crawl after combat, reload and a changed roster', async () => {
   const gm = await make(1440, 940)
-  await gm.getByTitle('Switch campaign').click()
+  await campaigns(gm)
   await action(gm, 'Play The Dawn Thief')
   await see(gm, gm.locator('.phase-crawl'))
   await checkText(gm.locator('.order-row.active'), 'Liv Reed')
@@ -2664,7 +2702,7 @@ test('GM free move bypasses wall and snap for the host only, with keyboard suppo
   await btn(gm, 'Lyra Ashwood token').press('ArrowLeft')
   await btn(gm, 'Lyra Ashwood token').press('ArrowLeft')
   assert.equal(await locationInCells(gm, 'Lyra Ashwood'), 9.2)
-  await press(gm, 'Scenes')
+  await showTab(gm, 'Scenes')
   await gm.getByTitle('Switch to Whisperwood').click()
   await press(gm, 'Battle map')
   await press(gm, 'Token tools')
@@ -2726,7 +2764,7 @@ test('in-flight campaign saves preserve media added, renamed and restored during
 })
 test('file library imports bulk assets, moves folders, finds tags, pins favorites and transfers character sheets', async () => {
   const gm = await make(1480, 945)
-  await press(gm, 'Files')
+  await menuItem(gm, 'Files')
   await action(gm, 'New folder')
   await named(gm, 'Folder name').fill('Winter Court')
   await action(gm, 'Create folder')
@@ -2803,7 +2841,7 @@ test('file library imports bulk assets, moves folders, finds tags, pins favorite
   await close(gm)
   await gm.waitForTimeout(370)
   await gm.reload()
-  await press(gm, 'Files')
+  await menuItem(gm, 'Files')
   await action(gm, 'Open folder Winter Court')
   await action(gm, 'Open folder Dispatches')
   await action(gm, 'Select Raven crest')
@@ -2854,11 +2892,11 @@ test('animated torch texture is clipped, steady at rest in battery mode, speed a
   assert.ok(await tv.locator('.token-burn').count())
   await clicks(gm, 'Animate torchlight')
   await close(gm)
-  await press(gm, 'Settings')
+  await menuItem(gm, 'Settings')
   await action(gm, 'OSR Ink')
   await close(gm)
   await snap(gm, 'osr-ink')
-  await press(gm, 'Settings')
+  await menuItem(gm, 'Settings')
   await dialog(gm).getByText('Performance', { exact: true }).click()
   await action(gm, 'Battery')
   await close(gm)
@@ -2953,7 +2991,7 @@ test('scene, file, projector, seating and performance controls fit narrow phones
       if (result.length) issues.push([width, name, result])
       if (width === 320 || result.length) await snap(gm, 'compact-' + name + '-' + width)
     }
-    await press(gm, 'Scenes')
+    await showTab(gm, 'Scenes')
     await action(gm, 'Scene settings')
     await check('scene')
     for (const tab of ['Map', 'Lighting', 'Sound', 'Notes']) {
@@ -2963,7 +3001,7 @@ test('scene, file, projector, seating and performance controls fit narrow phones
     }
     await action(gm, 'Cancel')
     await close(gm)
-    await press(gm, 'Files')
+    await menuItem(gm, 'Files')
     await check('files')
     await action(gm, 'Select Lyra Ashwood')
     await check('sheet')
@@ -2979,12 +3017,12 @@ test('scene, file, projector, seating and performance controls fit narrow phones
     await action(gm, 'Map position')
     await btn(gm, 'Choose TV map center').click({ trial: true })
     await close(gm)
-    await press(gm, 'Settings')
+    await menuItem(gm, 'Settings')
     await action(gm, 'OSR Ink')
     await dialog(gm).getByText('Performance', { exact: true }).click()
     await check('performance')
     await action(gm, 'Done')
-    await close(gm)
+    await press(gm.getByRole('dialog', { name: 'Settings', exact: true }), 'Close')
   }
   assert.deepEqual(issues, [])
   await gm.context().close()
@@ -3071,7 +3109,7 @@ test('grid opacity is baked into torchlit online views and never clears darkness
 
 test('The Dawn Thief hybrid handoff with one projector, four assigned guests and one GM', async () => {
   const gm = await make(1440, 900)
-  await gm.getByTitle('Switch campaign').click()
+  await campaigns(gm)
   await dialog(gm).locator('input[type=file]').setInputFiles('examples/The-Dawn-Thief.adventure.json')
   await checkText(gm.locator('.campaign'), 'The Dawn Thief')
   await mapCommand(gm, 'Lighting')
@@ -3095,7 +3133,7 @@ test('The Dawn Thief hybrid handoff with one projector, four assigned guests and
   const who = [gm, screen, players[0], players[3]]
   const namesForShot = ['gm', 'tv', 'liv', 'runa']
   for (const p of who.slice(2)) {
-    await press(p, 'Close panel')
+    await press(p, 'Collapse panel')
     await press(p, 'Zoom in')
     await press(p, 'Zoom in')
     await drag(p, p.locator('.board-box'), 0, -45)
@@ -3154,7 +3192,7 @@ test('map hints follow keyboard focus and a failed upload leaves the other selec
   await gm.keyboard.press('Enter')
   assert.equal(await btn(gm, 'Measure distance').getAttribute('aria-pressed'), 'true')
   assert.equal(await gm.locator('.tool-tip').count(), 0)
-  await press(gm, 'Files')
+  await menuItem(gm, 'Files')
   await named(gm, 'Import files file').setInputFiles([
     { name: 'One.txt', mimeType: 'text/plain', buffer: Buffer.from('First note') },
     { name: 'Wrong format.pdf', mimeType: 'application/pdf', buffer: Buffer.from('A disguised file') },
@@ -3314,12 +3352,12 @@ test('hidden tokens have no online control, initiative, seat, light or personal 
   await see(gm, btn(gm, 'Reveal token for Theron Vale'))
   await action(gm, 'Hide token for Lyra Ashwood')
   await close(gm)
-  await press(gm, 'Scenes')
+  await showTab(gm, 'Scenes')
   await gm.getByTitle('Switch to Emberfall Keep').click()
   await press(gm, 'Battle map')
   await see(p, p.locator('.map-token.owned'))
   assert.equal(await gm.locator('.map-token[data-concealed=true]').count(), 0)
-  await press(gm, 'Scenes')
+  await showTab(gm, 'Scenes')
   await gm.getByTitle('Switch to The Ember Vault').click()
   await eventually(
     async () => (await gm.locator('.map-token[data-concealed=true]').count()) === 2,
@@ -3421,7 +3459,7 @@ test('private uploads reach only the permitted screen as clipped map pixels and 
     assert.equal(raw.includes(id), false)
     assert.equal(raw.includes(original), false)
   }
-  await press(gm, 'Files')
+  await menuItem(gm, 'Files')
   await action(gm, 'Select Secret vault')
   assert.ok(await btn(gm, 'Delete file').isDisabled())
   await action(gm, 'Place on map')
@@ -3573,7 +3611,7 @@ test('the GM radial token HUD changes HP, conditions, visibility and a torch wit
 })
 test('the token wheel stays usable against screen edges, respects Shadowdark torch time and fits narrow screens', async () => {
   const gm = await make(1220, 835)
-  await gm.getByTitle('Switch campaign').click()
+  await campaigns(gm)
   await action(gm, 'Play The Dawn Thief')
   await see(gm, btn(gm, 'Liv Reed token'))
   const ring = await tokenWheel(gm, 'Liv Reed')
@@ -3894,10 +3932,10 @@ test('long press opens token actions on touch and the mobile pause and pan contr
 
 test('torch clocks, camera cues and pause stay usable in the Shadowdark and OSR layouts', async () => {
   const gm = await make(1420, 890)
-  await gm.getByTitle('Switch campaign').click()
+  await campaigns(gm)
   await action(gm, 'Play The Dawn Thief')
   await see(gm, btn(gm, 'Liv Reed token'))
-  await press(gm, 'Settings')
+  await menuItem(gm, 'Settings')
   await action(gm, 'OSR Ink')
   await close(gm)
   await gm.keyboard.press('Space')
@@ -3951,7 +3989,7 @@ test('torch clocks, camera cues and pause stay usable in the Shadowdark and OSR 
   await close(gm)
   const player = await guest(await asHost(gm), 'Ivy')
   await close(gm)
-  await press(player, 'Close panel')
+  await press(player, 'Collapse panel')
   await see(player, player.locator('.movement-notice'))
   for (const page of [tv, player]) {
     for (const [width, height] of [
@@ -4181,7 +4219,7 @@ test('hard lock captures a followed token and lets the GM direct only the hosted
   await shiftMap(gm, 6.5, 8.5)
   await centered(p, 6.5 / 21, 8.5 / 14)
   assert.deepEqual(await tv.locator('.plane').boundingBox(), before)
-  await press(gm, 'Settings')
+  await menuItem(gm, 'Settings')
   await action(gm, 'Table')
   await dialog(gm)
     .getByRole('button', { name: /Player display/ })
@@ -4455,7 +4493,7 @@ async function offlineTable(t, device = {}) {
 }
 test('offline Digital Table carries a timed torch through a door, combat and back to the same crawl', async t => {
   const { ctx, gm, unexpected } = await offlineTable(t)
-  await gm.getByTitle('Switch campaign').click()
+  await campaigns(gm)
   await action(gm, 'Play The Dawn Thief')
   await see(gm, gm.locator('.phase-crawl'))
   // Isolate live light from previously explored ground and the second lamp.
@@ -4857,7 +4895,7 @@ test('grouped tools open next to Pan and Ruler and the GM can restore the classi
   assert.equal(await drawer.count(), 0)
   assert.equal(await btn(tools, 'Measure distance').getAttribute('aria-pressed'), 'true')
   await press(gm, 'Move tokens and pan')
-  await press(gm, 'Settings')
+  await menuItem(gm, 'Settings')
   await clicks(gm, 'Group map tools')
   await close(gm)
   await see(gm, btn(tools, 'More map tools'))
@@ -4870,7 +4908,7 @@ test('grouped tools open next to Pan and Ruler and the GM can restore the classi
   await mapCommand(gm, 'Walls')
   await see(gm, btn(gm, 'Finish walls'))
   await press(gm, 'Finish walls')
-  await press(gm, 'Settings')
+  await menuItem(gm, 'Settings')
   await clicks(gm, 'Group map tools')
   await close(gm)
   await see(gm, btn(tools, 'Walls'))
@@ -4979,6 +5017,7 @@ test('touch lighting keeps drafts private on cancel and moves a cone without pla
   await p.goto(root)
   const tap = name => btn(p, name).first().tap()
   await tap('Battle map')
+  await tap('Table menu')
   await tap('Settings')
   await tap('OSR Ink')
   await tap('Close')
@@ -5316,12 +5355,12 @@ test('stationary light and carried light update independently during movement, m
   )
   await press(gm, 'Undo map change')
   await eventually(async () => (await lampSpot()) > 100, 'Undo relights the map light')
-  await press(gm, 'Scenes')
+  await showTab(gm, 'Scenes')
   await gm.getByTitle('Switch to Whisperwood').click()
   await press(gm, 'Battle map')
   await press(gm, 'Lights')
   assert.equal(await gm.locator('[data-map-light]').count(), 0)
-  await press(gm, 'Scenes')
+  await showTab(gm, 'Scenes')
   await gm.getByTitle('Switch to Emberfall Keep').click()
   await press(gm, 'Battle map')
   await press(gm, 'Lights')
@@ -5334,10 +5373,14 @@ test('stationary light and carried light update independently during movement, m
 
 import expeditionTests from './expedition.mjs'
 import hexTests from './hex-tools.mjs'
-for (const install of [expeditionTests, hexTests])
+import deskTests from './desk.mjs'
+for (const install of [expeditionTests, hexTests, deskTests])
   install({
     offlineTable,
     make,
+    showTab,
+    campaigns,
+    panel,
     press,
     btn,
     see,

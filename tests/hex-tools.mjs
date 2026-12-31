@@ -190,6 +190,9 @@ async function printedMap(gm) {
 
 export default function hexTests({
   offlineTable,
+  showTab,
+  campaigns,
+  panel,
   press,
   btn,
   see,
@@ -208,7 +211,7 @@ export default function hexTests({
   drag,
 }) {
   async function exportGame(gm) {
-    await gm.getByTitle('Switch campaign').click()
+    await campaigns(gm)
     const file = gm.waitForEvent('download')
     await action(gm, 'Export current')
     const bytes = await readFile(await (await file).path())
@@ -221,7 +224,7 @@ export default function hexTests({
   }
   const row = 1 / Math.sqrt(3) + Math.sqrt(3) * 4
   const begin = async gm => {
-    await press(gm, 'Travel')
+    await showTab(gm, 'Travel')
     await action(gm, 'Hex travel')
     await action(gm, 'Start hex travel')
     await see(gm, btn(gm, 'Cycle hexes'))
@@ -245,7 +248,7 @@ export default function hexTests({
           window.hexFrames.push(e.data.frame.board.hex)
       })
     })
-    await press(gm, 'Move travel party')
+    await press(gm, 'Party pin')
     assert.equal(await named(gm, 'Record route').getAttribute('aria-checked'), 'false')
     await boardAction(gm, 5.5, row)
     await boardAction(gm, 8.5, row)
@@ -286,11 +289,11 @@ export default function hexTests({
     assert.ok(frames.some(h => h.route.length === 0))
     await press(gm, 'Undo map change')
     await see(tv, tv.locator('.travel-pin'))
-    await press(gm, 'Move travel party')
+    await press(gm, 'Party pin')
     await press(gm, 'Remove party pin')
     await tv.locator('.travel-pin').waitFor({ state: 'detached' })
     await press(gm, 'Finish hex travel')
-    await press(gm, 'Travel')
+    await showTab(gm, 'Travel')
     await action(gm, 'Hex travel')
     assert.equal(await btn(gm, 'Cycle hexes').getAttribute('aria-pressed'), 'true')
     assert.equal((await hexState(gm)).cells['4,8'], 'dim')
@@ -303,7 +306,7 @@ export default function hexTests({
     await begin(gm)
     await press(gm, 'Reveal hexes')
     await boardAction(gm, 4.5, row, 15.5, row)
-    await press(gm, 'Move travel party')
+    await press(gm, 'Party pin')
     await boardAction(gm, 5.5, row)
     await clicks(gm, 'Record route')
     await boardAction(gm, 8.5, row)
@@ -343,9 +346,9 @@ export default function hexTests({
     await gm.reload()
     await see(gm, gm.locator('.travel-pin'))
     assert.equal(await path.count(), 0)
-    await press(gm, 'Travel')
+    await showTab(gm, 'Travel')
     await action(gm, 'Hex travel')
-    await press(gm, 'Move travel party')
+    await press(gm, 'Party pin')
     await clicks(gm, 'Record route')
     await path.waitFor({ state: 'attached' })
     await checkText(gm.locator('.hex-hint'), '9 hexes · 54 mi')
@@ -408,7 +411,7 @@ export default function hexTests({
     const reverted = await data()
     assert.equal(reverted.hex, undefined)
     assert.equal(reverted.fog.length, 21 * 14)
-    await press(gm, 'Travel')
+    await showTab(gm, 'Travel')
     await action(gm, 'Hex travel')
     await clicks(gm, swap)
     await action(gm, 'Start hex travel')
@@ -432,7 +435,7 @@ export default function hexTests({
   test('overland • compact screens, vertical neighbors, pan between centers, rotation and drag corrections', async t => {
     const { gm, ctx, unexpected } = await offlineTable(t)
     t.after(() => ctx.close())
-    await press(gm, 'Travel')
+    await showTab(gm, 'Travel')
     await action(gm, 'Hex travel')
     await action(gm, 'Align to map')
     const panel = gm.locator('.hex-fit-window'),
@@ -494,7 +497,7 @@ export default function hexTests({
     assert.equal(h.orientation, 'flat')
     assert.ok(h.angle < -7 && h.angle > -10)
     assert.equal(h.stretch, 1.08)
-    await press(gm, 'Move travel party')
+    await press(gm, 'Party pin')
     await boardAction(gm, 8.5, 7)
     const saved = await hexState(gm)
     const b = { hex: saved, aspect: 1.5 }
@@ -506,7 +509,7 @@ export default function hexTests({
     // The player plate must use exactly the same rotated and stretched cells.
     const tv = await popup(gm)
     await action(gm, 'Done')
-    await press(gm, 'Travel')
+    await showTab(gm, 'Travel')
     await action(gm, 'Hex travel')
     await press(gm, 'Reveal hexes')
     await boardAction(gm, p.x * 21, p.y * 14)
@@ -526,13 +529,13 @@ export default function hexTests({
     await press(gm, 'Cover all')
     await press(gm, 'Reveal')
     await boardAction(gm, 7.5, 5.5)
-    await press(gm, 'Travel')
+    await showTab(gm, 'Travel')
     await action(gm, 'Hex travel')
     await checkText(dialog(gm), 'Square fog still hides parts')
     assert.equal(await named(gm, 'Replace full square fog with dark hexes').count(), 0)
     await clicks(gm, 'Record party route')
     await action(gm, 'Start hex travel')
-    await press(gm, 'Move travel party')
+    await press(gm, 'Party pin')
     await boardAction(gm, 6.5, row)
     await boardAction(gm, 8.5, row)
     const c = await exportGame(gm)
@@ -590,14 +593,14 @@ export default function hexTests({
     t.after(() => ctx.close())
     const tv = await popup(gm)
     await action(gm, 'Done')
-    await press(gm, 'Scenes')
+    await showTab(gm, 'Scenes')
     await action(gm, 'Add scene')
     await named(gm, 'Scene name').fill('The Long Road')
     await action(gm, 'Dark')
     await action(gm, 'Map')
     await printedMap(gm)
     await action(gm, 'Create scene')
-    await press(gm, 'Travel')
+    await showTab(gm, 'Travel')
     await action(gm, 'Hex travel')
     await action(gm, 'Align to map')
     const art = gm.locator('.hex-fit-art')
@@ -625,7 +628,7 @@ export default function hexTests({
     await press(gm, 'Reveal hexes')
     await line(1, 6, 9)
     await line(3, 5, 9)
-    await press(gm, 'Move travel party')
+    await press(gm, 'Party pin')
     await touch(4, 6)
     await see(tv, tv.locator('.travel-pin'))
     await gm.mouse.move(50, 32)
@@ -700,7 +703,7 @@ export default function hexTests({
     await action(gm, 'Done')
     const before = await tv.locator('.plane').boundingBox()
     const original = await tv.locator('.battle-art').getAttribute('src')
-    await press(gm, 'Travel')
+    await showTab(gm, 'Travel')
     await action(gm, 'Hex travel')
     await action(gm, 'Align to map')
     const panel = gm.locator('.hex-fit-window'),
@@ -770,7 +773,7 @@ export default function hexTests({
       'The printed center is exposed',
     )
     assert.ok((await pixels(tv, ((x - 47) * 21) / 1224, (y * 14) / 788))[0] < 28, 'Neighbor stays hidden')
-    await press(gm, 'Move travel party')
+    await press(gm, 'Party pin')
     await touch()
     await see(tv, tv.locator('.travel-pin'))
     const bounds = await tv.locator('.plane').boundingBox(),

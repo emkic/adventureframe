@@ -61,6 +61,7 @@ const modes: [VisionMode, string, LucideIcon, string][] = [
 ]
 export function preview(id = '*') {
   ui.assetDraft = null
+  ui.mobile = false
   ui.eyes = id
   if (game.view !== 'board') {
     game.view = 'board'

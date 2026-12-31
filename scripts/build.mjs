@@ -21,12 +21,9 @@ for (const mod of ['preact', 'lucide-preact', 'uqr'])
 await writeFile('dist/notices.txt', licenses)
 const files = await readdir('src')
 let css = ''
-for (const sheet of [
-  'theme.css',
-  ...files.filter(f => f.endsWith('.css') && !['theme.css', 'responsive.css', 'workspace.css'].includes(f)),
-  'responsive.css',
-  'workspace.css',
-]) {
+const last = ['responsive.css', 'workspace.css', 'desk.css', 'desk-map.css']
+const base = files.filter(f => f.endsWith('.css') && f !== 'theme.css' && !last.includes(f))
+for (const sheet of ['theme.css', ...base, ...last]) {
   css += (await read('src/' + sheet)) + '\n'
 }
 css = (await transform(css, { loader: 'css', minify: true, target: 'es2022' })).code

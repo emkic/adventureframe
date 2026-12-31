@@ -130,10 +130,10 @@
     ]
   ],
   [
-    "Party",
+    "Party pin",
     "Place the party pin",
     [
-      "In <b>Party</b>, click a revealed hex to mark the party’s location. Click another to move the same pin. Use <b>Remove pin</b> to lift it.",
+      "In <b>Party pin</b>, click a revealed hex to mark the party’s location. Click another to move the same pin. Use <b>Remove pin</b> to lift it.",
       "For a trail, turn on <b>Record route</b> and click each new stop. Drag a numbered stop to move it. <b>Back</b> removes the last one.",
       "In <b>Edit route</b>, choose <b>Move</b> or <b>Insert after</b>, then click a hex. Use the bin to remove a stop. The pin follows the last stop."
     ],
@@ -259,7 +259,7 @@
     "Rainmoot Crossing",
     [
       "<a href=\"@@practice@@\" download=\"Rainmoot-Crossing.adventure.json\">Save Rainmoot Crossing</a>",
-      "Click the campaign name and choose <b>Import backup</b>. Open the file. Choose <b>Travel → Hex travel → Reveal</b> and drag across the east bank. Use <b>Party</b> to cross the river, then choose <b>Done</b>.",
+      "Click the campaign name and choose <b>Import backup</b>. Open the file. Choose <b>Travel → Hex travel → Reveal</b> and drag across the east bank. Use <b>Party pin</b> to cross the river, then choose <b>Done</b>.",
       "Open <b>Scenes → The Willow Ring</b>. In <b>Travel → Resume camp</b>, try entering 18 for Firewood first, then for the other tasks. Select <b>Share progress</b>, run both watches and finish the night.",
       "Open <b>Scenes → The Bell Abbey</b>. Right-click the gate in the south wall. Turn off Secret and Locked, turn on Open and save."
     ],

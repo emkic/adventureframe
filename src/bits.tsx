@@ -98,6 +98,55 @@ export function Face({
     />
   )
 }
+export function usePanelSearch(name: keyof typeof ui.panels.searches, inline = true) {
+  const [text, set] = useState(inline ? ui.panels.searches[name] : name === 'group' ? 'All' : '')
+  return [
+    text,
+    (value: string) => {
+      if (inline) ui.panels.searches[name] = value
+      set(value)
+    },
+  ] as const
+}
+export function PanelPage({
+  title,
+  children,
+  cls = '',
+  footer,
+  remember,
+}: {
+  remember?: keyof typeof ui.panels.scroll
+  title: string
+  children: ComponentChildren
+  cls?: string
+  footer?: ComponentChildren
+}) {
+  const body = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (remember && body.current) body.current.scrollTop = ui.panels.scroll[remember]
+  }, [remember])
+  return (
+    <section class={'panel-page ' + cls} aria-label={title}>
+      <header class="panel-title">
+        <h2>{title}</h2>
+      </header>
+      <div
+        class="panel-body"
+        ref={body}
+        onScroll={
+          remember
+            ? e => {
+                ui.panels.scroll[remember] = e.currentTarget.scrollTop
+              }
+            : undefined
+        }
+      >
+        {children}
+      </div>
+      {footer && <footer class="panel-foot">{footer}</footer>}
+    </section>
+  )
+}
 export function Modal({
   title,
   children,

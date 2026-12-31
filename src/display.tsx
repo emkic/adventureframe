@@ -567,22 +567,40 @@ export function TurnRibbon({
 }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const el = ref.current?.querySelector<HTMLElement>('.current')
-    if (el && ref.current)
-      ref.current.scrollLeft = el.offsetLeft - ref.current.clientWidth / 2 + el.clientWidth / 2
-  }, [f.active, f.order.length])
+    const list = ref.current
+    const el = list?.querySelector<HTMLElement>('.current')
+    if (!list || !el) return
+    const follow = () => {
+      list.scrollLeft = el.offsetLeft - (list.clientWidth - el.clientWidth) / 2
+    }
+    follow()
+    if (!small) return
+    const observer = new ResizeObserver(follow)
+    observer.observe(list)
+    return () => observer.disconnect()
+  }, [small, f.active, f.order.length])
   return (
     <div class={'ribbon ' + (small ? 'compact' : '')}>
       <div class="round-label">
         {f.phase === 'crawl' ? <Flame size={18} /> : <Swords size={18} />}
         {f.phase === 'crawl' ? 'Crawl' : 'Round'} {f.round}
       </div>
-      <div class="ribbon-list" ref={ref}>
+      <div
+        class="ribbon-list"
+        ref={ref}
+        tabIndex={small ? 0 : undefined}
+        role={small ? 'region' : undefined}
+        aria-label={small ? 'Turn order' : undefined}
+      >
         {f.order.map(id => {
           const a = f.people.find(p => p.id === id)
           return (
             a && (
-              <div class={'member ' + (id === f.active ? 'current' : '')} key={a.id}>
+              <div
+                class={'member ' + (id === f.active ? 'current' : '')}
+                key={a.id}
+                aria-current={id === f.active ? 'step' : undefined}
+              >
                 <img alt="" class="portrait" src={src(a.portrait)} />
                 <div>
                   <strong>{a.name}</strong>

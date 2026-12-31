@@ -39,9 +39,10 @@ import { lockTable, placementPieces, type Reposition } from './tabletop'
 import { storeHandouts, autoLayout, type Handout, type HandoutLayout } from './handouts'
 
 export let game: Campaign
+export type PanelName = 'Turns' | 'Scenes' | 'Party' | 'Journal' | 'Travel' | 'Dice' | 'Audio' | 'Chat'
 export type Menu =
+  | 'finder'
   | 'campaigns'
-  | 'travel'
   | 'hexTravel'
   | 'hexRoute'
   | 'camp'
@@ -49,7 +50,6 @@ export type Menu =
   | 'announcement'
   | 'files'
   | 'performance'
-  | 'scenes'
   | 'editScene'
   | 'newScene'
   | 'newMap'
@@ -57,11 +57,8 @@ export type Menu =
   | 'actor'
   | 'newActor'
   | 'quick'
-  | 'journal'
   | 'note'
   | 'newNote'
-  | 'dice'
-  | 'audio'
   | 'systems'
   | 'settings'
   | 'help'
@@ -89,6 +86,15 @@ export type Menu =
   | 'cues'
   | 'encounters'
 export type Page = { name: Menu; id: string }
+// Local to this visit. No filters, drafts or positions in saves or player frames.
+function newPanelState() {
+  return {
+    searches: { Scenes: '', Party: '', Journal: '', group: 'All' },
+    scroll: { Scenes: 0, Party: 0, Journal: 0 },
+    Audio: 'Music',
+    Dice: 'Roll',
+  }
+}
 export const ui = {
   stack: [] as Page[],
   announcing: false,
@@ -99,6 +105,10 @@ export const ui = {
   focused: false,
   mobile: false,
   sidebarHidden: false,
+  panel: 'Turns' as PanelName,
+  panels: newPanelState(),
+  privateRoll: false,
+  mapTool: null as null | { scene: string; tool: import('./map-tools').Tool; party?: boolean },
   calibrate: false,
   handoutSession: '',
   reposition: null as Reposition | null,
@@ -115,7 +125,6 @@ export const ui = {
   hideNewAssets: false,
   hideNewTokens: false,
   wallEditor: '',
-  hexEditor: '',
   stopEdit: null as StopEdit | null,
   lightDefaults: null as LightSettings | null,
   roll: null as Entry | null,
@@ -174,6 +183,34 @@ export function back() {
 }
 export function close() {
   ui.stack = []
+  refresh()
+}
+// Only the large editors use the dialog stack. A panel can stay beside a live map.
+export function showPanel(panel: PanelName, subpanel = '') {
+  ui.stack = []
+  ui.focused = false
+  ui.mobile = innerWidth <= 850
+  ui.sidebarHidden = false
+  ui.panel = panel
+  if (subpanel && (panel === 'Audio' || panel === 'Dice')) ui.panels[panel] = subpanel
+  refresh()
+}
+// An editor may be launched from the scene artwork, before the map is mounted.
+// The GM map consumes this once. A scene or campaign change clears the request.
+export function selectMapTool(tool: import('./map-tools').Tool, party = false) {
+  ui.eyes = ui.placement = ''
+  ui.assetDraft = null
+  ui.stopEdit = null
+  ui.mobile = false
+  ui.mapTool = { scene: game.scene, tool, party }
+  const switched = game.view !== 'board'
+  game.view = 'board'
+  close()
+  if (switched) change()
+}
+export function hidePanel() {
+  ui.mobile = false
+  if (innerWidth > 850) ui.sidebarHidden = true
   refresh()
 }
 export function confirm(title: string, message: string, label: string, perform: () => void) {
@@ -271,6 +308,9 @@ export async function switchGame(target: Campaign | string) {
     ui.roll = null
     ui.mobile = false
     ui.sidebarHidden = false
+    ui.panel = 'Turns'
+    ui.panels = newPanelState()
+    ui.privateRoll = false
     clearHistory()
     change()
     toast('Opened ' + c.name)
@@ -294,6 +334,7 @@ export function chooseScene(
   id: string,
   view: 'art' | 'board' = game.scenes.find(s => s.id === id)?.mapFirst ? 'board' : 'art',
 ) {
+  ui.mobile = false
   if (id === game.scene && game.view === view && !inHandout()) {
     close()
     return
@@ -406,7 +447,10 @@ export function placeOnMap(id: string) {
   ui.assetDraft = null
   ui.placement = id
   ui.eyes = ''
-  if (id) game.view = 'board'
+  if (id) {
+    ui.mobile = false
+    game.view = 'board'
+  }
   close()
   if (id) change()
 }
@@ -472,7 +516,7 @@ export function setTurn(delta: number) {
 }
 export const history = { undo: [] as Board[], redo: [] as Board[] }
 export function clearHistory() {
-  ui.hexEditor = ''
+  ui.mapTool = null
   ui.stopEdit = null
   ui.lightDefaults = null
   ui.assetDraft = null

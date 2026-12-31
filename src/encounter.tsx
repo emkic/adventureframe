@@ -61,19 +61,34 @@ import {
   setTurn,
   toast,
 } from './state'
-import { Button, CheckLine, Face, Field, IconBtn, Modal, Num, Picker, Section, Tabs } from './bits'
+import {
+  Button,
+  CheckLine,
+  Face,
+  Field,
+  IconBtn,
+  Modal,
+  PanelPage,
+  usePanelSearch,
+  Num,
+  Picker,
+  Section,
+  Tabs,
+} from './bits'
 import { ArtLibrary } from './library'
 
-export function Party() {
-  const [q, set] = useState(''),
-    [filter, pick] = useState('All')
+export function Party({ inline = false }: { inline?: boolean }) {
+  const Frame = inline ? PanelPage : Modal
+  const [q, set] = usePanelSearch('Party', inline),
+    [filter, pick] = usePanelSearch('group', inline)
   const actors = game.actors.filter(
     a =>
       (a.name + ' ' + a.title).toLowerCase().includes(q.toLowerCase()) &&
       (filter === 'All' || (filter === 'Enemies') === (a.kind === 'Enemy')),
   )
   return (
-    <Modal
+    <Frame
+      remember="Party"
       title="Party & creatures"
       icon={UsersRound}
       footer={
@@ -133,7 +148,7 @@ export function Party() {
         </small>
       )}
       <small>Open a character to edit their sheet. Crossed swords indicate who is in initiative.</small>
-    </Modal>
+    </Frame>
   )
 }
 export function NewActor({ from }: { from: string }) {

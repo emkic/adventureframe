@@ -2,10 +2,10 @@ import { enterHexes } from './hex-travel'
 import { recording } from './journey'
 import { journeyLabel, journeyLength } from './hex'
 import { advanceDay, watchName } from './camp'
-import { Tent, Hexagon, CalendarDays, ChevronRight, Compass, EyeOff } from 'lucide-preact'
-import { Modal, Picker, Button } from './bits'
+import { Tent, Hexagon, CalendarDays, ChevronRight, EyeOff } from 'lucide-preact'
+import { PanelPage, Picker, Button } from './bits'
 import { dangerLevels, calendarLabel, stepDate, type Danger } from './almanac'
-import { back, change, game, open, scene } from './state'
+import { change, game, open, scene } from './state'
 
 export function DangerPicker({ value, set }: { value?: Danger; set: (level?: Danger) => void }) {
   return (
@@ -23,12 +23,7 @@ export function TravelMenu() {
     camp = game.camp,
     c = game.calendar
   return (
-    <Modal
-      title="Travel & time"
-      icon={Compass}
-      cls="travel-menu"
-      footer={<Button label="Done" primary click={back} />}
-    >
+    <PanelPage title="Travel & time" cls="travel-menu">
       <div class="journey-heading">
         <small>Current scene</small>
         <h3>{s.name}</h3>
@@ -50,8 +45,8 @@ export function TravelMenu() {
           <small>
             {s.board.hex?.active
               ? recording(s.board.hex) && s.board.hex.route.length > 1
-                ? journeyLabel(journeyLength(s.board.hex.route), s.board.hex) + ' · Open the map'
-                : 'Cycle cover or place the party'
+                ? journeyLabel(journeyLength(s.board.hex.route), s.board.hex) + ' · Route on'
+                : 'Cycle cover, align or place the party pin'
               : 'Align a grid and explore the map'}
           </small>
         </div>
@@ -102,6 +97,6 @@ export function TravelMenu() {
           />
         )}
       </div>
-    </Modal>
+    </PanelPage>
   )
 }

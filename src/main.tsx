@@ -5,10 +5,13 @@ import { Files } from './files'
 import { CalendarMenu } from './calendar'
 import { HexSetup, RouteEditor } from './hex-travel'
 import { Camping } from './camping'
-import { TravelMenu } from './travel'
 import { AnnouncementEditor } from './announcements'
 import { Handouts } from './handout-editor'
-import { Header, Rail, Stage, Sidebar } from './table'
+import { Stage } from './table'
+import { Header } from './topbar'
+import { GMDesk } from './gm-desk'
+import { useSmallTable } from './desk'
+import { Finder } from './finder'
 import { Sigil } from './bits'
 import { sounds, torchLeft } from './model'
 import { expireTorches } from './vision'
@@ -26,6 +29,7 @@ import {
   setTurn,
   setupSave,
   sheet,
+  showPanel,
   subscribe,
   toggleBlackout,
   toggleMovement,
@@ -33,7 +37,7 @@ import {
   ui,
   undo,
 } from './state'
-import { AudioMenu, DiceMenu, SceneCues } from './tools'
+import { SceneCues } from './tools'
 import { effect, playSceneCue, togglePlay } from './audio'
 import { AssetEditor, AssetLibrary } from './assets'
 import { BoardSettings, TokenManager, NewMap } from './map'
@@ -46,10 +50,8 @@ import {
   EditScene,
   Editor,
   Help,
-  Journal,
   Profile,
   Rename,
-  ScenesMenu,
   SettingsMenu,
   Weather,
 } from './library'
@@ -74,6 +76,8 @@ function Panel() {
   const { name, id } = page,
     a = actor(id)
   switch (name) {
+    case 'finder':
+      return <Finder />
     case 'assets':
       return <AssetLibrary initial={id} />
     case 'asset': {
@@ -90,8 +94,6 @@ function Panel() {
       return <HexSetup alignFirst={id === 'align'} />
     case 'hexRoute':
       return <RouteEditor />
-    case 'travel':
-      return <TravelMenu />
     case 'camp':
       return <Camping />
     case 'calendar':
@@ -102,8 +104,6 @@ function Panel() {
       return <Campaigns />
     case 'rename':
       return <Rename />
-    case 'scenes':
-      return <ScenesMenu />
     case 'editScene':
     case 'newScene':
       return <EditScene id={id} />
@@ -111,14 +111,8 @@ function Panel() {
       return <NewMap initial={id} />
     case 'atmosphere':
       return <Weather />
-    case 'audio':
-      return <AudioMenu initial={id} />
-    case 'dice':
-      return <DiceMenu />
     case 'cues':
       return <SceneCues />
-    case 'journal':
-      return <Journal />
     case 'note':
     case 'newNote':
       return <Editor id={id} />
@@ -145,7 +139,7 @@ function Panel() {
       return token && a ? <TokenLighting t={token} /> : <Lighting />
     }
     case 'boardSettings':
-      return <BoardSettings />
+      return <BoardSettings alignFirst={id === 'align'} />
     case 'tokens':
       return <TokenManager />
     case 'timer':
@@ -186,6 +180,7 @@ function onKey(e: KeyboardEvent) {
     (el instanceof Element && el.closest('input,textarea,select,[contenteditable]'))
   )
     return
+  if (e.key === ' ' && el instanceof Element && el.closest('.desk button,.table-menu button')) return
   if (e.repeat) {
     if (e.key === ' ' && !sheet() && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey)
       e.preventDefault()
@@ -206,6 +201,14 @@ function onKey(e: KeyboardEvent) {
       effect(sounds[Number(e.key) - 1])
     return
   }
+  if (
+    e.key === '/' ||
+    ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && !e.shiftKey && !e.altKey)
+  ) {
+    e.preventDefault()
+    open('finder')
+    return
+  }
   if (e.metaKey || e.ctrlKey) {
     if (game.view === 'board' && ['z', 'y'].includes(e.key.toLowerCase())) {
       e.preventDefault()
@@ -214,9 +217,18 @@ function onKey(e: KeyboardEvent) {
     return
   }
   if (e.altKey) return
+  if (/^[1-9]$/.test(e.key) && document.querySelector('.desk .sound-pads')) {
+    effect(sounds[Number(e.key) - 1])
+    return
+  }
   const key = e.key.toLowerCase()
   switch (key) {
     case 'escape':
+      if (ui.mobile) {
+        ui.mobile = false
+        refresh()
+        break
+      }
       if (ui.assetDraft) {
         ui.assetDraft = null
         refresh()
@@ -249,13 +261,13 @@ function onKey(e: KeyboardEvent) {
       selectScene(1)
       break
     case 'd':
-      open('dice')
+      showPanel('Dice', 'Roll')
       break
     case 'j':
-      open('journal')
+      showPanel('Journal')
       break
     case 's':
-      open('audio', 'Soundboard')
+      showPanel('Audio', 'Soundboard')
       break
     case 'k':
       void togglePlay()
@@ -269,6 +281,7 @@ function onKey(e: KeyboardEvent) {
       toggleBlackout()
       break
     case 'm':
+      ui.mobile = false
       game.view = game.view === 'board' ? 'art' : 'board'
       change()
       break
@@ -281,6 +294,10 @@ function onKey(e: KeyboardEvent) {
   e.preventDefault()
 }
 function Table() {
+  const small = useSmallTable()
+  useEffect(() => {
+    if (!small) ui.mobile = false
+  }, [small])
   useEffect(() => {
     window.addEventListener('keydown', onKey)
     const clock = setInterval(() => {
@@ -310,11 +327,10 @@ function Table() {
   const page = sheet()
   return (
     <>
-      <div class={'layout ' + (ui.focused ? 'focus' : '') + (ui.sidebarHidden ? ' panel-hidden' : '')}>
-        <Header />
-        <Stage />
-        <Sidebar />
-        <Rail />
+      <div class={'layout worktable ' + (ui.focused ? 'focus' : '')}>
+        {!ui.focused && <Header />}
+        <Stage covered={small && ui.mobile} />
+        {!ui.focused && <GMDesk key={game.id} small={small} />}
       </div>
       {!page && ui.toast && (
         <div class={'notice ' + (ui.error ? 'err' : '')} role="status">

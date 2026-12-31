@@ -657,7 +657,7 @@ export function newCampaign(name = 'The Shattered Crown', demo = true): Campaign
     round: 1,
     skipDown: false,
     autoCue: false,
-    dock: true,
+    dock: false,
     encounters: [],
     phase: demo ? 'combat' : 'idle',
     notes: demo

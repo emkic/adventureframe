@@ -59,6 +59,7 @@ import {
   open,
   refresh,
   scene,
+  selectMapTool,
   ui,
   toast,
   movementPaused,
@@ -69,13 +70,7 @@ import { quality } from './performance'
 export type HexTool = HexBrush | 'party'
 export function enterHexes() {
   if (!board().hex?.active) return open('hexTravel')
-  ui.hexEditor = scene().id
-  ui.placement = ui.eyes = ''
-  ui.assetDraft = null
-  ui.stopEdit = null
-  game.view = 'board'
-  close()
-  change()
+  selectMapTool('hex')
 }
 
 export function HexSetup({ alignFirst = false }: { alignFirst?: boolean }) {
@@ -114,7 +109,10 @@ export function HexSetup({ alignFirst = false }: { alignFirst?: boolean }) {
     if (canSwap && replace) b.fog = []
     b.grid = show
     ui.moveStamp = uid()
+    // Persist the edited grid even when we are already on the battle map.
+    game.view = 'board'
     enterHexes()
+    change()
   }
   if (aligning)
     return (
@@ -281,10 +279,10 @@ export function HexSetup({ alignFirst = false }: { alignFirst?: boolean }) {
         disabled={paused}
         hint={
           remember
-            ? 'Party adds stops. Only the GM sees the trail.'
+            ? 'Each move adds a stop. Only the GM sees the trail.'
             : draft.route.length && !remove
               ? 'Move a single pin. Your previous route stays saved and hidden.'
-              : 'Off by default. Party places one pin without a trail.'
+              : 'Off by default. Place one pin without a trail.'
         }
         set={record}
       />
@@ -355,7 +353,7 @@ export function HexSetup({ alignFirst = false }: { alignFirst?: boolean }) {
 }
 const tools = [
   ['cycle', Repeat, 'Cycle', 'Click a hex to cycle its cover. Drag to cycle each crossed hex once.'],
-  ['party', MapPin, 'Party', 'Place the party pin. Turn on Record route to connect stops.'],
+  ['party', MapPin, 'Party pin', 'Place the party pin. Turn on Record route to connect stops.'],
   ['dim', Contrast, 'Dim', 'Tint the map. Players can still see this terrain.'],
   ['opaque', Shield, 'Opaque', 'Cover with solid, outlined tiles.'],
   ['clear', Eye, 'Reveal', 'Remove hex cover. Square fog and lighting remain.'],
@@ -377,7 +375,8 @@ function toggleRecord(h: HexTravel) {
   const next = recordJourney(h, !recording(h))
   if (next === h) return toast('The route is full. Clear it or remove a stop first.')
   applyJourney(next)
-  if (!recording(next) && h.route.length) toast('Route hidden and saved. Party now moves one pin.')
+  if (!recording(next) && h.route.length)
+    toast('Route hidden and saved. Move the pin without adding stops.')
 }
 export function HexPalette({
   tool,
@@ -404,7 +403,7 @@ export function HexPalette({
           <button
             key={key}
             aria-pressed={key === tool}
-            aria-label={key === 'party' ? 'Move travel party' : name + ' hexes'}
+            aria-label={key === 'party' ? name : name + ' hexes'}
             title={hint}
             onClick={() => set(key)}
           >

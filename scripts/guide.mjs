@@ -11,7 +11,7 @@ if (!process.argv.includes('--captured')) {
     process.execPath,
     [
       '--test',
-      '--test-name-pattern=expedition •|overland •|grouped tools|offline wall building|fixed map lights|token vision limits|multiple handouts|display overview|a seating preview|focus keeps|The Dawn Thief hybrid handoff|map props can be placed|the GM radial token HUD|Shift-click and pan player view|imported grid traces|miniature seats|hard table lock|offline Digital Table',
+      '--test-name-pattern=desk •|expedition •|overland •|grouped tools|offline wall building|fixed map lights|token vision limits|multiple handouts|display overview|a seating preview|focus keeps|The Dawn Thief hybrid handoff|map props can be placed|the GM radial token HUD|Shift-click and pan player view|imported grid traces|miniature seats|hard table lock|offline Digital Table',
       'tests/browser.mjs',
     ],
     {
@@ -39,7 +39,7 @@ const fmt = s =>
     .replace(/\x60([^\x60]+)\x60/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-const ids = ['adventure', 'vault', 'map', 'light', 'sight', 'scene', 'tv', 'turns', 'files']
+const ids = ['table', 'adventure', 'vault', 'map', 'light', 'sight', 'scene', 'tv', 'turns', 'files']
 assert.equal(sections.length, ids.length)
 const file = 'The-Dawn-Thief.adventure.json'
 let contents = '',
@@ -47,7 +47,8 @@ let contents = '',
 for (const [index, source] of sections.entries()) {
   const [name, ...paragraphs] = source.trim().split('\n\n')
   const id = ids[index]
-  contents += '<a href="#' + id + '"><span>0' + (index + 1) + '</span>' + fmt(name) + '</a>\n'
+  contents +=
+    '<a href="#' + id + '"><span>' + String(index + 1).padStart(2, '0') + '</span>' + fmt(name) + '</a>\n'
   html += '<section id="' + id + '"><h2>' + fmt(name) + '</h2>'
   for (const p of paragraphs) {
     if (p.startsWith('|')) {
@@ -81,7 +82,7 @@ for (const [index, source] of sections.entries()) {
         '>'
     } else html += '<p>' + fmt(p) + '</p>'
   }
-  if (index === 0)
+  if (id === 'adventure')
     html +=
       '<a download="' +
       file +
@@ -89,6 +90,24 @@ for (const [index, source] of sections.entries()) {
       data('examples/' + file, 'application/json') +
       '"><span aria-hidden="true">⇩</span> Download The Dawn Thief</a>'
   const pair = {
+    table: [
+      ['desk-scene', 'GM table', 'Turns stays beside the scene. Click an initiative number to change it.'],
+      [
+        'desk-walls',
+        'Building on the map',
+        'Choose Walls at the left edge. Journal stays open on the right while you work.',
+      ],
+      [
+        'desk-search',
+        'Find a tool',
+        'Search for hexes. Choose the result that takes you straight to grid alignment.',
+      ],
+      [
+        'desk-player',
+        'Online player',
+        'Move and measure on the left. Check whispers, rolls and the chat audience on the right.',
+      ],
+    ],
     map: [
       [
         'grouped-tools',
@@ -285,7 +304,7 @@ for (const name of ['Workshop', 'Handouts', 'Expedition']) {
     crimson: values.crimson,
     title: expedition ? 'Travel and camp' : 'The Lantern Key',
     edition: expedition
-      ? '1.5 Preview 2 &nbsp; / &nbsp; Travel and camp'
+      ? '1.5 Preview 3 &nbsp; / &nbsp; Travel and camp'
       : 'Digital Table &nbsp; / &nbsp; Workshop',
     filename,
     save: expedition ? 'calendar' : 'practice map',

@@ -4,29 +4,17 @@ import {
   ArrowRight,
   ArrowDownWideNarrow,
   AudioLines,
-  BookOpen,
-  BookOpenText,
-  PanelRight,
-  FolderOpen,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  CircleHelp,
   CloudRain,
-  Compass,
   Ellipsis,
   EyeOff,
   Flame,
-  Globe,
-  Image,
   Images,
   Layers,
-  Library,
   Map,
-  Maximize,
-  Minimize,
   Monitor,
-  Megaphone,
   LockKeyhole,
   Moon,
   Sun,
@@ -34,19 +22,14 @@ import {
   Pause,
   Play,
   Plus,
-  Settings,
   SkipBack,
   SkipForward,
   SlidersHorizontal,
   Footprints,
   Flag,
-  PanelTopClose,
   PanelTopOpen,
-  Settings2,
   Swords,
   Trees,
-  Users,
-  UsersRound,
   Volume1,
   Volume2,
   VolumeX,
@@ -55,7 +38,6 @@ import {
   type LucideIcon,
 } from 'lucide-preact'
 import {
-  activeSystem,
   activeTurn,
   phase,
   clamp,
@@ -70,21 +52,17 @@ import {
   actor,
   change,
   chooseScene,
-  close,
   game,
   finishCombat,
   toggleTracker,
-  go,
   imageSrc,
   inHandout,
-  net,
   open,
-  refresh,
   scene,
   selectScene,
+  showPanel,
   setTurn,
   showHandout,
-  toggleBlackout,
   toggleMovement,
   ui,
 } from './state'
@@ -100,156 +78,18 @@ import {
   toggleMute,
   togglePlay,
 } from './audio'
-import { D20, Face, Gem, IconBtn, Sigil, Slider, TorchTime } from './bits'
+import { D20, Face, Gem, IconBtn, Slider, TorchTime } from './bits'
 import { Backdrop, RollToast, skyIcon, timeIcon } from './art'
 import { BattleMap } from './map'
 
-export function Header() {
-  const remote = !!net.room,
-    d = game.display
-  return (
-    <header class="topbar">
-      <button class="brand" onClick={() => open('campaigns')} title="My campaigns">
-        <Sigil size={43} />
-        <span>Adventure Frame</span>
-      </button>
-      <span class="vline brand-line" />
-      <button class="campaign" onClick={() => open('campaigns')} title="Switch campaign">
-        <BookOpen size={18} />
-        <span>{game.name}</span>
-        <ChevronDown size={15} />
-      </button>
-      <div class="fill" />
-      <div class="header-actions">
-        <button class="room-link" aria-label="Online room" onClick={() => open('room')} title="Online play">
-          <Globe size={16} />
-          <span>Online room</span>
-          {remote && <i class={'state-light ' + (net.ready ? 'connected' : '')} />}
-        </button>
-        {remote && (
-          <button class="room-link" aria-label="Table chat" onClick={() => open('room', 'Chat')}>
-            <Users size={17} />
-            <span>Table chat</span>
-            <b>{net.unread || net.people}</b>
-          </button>
-        )}
-        <button
-          class="display-link"
-          onClick={() => open('display')}
-          aria-label="Player display"
-          title={d.tableLock ? 'Table locked · Player display' : 'Preview or open the TV window'}
-        >
-          {ui.announcing ? (
-            <Megaphone size={17} />
-          ) : d.tableLock ? (
-            <LockKeyhole size={17} />
-          ) : (
-            <Monitor size={17} />
-          )}
-          <span>Player display</span>
-          {net.display && (
-            <small class="tv-state">
-              <i class={'state-light ' + (d.blank ? '' : 'connected')} />
-              {d.blank ? 'Hidden' : d.tableLock ? 'Locked' : 'Live'}
-            </small>
-          )}
-        </button>
-        <span class="vline" />
-        <IconBtn label="Settings" icon={Settings} size={21} onClick={() => open('settings')} class="gear" />
-        <button
-          class="profile"
-          title={game.gm + ' · Edit profile'}
-          aria-label="GM profile"
-          onClick={() => open('profile')}
-        >
-          <Face size={37} active />
-        </button>
-      </div>
-    </header>
-  )
-}
-export function Rail() {
-  const items = [
-    [
-      PanelRight,
-      'Turns',
-      () => {
-        close()
-        if (innerWidth <= 850) ui.mobile = !ui.mobile
-        else ui.sidebarHidden = !ui.sidebarHidden
-        refresh()
-      },
-    ],
-    [Images, 'Scenes', () => go('scenes')],
-    [UsersRound, 'Party', () => go('party')],
-    [BookOpenText, 'Journal', () => go('journal')],
-    [Compass, 'Travel', () => go('travel')],
-    [D20, 'Dice', () => go('dice')],
-    [AudioLines, 'Audio', () => go('audio')],
-    [FolderOpen, 'Files', () => go('files')],
-    [Library, 'Systems', () => go('systems')],
-  ] as const
-  return (
-    <nav class="rail" aria-label="Table tools">
-      {items.map(([Icon, label, run], i) => (
-        <button
-          class={i === 0 ? 'table-rail ' + (ui.sidebarHidden ? '' : 'on') : ''}
-          key={label}
-          onClick={run}
-          title={
-            label === 'Turns'
-              ? 'Show or hide turns and sound controls'
-              : label + (label === 'Systems' ? ' · ' + activeSystem(game).name : '')
-          }
-        >
-          <Icon size={label === 'Dice' ? 25 : 22} />
-          <span>{label}</span>
-        </button>
-      ))}
-      <div class="fill" />
-      <button class="rail-settings" onClick={() => open('settings')} title="Settings">
-        <Settings size={21} />
-        <span>Settings</span>
-      </button>
-      <button class="help" onClick={() => open('help')} title="Help and shortcuts">
-        <CircleHelp size={21} />
-        <span>Help</span>
-      </button>
-    </nav>
-  )
-}
+import { ViewSwitch, ScreenButtons } from './topbar'
 function TopActions() {
   const location = scene()
   const mode = location.board.vision
   const active = actor(activeTurn(game))
   return (
     <div class="stage-actions">
-      <div class="views glass">
-        <button
-          title="Scene view"
-          class={game.view === 'art' ? 'active' : ''}
-          aria-pressed={game.view === 'art'}
-          onClick={() => {
-            game.view = 'art'
-            change()
-          }}
-        >
-          <Image size={16} />
-          Scene
-        </button>
-        <button
-          title="Battle map"
-          class={game.view === 'board' ? 'active' : ''}
-          aria-pressed={game.view === 'board'}
-          onClick={() => {
-            game.view = 'board'
-            change()
-          }}
-        >
-          <Map size={16} />
-          Battle map
-        </button>
-      </div>
+      {ui.focused && <ViewSwitch />}
       <div class="stage-status">
         {game.system === 'shadow' && (
           <button
@@ -322,50 +162,17 @@ function TopActions() {
           )
         )}
       </div>
-      <div class="glass stage-buttons">
-        {ui.focused ? (
+      {ui.focused && (
+        <div class="glass stage-buttons">
           <IconBtn
             icon={game.display.tableLock ? LockKeyhole : Monitor}
             label="Player display"
             size={18}
             onClick={() => open('display')}
           />
-        ) : (
-          <IconBtn
-            label="Scene settings"
-            icon={Settings2}
-            size={18}
-            onClick={() => open('editScene', location.id)}
-          />
-        )}
-        <button
-          class={'stage-blackout icon-btn' + (game.display.blank ? ' active' : '')}
-          aria-label={game.display.blank ? 'Reveal player screen' : 'Black out player screen'}
-          title={game.display.blank ? 'Reveal player screen (B)' : 'Hide the TV and online views (B)'}
-          onClick={toggleBlackout}
-        >
-          {game.display.blank ? <Monitor size={17} /> : <EyeOff size={17} />}
-          <span>{game.display.blank ? 'Reveal' : 'Black out'}</span>
-        </button>
-        <span class="vline" />
-        <button
-          class="icon-btn focus-switch"
-          aria-label={ui.focused ? 'Exit focus mode' : 'Focus mode'}
-          title={
-            ui.focused
-              ? 'Exit focus mode (F)'
-              : 'Hide side panels and keep the map, turns and TV controls (F)'
-          }
-          onClick={() => {
-            ui.focused = !ui.focused
-            ui.mobile = false
-            refresh()
-          }}
-        >
-          {ui.focused ? <Minimize size={17} /> : <Maximize size={17} />}
-          <span>{ui.focused ? 'Exit focus' : 'Focus'}</span>
-        </button>
-      </div>
+          <ScreenButtons />
+        </div>
+      )}
     </div>
   )
 }
@@ -429,7 +236,7 @@ function SceneCaption() {
         <Gem />
         <span>Scene {String(i + 1).padStart(2, '0')}</span>
         {game.calendar || s.danger ? (
-          <button class="gm-date" onClick={() => open('travel')} title="Travel and time">
+          <button class="gm-date" onClick={() => showPanel('Travel')} title="Travel and time">
             {game.calendar && <span>{calendarLabel(game.calendar)}</span>}
             {s.danger && <strong data-danger={s.danger}>{s.danger}</strong>}
           </button>
@@ -442,6 +249,16 @@ function SceneCaption() {
           <h1>{s.name}</h1>
         </button>
         <div class="scene-step">
+          <IconBtn
+            label={game.dock ? 'Hide scene strip' : 'Show scene strip'}
+            icon={Images}
+            active={game.dock}
+            pressed={game.dock}
+            onClick={() => {
+              game.dock = !game.dock
+              change()
+            }}
+          />
           <IconBtn
             label="Previous scene"
             icon={ChevronLeft}
@@ -479,10 +296,10 @@ function SceneCaption() {
     </div>
   )
 }
-export function Stage() {
+export function Stage({ covered }: { covered: boolean }) {
   const s = scene()
   return (
-    <main class={'stage ' + (game.view === 'board' ? 'map-stage' : '')}>
+    <main inert={covered} class={'stage ' + (game.view === 'board' ? 'map-stage' : '')}>
       {game.view === 'art' ? (
         <>
           <Backdrop art={imageSrc(s.art)} name={s.name} light={s.light} sky={s.sky} />
@@ -499,19 +316,6 @@ export function Stage() {
         </div>
       )}
       {ui.roll && <RollToast entry={ui.roll} />}
-      <button
-        class="mobile-panel-link glass"
-        aria-label="Initiative and audio"
-        onClick={() => {
-          ui.mobile = true
-          refresh()
-        }}
-      >
-        <Swords size={18} />
-        {actor(activeTurn(game))?.name || 'Initiative'}
-        <span class="vline" />
-        <AudioLines size={18} />
-      </button>
     </main>
   )
 }
@@ -738,13 +542,9 @@ export function Initiative() {
               }}
             >
               <ArrowDownWideNarrow size={14} />
-              Sort
+              Sort by score
             </button>
           )}
-          <button onClick={toggleTracker} aria-label="Hide combat pane">
-            <PanelTopClose size={14} />
-            Hide pane
-          </button>
         </div>
       </div>
     </section>
@@ -775,7 +575,7 @@ export function NowPlaying({
           class="song-info"
           title="Open music library"
           onClick={() => {
-            if (!detailed) open('audio', 'Music')
+            if (!detailed) showPanel('Audio', 'Music')
           }}
           disabled={detailed}
         >
@@ -835,7 +635,7 @@ export function Atmosphere() {
           <AudioLines size={19} /> Sound <ChevronDown size={16} />
         </button>
         <div class="fill" />
-        <button class="soundboard-link" onClick={() => open('audio', 'Soundboard')}>
+        <button class="soundboard-link" onClick={() => showPanel('Audio', 'Soundboard')}>
           <Layers size={15} /> Soundboard
         </button>
       </div>
@@ -857,7 +657,7 @@ export function Atmosphere() {
                 <Play size={12} /> Resume
               </button>
             )}
-            <button onClick={() => open('audio', 'Ambience')}>
+            <button onClick={() => showPanel('Audio', 'Ambience')}>
               View all <ChevronRight size={13} />
             </button>
           </div>
@@ -878,7 +678,7 @@ export function Atmosphere() {
             <button
               class="soundboard-link"
               aria-label="Open audio mixer"
-              onClick={() => open('audio', 'Mixer')}
+              onClick={() => showPanel('Audio', 'Mixer')}
             >
               <SlidersHorizontal size={16} /> Mixer
             </button>
@@ -905,37 +705,5 @@ export function Atmosphere() {
         </>
       )}
     </section>
-  )
-}
-export function Sidebar() {
-  return (
-    <>
-      {ui.mobile && (
-        <button
-          class="mobile-shade"
-          tabIndex={-1}
-          aria-hidden="true"
-          onClick={() => {
-            ui.mobile = false
-            refresh()
-          }}
-        />
-      )}
-      <aside class={'sidebar ' + (ui.mobile ? 'show' : '')}>
-        <div class="mobile-close">
-          <span>Table controls</span>
-          <IconBtn
-            label="Close sidebar"
-            icon={X}
-            onClick={() => {
-              ui.mobile = false
-              refresh()
-            }}
-          />
-        </div>
-        <Initiative />
-        <Atmosphere />
-      </aside>
-    </>
   )
 }

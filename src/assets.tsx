@@ -41,6 +41,7 @@ import type { Sight } from './vision'
 export function beginAsset(a: MapAsset, repeat = false) {
   if ((board().assets?.length || 0) >= assetLimit)
     return toast('This map already has ' + assetLimit + ' assets.', true)
+  ui.mobile = false
   game.view = 'board'
   ui.assetDraft = { ...a, id: uid(), locked: false }
   ui.assetRepeat = repeat

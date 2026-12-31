@@ -410,7 +410,15 @@ export function MapSurface({
   useEffect(() => {
     if (!host) return
     const cancel = (e: KeyboardEvent) => {
-      if (hud || (e.key === 'Escape' && document.querySelector('.map-drawer'))) return
+      if (
+        e.defaultPrevented ||
+        hud ||
+        (e.key === 'Escape' &&
+          (ui.mobile ||
+            document.querySelector('.map-drawer,.table-links') ||
+            (e.target instanceof Element && e.target.closest('.desk'))))
+      )
+        return
       if (
         !ui.stack.length &&
         !viewing &&
@@ -418,6 +426,7 @@ export function MapSurface({
         !e.altKey &&
         !e.metaKey &&
         !(e.target instanceof Element && e.target.closest('input,textarea,select,[contenteditable]')) &&
+        !document.querySelector('.desk .sound-pads') &&
         physical &&
         (mini || tool === 'move') &&
         b.tracking !== 'party' &&
@@ -480,10 +489,13 @@ export function MapSurface({
     return () => window.removeEventListener('keydown', cancel, true)
   }, [host, tool, anchor, viewing, hud, physical, roster])
   useLayoutEffect(() => {
-    if (!host || ui.hexEditor !== game.scene || !b.hex?.active) return
-    ui.hexEditor = ''
-    pick('hex')
-    setHexTool('cycle')
+    if (!host || ui.mapTool?.scene !== game.scene) return
+    const { tool, party } = ui.mapTool
+    ui.mapTool = null
+    if (tool === 'hex' && !b.hex?.active) return
+    gesture.current = null
+    pick(tool)
+    if (tool === 'hex') setHexTool(party ? 'party' : 'cycle')
   })
   useEffect(() => {
     if (!host) return
@@ -1345,10 +1357,32 @@ export function MapSurface({
       )}
       {!screen && (
         <>
-          <div class="board-zoom glass">
-            <IconBtn label="Zoom in" icon={Plus} onClick={() => zoomTo(zoom * 1.125)} />
+          <div class="board-zoom glass" role="group" aria-label="Map zoom">
             <span>{Math.round(zoom * 100)}%</span>
-            <IconBtn label="Zoom out" icon={Minus} onClick={() => zoomTo(zoom / 1.125)} />
+            <IconBtn
+              label="Zoom in"
+              icon={Plus}
+              disabled={zoom >= 6}
+              onClick={() => zoomTo(zoom * 1.125)}
+            />
+            <input
+              type="range"
+              min={40}
+              max={600}
+              step={1}
+              value={Math.round(zoom * 100)}
+              style={{ '--percentage': ((zoom - 0.4) / 5.6) * 100 + '%' }}
+              aria-orientation="vertical"
+              aria-label="Map zoom percentage"
+              aria-valuetext={Math.round(zoom * 100) + '%'}
+              onInput={e => zoomTo(e.currentTarget.valueAsNumber / 100)}
+            />
+            <IconBtn
+              label="Zoom out"
+              icon={Minus}
+              disabled={zoom <= 0.4}
+              onClick={() => zoomTo(zoom / 1.125)}
+            />
             <IconBtn label="Fit map" icon={Scan} onClick={fit} />
           </div>
           {free && !viewing && (
@@ -1462,7 +1496,7 @@ export function MapSurface({
                 />
               )}
               {isFog && !mini && (
-                <div class="tool-extra glass">
+                <div class="tool-extra glass fog-tools">
                   <button class={tool === 'hide' ? 'selected' : ''} onClick={() => pick('hide')}>
                     Cover
                   </button>
@@ -1529,9 +1563,11 @@ export function BattleMap() {
     />
   )
 }
-export function BoardSettings() {
+export function BoardSettings({ alignFirst = false }: { alignFirst?: boolean }) {
   const b = board()
-  const [aligning, align] = useState(false)
+  const [aligning, align] = useState(
+    alignFirst && !game.display.tableLock && !b.hex?.active && !!b.image && b.image !== 'paper',
+  )
   const original = useRef({ columns: b.columns, fog: b.fog, aspect: b.aspect, gridOrigin: b.gridOrigin })
   const locked = !!game.display.tableLock
   const protect = !!(net.room || net.display || b.fog.length || hasHexCover(b.hex))

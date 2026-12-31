@@ -20,7 +20,7 @@ try {
   await p.goto('http://127.0.0.1:37832/Adventure-Frame-Guide.html')
   await p.evaluate(() => document.fonts.ready)
   await p.locator('#shot').evaluate(im => im.decode())
-  assert.equal(await p.locator('section').count(), 9)
+  assert.equal(await p.locator('section').count(), 10)
   assert.equal(await p.locator('tr').count(), 7)
   const check = async () => {
     const src = await p.locator('#shot').evaluate(async im => {
@@ -62,8 +62,12 @@ try {
   await p.locator('dialog[open]').waitFor()
   await p.keyboard.press('Escape')
   await p.locator('dialog[open]').waitFor({ state: 'hidden' })
-  await p.locator('a[href="#map"]').first().click()
+  await p.locator('a[href="#table"]').first().click()
   for (const label of [
+    'GM table',
+    'Building on the map',
+    'Find a tool',
+    'Online player',
     'Grouped tools',
     'Build walls',
     'Door settings',
@@ -108,6 +112,9 @@ try {
   assert.ok((await p.locator('body').innerText()).includes('Total range'))
   const guideText = await p.locator('body').innerText()
   for (const control of [
+    'Press /',
+    'Pin to Turns',
+    'New messages',
     'Shift + F10',
     'Shift + N',
     'Block dragging on TV',

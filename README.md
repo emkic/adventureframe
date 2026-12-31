@@ -2,17 +2,28 @@
 
 Run a tabletop RPG in your browser. Keep notes, tokens and initiative on the game master’s screen while players share a map on a TV. Play offline with physical miniatures and dice, invite remote players or combine both at one table. The art, maps, fonts and music work offline. No subscription or account is required.
 
-## 1.5 preview 2 · Travel and camp
+## 1.5 preview 3 · The table at a glance
+
+**Press `/` to find a tool.** Type “locked door”, “align hex grid” or “share handouts”. The results show the menu path. Press **Enter** to open one. **Ctrl+K** and **⌘K** also work.
+
+- **Left of the map** • Pan and Ruler stay visible. Choose Tokens, View, Draw, Map, Walls or Lights for related tools. Zoom and fit sit on the opposite edge.
+- **Right panel** • Keep one task open beside the map. Turns holds initiative. Scenes, Party, Journal, Travel, Dice and Audio each have a tab. Drag the divider to resize the panel, double-click it to reset, or select the current tab again to collapse. On phones, use the bottom tabs.
+- **Top bar** • Open the crest for campaigns, files, systems and settings. Switch between Scene and Battle map in the middle. Use Player display to preview what the group will see. The eye button or **B** blacks out the screen.
+- **Online play** • Hosting adds Chat. Players get Chat, Dice, Character, Journal, Table and Settings. Messages and rolls stay beside the map. Check the recipient above the message box before sending a whisper. The TV stays free of controls and chat.
+
+[Find your tools](docs/GUIDE.md#find-your-tools) or open **Adventure-Frame-Guide.html** in the offline kit for screenshots of both sides of the table.
+
+### Travel and camp
 
 This branch includes the next set of tools for running a game in person. **[Read the travel and camp guide](docs/EXPEDITION.md)** or open **Expedition-Guide.html** in the preview’s offline kit. The guide includes a [sample calendar](examples/Wayfarer.calendar.json) and side-by-side examples of what the group sees.
 
 - **Travel** on the right sets a scene’s danger, edits the campaign calendar and opens hex travel or camping. Show the day and danger on the TV and in online rooms. Create custom months or import a JSON or CSV file.
 - **Travel → Hex travel → Align to map** matches the grid to two printed hex centers. Zoom in for fine adjustments or measure several steps along a row. New hex maps start dark. Left-click to cycle through dim, opaque and revealed.
-- **Party** places a single pin. Turn on **Record route** to connect stops. Drag a stop or use **Edit route** to move, insert or remove one. Only the GM sees the trail.
+- In **Hex travel**, choose **Party pin** on the map to place a single pin. Turn on **Record route** to connect stops. Drag a stop or use **Edit route** to move, insert or remove one. Only the GM sees the trail.
 - **Scenes → Add scene** starts with a blank backdrop. Pick **Dark** for a black screen. You can keep the battle map and scene art separate.
 - **Camping** tracks actions, watches, interruptions and rest. Shadowdark supports all eight tasks, physical or digital checks, temporary campfire light, supplies and meal bonuses. Other systems use custom watches and written actions.
 - **Player display → Announce** sends large text to the group. Preview the font, size and position before showing it.
-- **Edit in place.** Right-click a wall, window or door to change its type. Click an initiative number to edit it and choose **Sort** when ready.
+- **Edit in place.** Right-click a wall, window or door to change its type. Click an initiative number to edit it and choose **Sort by score** when ready.
 
 **Try it in a separate campaign.** Click the campaign name, choose **Import backup** and open [Rainmoot Crossing](examples/Rainmoot-Crossing.adventure.json). Reveal the far bank, make camp in a stone circle, then open a hidden gate at dawn. [Follow the three scenes](docs/EXPEDITION.md#try-rainmoot-crossing) with physical dice and miniatures.
 
@@ -62,7 +73,7 @@ To compare clues, choose **Player display → Overview → Share handout**. Sele
 
 ## Run a turn from the map
 
-Press **F** for **Focus**. Both side panels fold away. On a wide screen the active character and **Next turn** stay above the map. Open **Player display** with the monitor icon. Press **F** again to bring the panels back.
+Press **F** for **Focus** to hide the header and right panel. On a wide screen the active character and **Next turn** stay above the map. Open **Player display** with the monitor icon. Press **F** again to bring the panels back.
 
 **Right-click a token** to open the GM action wheel. On touchscreens, hold a token with the hand tool. Set the amount in the center and choose **Damage** or **Heal**. The other wedges toggle the torch, hide or reveal this token, open conditions and show details. The wheel stays open for consecutive changes. Press Escape or click outside to close it.
 
@@ -76,7 +87,7 @@ Press **F** for **Focus**. Both side panels fold away. On a wide screen the acti
 
 **Pan** and **Ruler** stay at the top of the left toolbar. Choose **Tokens**, **View**, **Draw** or **Map** to open a column of related tools. **Walls** and **Lights** keep their tools open while you work. To restore the previous layout, turn off **Settings → Appearance → Group map tools**. This choice stays in your browser.
 
-[Maps and torchlight](docs/GUIDE.md) walks through the controls. For an interactive comparison of the GM, TV and two player views, open **Adventure-Frame-Guide.html** in the offline ZIP.
+[Around the table](docs/GUIDE.md) walks through the controls. For an interactive comparison of the GM, TV and two player views, open **Adventure-Frame-Guide.html** in the offline ZIP.
 
 For an English Shadowdark adventure, click the campaign title and choose **Play The Dawn Thief**. This makes a new copy, so any games you already saved keep your own text. You can also import the [campaign backup](examples/The-Dawn-Thief.adventure.json). Open **Journal → Embers Beneath the Sea** for the first scene. The Shadowdark torch starts paused. The adventure includes three maps and shareable clues. Keep the campaign file with the GM.
 
@@ -90,7 +101,7 @@ In **Lights**, click to place a fixed radial source or drag from its center to s
 
 For carried light, select a token and choose **Light & vision** for its bright radius, total range, color, optional timer and darkvision. Use **View → Lighting → Animate torchlight** to enable flicker and adjust its intensity and speed.
 
-Choose **Tokens → GM free move** for moving through walls or off grid. This resets when changing scenes. Players still obey the walls. On the right, **Turns** toggles the turn and sound panel. Expand **Sound** for the mixer. **Scenes → Scene settings** lets you preview the map, adjust grid opacity, choose the opening view, hide a location name, set light and weather, mix a cue and write private notes.
+Choose **Tokens → GM free move** for moving through walls or off grid. This resets when changing scenes. Players still obey the walls. In this preview, **Turns** opens initiative. Use **Audio → Mixer** to set levels or **Audio → Pin to Turns** to keep playback controls beside initiative. **Scenes → Scene settings** lets you preview the map, adjust grid opacity, choose the opening view, hide a location name, set light and weather, mix a cue and write private notes.
 
 Try **Battle map → View → Lighting → Try a torchlit dungeon** for an editable example. Choose **View → Preview player sight** to check party or individual sight. See [Walls, light and fog of war](docs/LIGHTING.md) for the full controls.
 
@@ -127,7 +138,7 @@ See the [TV setup and troubleshooting guide](docs/TABLETOP.md) and [illustrated 
 | --- | --- |
 | ![Whisperwood and a letter from the abbey shown side by side](https://raw.githubusercontent.com/emkic/adventureframe/downloads/v1.4.0/Handouts-TV.jpg) | ![A repositioned bridge map with rings showing where to put the four figures](https://raw.githubusercontent.com/emkic/adventureframe/downloads/v1.4.0/Reposition.jpg) |
 
-For physical dice, enter results under **Initiative options**, select **Sort by score** and click a name to set the first turn. For digital rolls use **Roll & start**. Shadowdark tracks clockwise **Crawling** cycles separately from combat rounds. **End combat** returns to the paused exploration turn. In other systems it stops the turn order while retaining the roster. **Hide pane** only collapses the GM tracker.
+For physical dice, choose **Turns** and click each initiative number to enter a result. Select **Sort by score** and click a name to set the first turn. For digital rolls use **Roll & start**. Shadowdark tracks clockwise **Crawling** cycles separately from combat rounds. **End combat** returns to the paused exploration turn. In other systems it stops the turn order while retaining the roster. **Turns → Initiative options → Hide combat pane** hides the GM tracker.
 
 ## Online
 
@@ -150,6 +161,9 @@ Players can chat, whisper to the GM, roll dice, listen at their own volume, meas
 
 | Shortcut | Action |
 | --- | --- |
+| / or Ctrl/Cmd + K | Find a tool by name or task |
+| Arrows, then Enter on the panel tabs | Move to another tab, then open it |
+| Left / right with the divider focused | Resize the panel. Press Enter to reset |
 | Space | Pause or resume token movement for everyone |
 | N / Shift + N | Next / previous turn |
 | Left / right arrows | Previous / next scene |
@@ -173,7 +187,7 @@ Players can chat, whisper to the GM, roll dice, listen at their own volume, meas
 | Right-click empty map space | Return to the hand tool |
 | Escape / ? | Go back / open help |
 
-On phones, the crossed-swords control over the scene opens the turn and sound panel. Portrait and landscape layouts support touch, pan and pinch zoom.
+In the preview, phone tabs sit below the map. Choose **Turns** for initiative or **Audio** for music and effects. Tap the same tab again to close it. Portrait and landscape layouts support touch, pan and pinch zoom.
 
 ## Your data
 

@@ -611,12 +611,6 @@ select option {
   gap: 7px;
   align-items: center;
 }
-.gallery-card .info {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 9px 7px 12px;
-}
 .gallery-card strong {
   display: block;
   flex: 1;
@@ -626,18 +620,6 @@ select option {
   white-space: nowrap;
   font-size: 13px;
   font-weight: 560;
-}
-.gallery-card.add {
-  border: 1px dashed var(--edge);
-  background: transparent;
-  color: var(--dim);
-  flex-direction: column;
-  min-height: 130px;
-}
-.gallery-card.add:hover {
-  background: var(--accentFog);
-  color: var(--gold);
-  border-color: var(--gold);
 }
 .menu-options {
   display: grid;
@@ -776,9 +758,6 @@ kbd {
   .list-row,
   .spread {
     gap: 8px;
-  }
-  .gallery-card .info {
-    padding: 6px 6px 6px 10px;
   }
   .gallery-card .cover {
     aspect-ratio: 1.5;
