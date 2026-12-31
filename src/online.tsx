@@ -930,11 +930,13 @@ export function Guest({ id }: { id: string }) {
                     <Section title="Current scene">
                       <strong>
                         {f.scene ||
-                          (f.kind === 'board'
-                            ? 'Battle map'
-                            : f.kind === 'handout'
-                              ? 'Handout'
-                              : 'Scene artwork')}
+                          (f.kind === 'camp'
+                            ? 'Campsite'
+                            : f.kind === 'board'
+                              ? 'Battle map'
+                              : f.kind === 'handout'
+                                ? 'Handout'
+                                : 'Scene artwork')}
                       </strong>
                       {!!f.order.length && (
                         <small>

@@ -29,6 +29,7 @@ import {
   Flag,
   PanelTopOpen,
   Swords,
+  Tent,
   Trees,
   Volume1,
   Volume2,
@@ -130,6 +131,16 @@ function TopActions() {
           >
             <X size={16} />
             <span>{game.display.handouts?.others.length ? 'End handouts' : 'End handout'}</span>
+          </button>
+        ) : ui.campsite ? (
+          <button
+            class="glass restore"
+            aria-label="Resume camp"
+            title="Campsite on player display"
+            onClick={() => open('camp')}
+          >
+            <Tent size={16} />
+            <span>Campsite</span>
           </button>
         ) : null}
       </div>

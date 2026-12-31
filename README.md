@@ -2,7 +2,15 @@
 
 Run a tabletop RPG in your browser. Keep notes, tokens and initiative on the game master’s screen while players share a map on a TV. Play offline with physical miniatures and dice, invite remote players or combine both at one table. The art, maps, fonts and music work offline. No subscription or account is required.
 
-## 1.5 preview 3 · The table at a glance
+## 1.5 preview 4 · Around the campfire
+
+Open **Travel → Camping**. Pick **Forest**, **Jungle**, **Dungeon** or **Road**. Turn on **Show campsite on start**, or use **Preview** and **Show campsite** during a rest. The TV and online seats see the same illustrated watch schedule, current guard and actions. **Map badge** keeps a small clock on the map when the campsite is hidden.
+
+Turn on **Roleplaying scenes** for an optional question each watch. **Check for events** displays a cue before you roll at the table or use the private d6. **Finish rest** shows a morning summary until you choose **Done**. The fire follows Shadowdark's campfire rules. In other systems, toggle **Campfire** and use **Publish actions** to share your written tasks.
+
+All four settings and the animation run offline. **Reduce motion** or **Battery** keeps the flame still. [Read the campsite walkthrough](docs/EXPEDITION.md#make-camp).
+
+### The table at a glance
 
 **Press `/` to find a tool.** Type “locked door”, “align hex grid” or “share handouts”. The results show the menu path. Press **Enter** to open one. **Ctrl+K** and **⌘K** also work.
 

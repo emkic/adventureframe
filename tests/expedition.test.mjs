@@ -9,7 +9,7 @@ import { readFile } from 'node:fs/promises'
 const { outputFiles } = await build({
   stdin: {
     contents:
-      "export * from './src/camp';export * from './src/hex';export * from './src/hex-fit';export * from './src/journey';export * from './src/vision';export * from './src/almanac';export * from './src/model';export * from './src/storage';",
+      "export * from './src/camp';export * from './src/camp-scene';export * from './src/hex';export * from './src/hex-fit';export * from './src/journey';export * from './src/vision';export * from './src/almanac';export * from './src/model';export * from './src/storage';",
     resolveDir: fileURLToPath(new URL('../', import.meta.url)),
   },
   bundle: true,
@@ -21,6 +21,32 @@ const app = await import(
   'data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64')
 )
 const { calendarLabel, stepDate, readCalendar, calendarFile, maxYear, parseCampaign, newCampaign } = app
+
+test('camp scenes keep drafts, hidden actors, checks and GM notes out of the public schedule', () => {
+  const game = newCampaign()
+  const c = (game.camp = app.newCamp(game))
+  const [a, b] = c.members
+  game.actors.find(hero => hero.id === b.id).hidden = true
+  Object.assign(c, { environment: 'Road', roleplay: true, stage: 'watches' })
+  a.detail = 'GM draft'
+  a.sharedTask = 'Tend the horses'
+  b.sharedTask = 'Secret actor'
+  const w = c.watches[0]
+  Object.assign(w, { ids: [b.id, a.id], notes: 'Hidden door', roll: 4 })
+  w.prompt = app.story(c, 1).index
+  const view = app.campScene(c, game.actors, false)
+  assert.deepEqual(view.watches[0].duty, [0])
+  assert.equal(view.actions[0].task, 'Tend the horses')
+  assert.doesNotMatch(JSON.stringify(view), /GM draft|Secret actor|Hidden door|"roll"|"dc"|"id"/)
+  assert.equal(view.moment, 'story')
+  assert.equal(app.campScene(c, game.actors, true).moment, 'rolling')
+  assert.equal(app.campScene(c, game.actors, true).prompt, '')
+  app.nextWatch(c)
+  assert.notEqual(app.story(c).text, view.prompt)
+  assert.deepEqual(parseCampaign(JSON.stringify(game)).camp, c)
+  assert.equal(app.validCamp({ ...c, environment: 'missing' }), false)
+  assert.equal(app.validCamp({ ...c, roleplay: 'yes' }), false)
+})
 
 test('date arithmetic works across uneven months, years, single-day feasts and both date limits', () => {
   const a = readCalendar('month,days\nSnow,28\nFestival,1\nSun,4')

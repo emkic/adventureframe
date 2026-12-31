@@ -11,7 +11,7 @@ if (!process.argv.includes('--captured')) {
     process.execPath,
     [
       '--test',
-      '--test-name-pattern=desk •|expedition •|overland •|grouped tools|offline wall building|fixed map lights|token vision limits|multiple handouts|display overview|a seating preview|focus keeps|The Dawn Thief hybrid handoff|map props can be placed|the GM radial token HUD|Shift-click and pan player view|imported grid traces|miniature seats|hard table lock|offline Digital Table',
+      '--test-name-pattern=campsite •|desk •|expedition •|overland •|grouped tools|offline wall building|fixed map lights|token vision limits|multiple handouts|display overview|a seating preview|focus keeps|The Dawn Thief hybrid handoff|map props can be placed|the GM radial token HUD|Shift-click and pan player view|imported grid traces|miniature seats|hard table lock|offline Digital Table',
       'tests/browser.mjs',
     ],
     {
@@ -304,7 +304,7 @@ for (const name of ['Workshop', 'Handouts', 'Expedition']) {
     crimson: values.crimson,
     title: expedition ? 'Travel and camp' : 'The Lantern Key',
     edition: expedition
-      ? '1.5 Preview 3 &nbsp; / &nbsp; Travel and camp'
+      ? '1.5 Preview 4 &nbsp; / &nbsp; Travel and camp'
       : 'Digital Table &nbsp; / &nbsp; Workshop',
     filename,
     save: expedition ? 'calendar' : 'practice map',

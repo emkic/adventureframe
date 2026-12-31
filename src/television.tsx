@@ -312,7 +312,7 @@ export function TVSetup() {
   const t = d.table ?? tableDefaults()
   const locked = !!d.tableLock
   const [section, select] = useState(locked ? '' : 'Grid size')
-  const ready = game.view === 'board' && !d.blank && !inHandout()
+  const ready = game.view === 'board' && !d.blank && !inHandout() && !ui.campsite
   const scale = t.actualSize ? t.cellMM + ' mm per square' : d.zoom + '% zoom'
   const pieces = (
     <CheckLine
@@ -353,7 +353,9 @@ export function TVSetup() {
             ? 'Use Reveal screen when you’re ready to show the map.'
             : inHandout()
               ? 'A handout is covering the map.'
-              : 'The TV is set to scene artwork.'}
+              : ui.campsite
+                ? 'The campsite is on the player display.'
+                : 'The TV is set to scene artwork.'}
           {!d.blank && net.room && (
             <small>Showing the battle map also switches the online room to the map.</small>
           )}
@@ -363,6 +365,7 @@ export function TVSetup() {
               cls="small"
               click={() => {
                 clearHandouts()
+                ui.campsite = ui.rollingEvents = false
                 game.view = 'board'
                 change()
               }}

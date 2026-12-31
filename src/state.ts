@@ -98,6 +98,9 @@ function newPanelState() {
 export const ui = {
   stack: [] as Page[],
   announcing: false,
+  // Live stage decisions stay out of backups, including the pre-roll cue.
+  campsite: false,
+  rollingEvents: false,
   toast: '',
   error: false,
   temporary: false,
@@ -264,7 +267,7 @@ export async function flush() {
   }
 }
 export function change() {
-  if (game.view === 'board' && !game.display.blank && !inHandout() && board().remember) {
+  if (game.view === 'board' && !game.display.blank && !ui.campsite && !inHandout() && board().remember) {
     const shared = game.display.minis && board().tracking === 'party'
     const lit = withCampfire(game, board())
     recordExploration(lit, game.actors, shared)
@@ -298,6 +301,7 @@ export async function switchGame(target: Campaign | string) {
     ui.temporary = volatile
     c.display.blank = false
     ui.announcing = false
+    ui.campsite = ui.rollingEvents = false
     ui.handoutSession = ''
     storeHandouts(c.display, [])
     ui.focused = false
@@ -343,6 +347,7 @@ export function chooseScene(
   if (tableProtected()) return
   if (game.scene !== id) {
     ui.camera = null
+    ui.campsite = ui.rollingEvents = false
     ui.moveStamp = uid()
   }
   game.scene = id

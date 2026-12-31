@@ -22,6 +22,7 @@ import {
   uid,
 } from './model'
 import { publicCamp, withCampfire } from './camp'
+import { campScene, type CampScene } from './camp-scene'
 import { calendarLabel, type Danger, type Announcement } from './almanac'
 import { hexCenter, readHex } from '../server/hex.mjs'
 import { hasHexCover, hexStamp, paintHexCover } from './hex'
@@ -76,6 +77,7 @@ export type ScoreState = {
 }
 export type Frame = {
   camp?: string
+  campsite?: CampScene
   date?: string
   danger?: Danger
   announcement?: Announcement
@@ -89,7 +91,7 @@ export type Frame = {
   tableLocked?: boolean
   reposition?: { step: Reposition['step']; guides: PlacementGuide[] }
   rollsEnabled: boolean
-  kind: 'blank' | 'art' | 'board' | 'handout'
+  kind: 'blank' | 'art' | 'board' | 'handout' | 'camp'
   people: VisibleActor[]
   order: string[]
   active: string
@@ -324,7 +326,8 @@ async function renderView(
     if (c.files[key]) media[key] = c.files[key].src
     return key
   }
-  const kind = d.blank ? 'blank' : inHandout() ? 'handout' : c.view
+  const showingCamp = ui.campsite && c.camp && !ui.reposition && !ui.calibrate
+  const kind = d.blank ? 'blank' : inHandout() ? 'handout' : showingCamp ? 'camp' : c.view
   const normal = kind === 'art' || kind === 'board'
   const selected = kind === 'board' ? structuredClone(withCampfire(c, s.board)) : null
   const sight = selected
@@ -391,8 +394,10 @@ async function renderView(
   const message = ui.announcing && kind !== 'blank' && !guide && !ui.calibrate && d.announcement
   const frame: Frame = {
     camp: normal && !guide ? publicCamp(c.camp) : undefined,
-    date: normal && !guide && c.calendar?.visible ? calendarLabel(c.calendar) : undefined,
-    danger: normal && !guide ? s.danger : undefined,
+    campsite: kind === 'camp' ? campScene(c.camp!, seen, ui.rollingEvents) : undefined,
+    date:
+      (normal || kind === 'camp') && !guide && c.calendar?.visible ? calendarLabel(c.calendar) : undefined,
+    danger: (normal || kind === 'camp') && !guide ? s.danger : undefined,
     announcement: message
       ? { text: message.text, font: message.font, size: message.size, position: message.position }
       : undefined,

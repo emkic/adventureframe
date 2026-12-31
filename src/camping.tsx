@@ -1,5 +1,18 @@
 import { useRef, useState } from 'preact/hooks'
-import { Check, ChevronLeft, Dices, Flame, Moon, Sun, Tent, Undo2, UsersRound } from 'lucide-preact'
+import {
+  Check,
+  ChevronLeft,
+  Dices,
+  Eye,
+  Flame,
+  MessagesSquare,
+  Monitor,
+  Moon,
+  Sun,
+  Tent,
+  Undo2,
+  UsersRound,
+} from 'lucide-preact'
 import { throwDie } from '../server/dice.mjs'
 import { Button, CheckLine, Face, Field, Modal, Num, Picker, Section } from './bits'
 import { calendarLabel, stepDate } from './almanac'
@@ -9,6 +22,7 @@ import {
   benefits,
   camper,
   campfireLit,
+  campsites,
   canUndoTask,
   checkTotal,
   chooseTask,
@@ -36,7 +50,11 @@ import {
   type Task,
 } from './camp'
 import { mod, shadow, signed, type Actor } from './model'
-import { actor, back, board, change, confirm, game, open, scene } from './state'
+import { actor, back, board, change, confirm, game, inHandout, open, scene, ui } from './state'
+import { publicRoster } from './tabletop'
+import { builtIn } from './storage'
+import { campArt, campMoment, campScene, story } from './camp-scene'
+import { CampStage } from './camp-stage'
 
 const nameOf = (id: string) => actor(id)?.name || 'Former camper'
 function patch<T extends object>(item: T, fields: Partial<T>) {
@@ -58,6 +76,7 @@ function CampProgress({ c, setup = false }: { c: Camp; setup?: boolean }) {
 }
 
 function CampSetup({ c, set }: { c: Camp; set: (camp: Camp | null) => void }) {
+  const [show, present] = useState(false)
   const roster = game.actors.filter(a => a.kind !== 'Enemy')
   function toggle(a: Actor, on: boolean) {
     set({ ...c, members: on ? [...c.members, camper(a.id)] : c.members.filter(m => m.id !== a.id) })
@@ -90,6 +109,8 @@ function CampSetup({ c, set }: { c: Camp; set: (camp: Camp | null) => void }) {
             disabled={!c.members.length}
             click={() => {
               game.camp = c
+              ui.campsite = show
+              ui.rollingEvents = false
               set(null)
               change()
             }}
@@ -98,6 +119,33 @@ function CampSetup({ c, set }: { c: Camp; set: (camp: Camp | null) => void }) {
       }
     >
       <CampProgress c={c} setup />
+      <div class="camp-setting" role="group" aria-label="Campsite environment">
+        {campsites.map(environment => (
+          <button
+            key={environment}
+            aria-pressed={(c.environment || 'Forest') === environment}
+            onClick={() => set({ ...c, environment })}
+          >
+            <img src={builtIn(campArt(environment))} alt="" />
+            <span>{environment}</span>
+            {environment === c.environment && <Check size={17} />}
+          </button>
+        ))}
+      </div>
+      <div class="camp-options">
+        <CheckLine
+          label="Show campsite on start"
+          hint="Share names, actions, watches and the morning summary."
+          value={show}
+          set={present}
+        />
+        <CheckLine
+          label="Roleplaying scenes"
+          hint="Open each watch with a short, optional question."
+          value={!!c.roleplay}
+          set={roleplay => set({ ...c, roleplay })}
+        />
+      </div>
       <div class="camp-grid">
         <Section title={'Campers · ' + c.members.length}>
           {roster.length ? (
@@ -160,8 +208,9 @@ function CampSetup({ c, set }: { c: Camp; set: (camp: Camp | null) => void }) {
             </>
           )}
           <CheckLine
-            label="Show camp progress to players"
-            hint="Only the phase and watch time are shared."
+            ariaLabel="Show camp progress to players"
+            label="Progress badge on map"
+            hint="Show just the phase and time when the campsite is hidden."
             value={c.share}
             set={share => set({ ...c, share })}
           />
@@ -173,6 +222,92 @@ function CampSetup({ c, set }: { c: Camp; set: (camp: Camp | null) => void }) {
         </small>
       )}
     </Modal>
+  )
+}
+
+function CampConsole({ c }: { c: Camp }) {
+  const [preview, look] = useState(false)
+  const done = c.stage === 'done'
+  const night = c.stage === 'tasks' || c.stage === 'watches'
+  const blocked = game.display.blank
+    ? 'Blackout is on. Press B to reveal when ready.'
+    : inHandout()
+      ? 'End handouts to reveal the campsite.'
+      : ui.calibrate || ui.reposition
+        ? 'Finish TV setup before sharing the campsite.'
+        : ''
+  const view = preview ? campScene(c, publicRoster(board(), game.actors, null), ui.rollingEvents) : null
+  return (
+    <div class="camp-console">
+      <div class="camp-controls">
+        <div class="camp-select">
+          <img src={builtIn(campArt(c.environment))} alt="" />
+          <Picker
+            label="Environment"
+            value={c.environment || 'Forest'}
+            items={[...campsites]}
+            set={environment => patch(c, { environment: environment as Camp['environment'] })}
+          />
+        </div>
+        {night && !c.shadow && (
+          <CheckLine
+            label="Campfire"
+            value={c.visualFire !== false}
+            set={visualFire => patch(c, { visualFire })}
+          />
+        )}
+        {night && (
+          <CheckLine
+            label="Roleplay"
+            ariaLabel="Roleplaying scenes"
+            value={!!c.roleplay}
+            set={roleplay => {
+              if (roleplay && c.stage === 'watches') c.watches[c.index].storyDone = false
+              patch(c, { roleplay })
+            }}
+          />
+        )}
+        <div class="wrap">
+          <Button
+            cls="small"
+            icon={Eye}
+            label={preview ? 'Close preview' : 'Preview'}
+            click={() => look(!preview)}
+          />
+          <Button
+            cls="small"
+            primary={!ui.campsite}
+            icon={Monitor}
+            label={ui.campsite ? 'Hide campsite' : done ? 'Show morning summary' : 'Show campsite'}
+            click={() => {
+              ui.campsite = !ui.campsite
+              change()
+            }}
+          />
+        </div>
+      </div>
+      {view && (
+        <div class="camp-preview">
+          <CampStage
+            still
+            view={view}
+            date={game.calendar?.visible ? calendarLabel(game.calendar) : undefined}
+            danger={scene().danger}
+          />
+        </div>
+      )}
+      {ui.campsite && blocked ? (
+        <small role="status">{blocked}</small>
+      ) : (
+        <small>
+          {done && ui.campsite
+            ? 'Morning summary on the player display. Choose Done to return to the table.'
+            : ui.campsite
+              ? 'Players see names, actions and watches. Rolls and GM notes stay private.'
+              : 'Campsite hidden. Preview names, actions and watches before sharing.'}
+        </small>
+      )}
+    </div>
   )
 }
 
@@ -541,17 +676,61 @@ function CampTasks({ c }: { c: Camp }) {
   if (!c.shadow)
     return (
       <Section title="Camp tasks">
-        <p>Record actions and results here. Leave a task blank to rest.</p>
+        <p>
+          Write each action and select watch numbers. Blank means rest. Publish when the text is ready for
+          players.
+        </p>
         {c.members.map(m => (
-          <Field
-            key={m.id}
-            label={'Task · ' + nameOf(m.id)}
-            value={m.detail}
-            max={320}
-            placeholder="Rest"
-            set={detail => patch(m, { detail })}
-          />
+          <div class="camp-plan" key={m.id}>
+            <Field
+              label={'Task · ' + nameOf(m.id)}
+              value={m.detail}
+              max={320}
+              placeholder="Rest"
+              set={detail => patch(m, { detail })}
+            />
+            <div role="group" aria-label={'Watches · ' + nameOf(m.id)}>
+              <small>Watches</small>
+              {c.watches.map((w, i) => (
+                <button
+                  key={i}
+                  class="btn small"
+                  aria-pressed={w.ids.includes(m.id)}
+                  aria-label={'Watch ' + (i + 1) + ' · ' + nameOf(m.id)}
+                  onClick={() =>
+                    patch(w, {
+                      ids: w.ids.includes(m.id) ? w.ids.filter(id => id !== m.id) : [...w.ids, m.id],
+                    })
+                  }
+                >
+                  {i + 1}
+                </button>
+              ))}
+            </div>
+          </div>
         ))}
+        <div class="wrap">
+          <Button
+            label={c.members.some(m => m.sharedTask) ? 'Update actions' : 'Publish actions'}
+            cls="small"
+            disabled={c.members.every(m => (m.sharedTask || '') === m.detail.trim())}
+            click={() => {
+              for (const m of c.members) m.sharedTask = m.detail.trim()
+              change()
+            }}
+          />
+          {c.members.some(m => m.sharedTask) && (
+            <Button
+              cls="small"
+              label="Hide actions"
+              click={() => {
+                for (const m of c.members) delete m.sharedTask
+                change()
+              }}
+            />
+          )}
+          <small>Unpublished edits stay private.</small>
+        </div>
       </Section>
     )
   const pending = pendingChecks(c).length
@@ -601,6 +780,8 @@ function CampTasks({ c }: { c: Camp }) {
 }
 function CampWatch({ c }: { c: Camp }) {
   const w = c.watches[c.index]
+  const role = campMoment(c, ui.rollingEvents) === 'story'
+  const prompt = story(c)
   return (
     <>
       <div class="camp-heading">
@@ -608,6 +789,28 @@ function CampWatch({ c }: { c: Camp }) {
         <h3>{watchName(c, c.index)}</h3>
         <span>{watchTime(c, c.index)}</span>
       </div>
+      {c.roleplay &&
+        !ui.rollingEvents &&
+        (role ? (
+          <section class="camp-story">
+            <strong>
+              <MessagesSquare size={16} /> Roleplaying scene
+            </strong>
+            <p>{prompt.text}</p>
+            <div class="wrap">
+              <Button
+                cls="small"
+                label="Another prompt"
+                click={() => patch(w, { prompt: story(c, 1).index })}
+              />
+              <Button cls="small" label="End scene" click={() => patch(w, { storyDone: true })} />
+            </div>
+          </section>
+        ) : (
+          <button class="plain-link" onClick={() => patch(w, { storyDone: false })}>
+            Play roleplaying scene
+          </button>
+        ))}
       <div class="camp-grid">
         <Section title="On watch">
           {c.shadow ? (
@@ -660,13 +863,43 @@ function CampWatch({ c }: { c: Camp }) {
           <p>
             Use your normal encounter procedure{scene().danger ? ' · ' + scene().danger + ' danger' : ''}.
           </p>
+          {ui.campsite && !ui.rollingEvents && (
+            <>
+              <Button
+                label="Check for events"
+                icon={Dices}
+                click={() => {
+                  ui.rollingEvents = true
+                  patch(w, { storyDone: true })
+                }}
+              />
+              <small>Show the rolling message before using physical dice or the built-in d6.</small>
+            </>
+          )}
+          {ui.rollingEvents && (
+            <strong class="gold" role="status">
+              Rolling events and encounters..
+            </strong>
+          )}
           <div class="wrap">
-            <Button
-              label={w.roll ? 'Reroll d6' : 'Roll encounter d6'}
-              cls="small"
-              icon={Dices}
-              click={() => patch(w, { roll: throwDie(6) })}
-            />
+            {(!ui.campsite || ui.rollingEvents) && (
+              <Button
+                label={w.roll ? 'Reroll d6' : 'Roll encounter d6'}
+                cls="small"
+                icon={Dices}
+                click={() => patch(w, { roll: throwDie(6) })}
+              />
+            )}
+            {ui.rollingEvents && (
+              <Button
+                label="Finish rolling"
+                cls="small"
+                click={() => {
+                  ui.rollingEvents = false
+                  change()
+                }}
+              />
+            )}
             {w.roll && (
               <strong class="gold" role="status">
                 Rolled {w.roll}
@@ -847,7 +1080,17 @@ export function Camping() {
     tasks = c.stage === 'tasks',
     dawn = c.stage === 'dawn'
   const last = c.index === c.watches.length - 1
-  const previous = () => patch(c, dawn ? { stage: 'watches' } : { index: c.index - 1 })
+  const previous = () => {
+    ui.rollingEvents = false
+    patch(c, dawn ? { stage: 'watches' } : { index: c.index - 1 })
+  }
+  function leave() {
+    if (done && ui.campsite) {
+      ui.campsite = false
+      change()
+    }
+    back()
+  }
   function cancel() {
     confirm(
       'Discard this camp?',
@@ -855,6 +1098,7 @@ export function Camping() {
       'Discard camp',
       () => {
         delete game.camp
+        ui.campsite = ui.rollingEvents = false
         change()
       },
     )
@@ -863,6 +1107,7 @@ export function Camping() {
     <Modal
       key={c.stage + c.index}
       title="Camping"
+      dismiss={done ? leave : undefined}
       cls="camp"
       icon={Tent}
       wide
@@ -870,7 +1115,7 @@ export function Camping() {
         done ? (
           <>
             <Button label="New camp" click={() => set(newCamp(game))} />
-            <Button label="Done" primary click={back} />
+            <Button label="Done" primary click={leave} />
           </>
         ) : (
           <>
@@ -909,6 +1154,7 @@ export function Camping() {
                 primary
                 icon={last ? Sun : Moon}
                 click={() => {
+                  ui.rollingEvents = false
                   nextWatch(c)
                   change()
                 }}
@@ -923,12 +1169,13 @@ export function Camping() {
           <CampProgress c={c} />
           <CheckLine
             ariaLabel="Show camp progress to players"
-            label="Share progress"
+            label="Map badge"
             value={c.share}
             set={share => patch(c, { share })}
           />
         </div>
       )}
+      <CampConsole c={c} />
       {done ? (
         <CampReport c={c} />
       ) : tasks ? (

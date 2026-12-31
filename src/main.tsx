@@ -188,7 +188,7 @@ function onKey(e: KeyboardEvent) {
   }
   if (sheet()) {
     if (
-      ['display', 'reposition', 'handouts', 'announcement'].includes(sheet()!.name) &&
+      ['display', 'reposition', 'handouts', 'announcement', 'camp'].includes(sheet()!.name) &&
       e.key.toLowerCase() === 'b' &&
       !e.metaKey &&
       !e.ctrlKey &&

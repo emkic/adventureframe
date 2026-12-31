@@ -219,7 +219,13 @@ function destinations() {
     menu('hexTravel', 'align'),
   )
   add(CalendarDays, 'Calendar', travel, 'set date custom month year day import export', menu('calendar'))
-  add(Tent, 'Camping', travel, 'rest watches actions campfire night tasks', menu('camp'))
+  add(
+    Tent,
+    'Camping',
+    travel,
+    'rest watches actions campsite campfire night tasks morning summary roleplaying prompts encounters events forest jungle dungeon road',
+    menu('camp'),
+  )
   add(
     Map,
     'Map settings',

@@ -333,6 +333,7 @@ function onEvent(s: Seat, e: FeedEvent, sync: Sync) {
       return
     if (
       e.type === 'move' &&
+      !ui.campsite &&
       !movementPaused() &&
       e.moveStamp === ui.moveStamp &&
       scene().id === e.map &&

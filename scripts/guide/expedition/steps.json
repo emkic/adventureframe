@@ -188,7 +188,7 @@
     "Set up the night",
     [
       "Click the campaign name and choose <b>Play The Dawn Thief</b> for a Shadowdark party. Open <b>Travel → Camping</b>, select the campers and enter the party’s shared torches and rations.",
-      "Turn on <b>Show camp progress to players</b> if you want them to see the watch. Choose <b>Start camp</b>. Close the panel to return to the map, then reopen it to resume.",
+      "Choose an environment. Use <b>Show campsite on start</b> for the full scene or <b>Progress badge on map</b> for just the time. Choose <b>Start camp</b>. Close the panel to return to the map, then reopen it to resume.",
       "For Shadowdark, spend three torches or resolve <b>Firewood</b> first. A PC must remain nearby. To add near light, choose a position under <b>Supplies &amp; map light → Campfire on map</b>."
     ],
     "Other systems use custom watch counts, durations and written actions. Shared camp supplies stay separate from the equipment text on the sheets.",
@@ -202,6 +202,80 @@
         "camp-tasks",
         "Lit camp",
         "The fire is fixed at Liv’s original position. A successful hunt added three rations."
+      ]
+    ]
+  ],
+  [
+    "Campsite",
+    "Gather around the fire",
+    [
+      "Choose <b>Forest</b>, <b>Jungle</b>, <b>Dungeon</b> or <b>Road</b>. Switch on <b>Show campsite on start</b>, or choose <b>Preview</b> and <b>Show campsite</b> during an active rest.",
+      "The TV and online seats see the current watch and camp actions. Shadowdark follows the fire rules. In other systems, switch <b>Campfire</b> on or off, assign numbered watches and use <b>Publish actions</b> to share written tasks.",
+      "Use <b>Hide campsite</b> to return to a map for an encounter. The locked map keeps its scale. Blackout hides the campsite too."
+    ],
+    "GM watch notes, private drafts and dice stay private. Reduce motion or Battery keeps an attended flame steady.",
+    [
+      [
+        "campsite-setup",
+        "Setup",
+        "The four settings are included offline. Select the scene before starting camp."
+      ],
+      [
+        "campsite-cold",
+        "Cold pit",
+        "The guard schedule appears as soon as campers choose Keep Watch."
+      ],
+      [
+        "campsite-forest",
+        "Forest",
+        "Ansel gathered firewood. Sedge is keeping the first watch."
+      ],
+      [
+        "campsite-jungle",
+        "Jungle",
+        "A sheltered spot near a waterfall."
+      ],
+      [
+        "campsite-dungeon",
+        "Dungeon",
+        "A quiet night under a ruined vault."
+      ],
+      [
+        "campsite-road",
+        "Road",
+        "One last stop before the lights of town."
+      ]
+    ]
+  ],
+  [
+    "Stories",
+    "Play a scene, then check for events",
+    [
+      "Enable <b>Roleplaying scenes</b> to begin each watch with a short question. Choose <b>Another prompt</b> or <b>End scene</b> whenever you like.",
+      "With the campsite showing, choose <b>Check for events</b>. The group sees “Rolling events and encounters..” while you use your own dice or <b>Roll encounter d6</b>. Select <b>Finish rolling</b> when ready.",
+      "After the final watch, choose <b>Review rest</b>. Mark meals and full rests, then <b>Finish rest</b>. The morning summary stays on screen until <b>Done</b>."
+    ],
+    "To show the recap again, reopen Camping and choose <b>Show morning summary</b>. Rest benefits apply only once.",
+    [
+      [
+        "campsite-console",
+        "GM controls",
+        "Choose a question, call for events or return to the watch."
+      ],
+      [
+        "campsite-story",
+        "Players",
+        "Players see the question while their actions and duties stay in view."
+      ],
+      [
+        "campsite-events",
+        "Rolling",
+        "Use physical dice or the private d6. The result is yours to narrate."
+      ],
+      [
+        "campsite-morning",
+        "Morning",
+        "The fire is out. The recap shows sleep interruptions, meals and recovery."
       ]
     ]
   ],
@@ -235,7 +309,7 @@
       "Mark who eats a ration. If <b>Cook</b> succeeded, those campers gain two temporary HP for one day. Select <b>Full rest</b> for anyone who earns restored HP, spells and slots.",
       "Check <b>Advance one day</b> and choose <b>Finish rest</b>. The report stays available until the next camp. After seeing the weather, record any <b>Predict</b> reroll there."
     ],
-    "Watch notes, encounter rolls and assignments stay with the GM. Advancing a watch uses game time and leaves real-time torch clocks alone.",
+    "Watch notes and encounter rolls stay with the GM. The campsite shows assignments. Advancing a watch uses game time and leaves real-time torch clocks alone.",
     [
       [
         "camp-watch",
@@ -260,7 +334,7 @@
     [
       "<a href=\"@@practice@@\" download=\"Rainmoot-Crossing.adventure.json\">Save Rainmoot Crossing</a>",
       "Click the campaign name and choose <b>Import backup</b>. Open the file. Choose <b>Travel → Hex travel → Reveal</b> and drag across the east bank. Use <b>Party pin</b> to cross the river, then choose <b>Done</b>.",
-      "Open <b>Scenes → The Willow Ring</b>. In <b>Travel → Resume camp</b>, try entering 18 for Firewood first, then for the other tasks. Select <b>Share progress</b>, run both watches and finish the night.",
+      "Open <b>Scenes → The Willow Ring</b>. In <b>Travel → Resume camp</b>, try entering 18 for Firewood first, then for the other tasks. Select <b>Map badge</b>, run both watches and finish the night.",
       "Open <b>Scenes → The Bell Abbey</b>. Right-click the gate in the south wall. Turn off Secret and Locked, turn on Open and save."
     ],
     "Lift your miniatures before switching maps. The GM’s scene notes include the story and a clue for each stop.",

@@ -53,6 +53,7 @@ import { Backdrop, RollToast } from './art'
 import { MapSurface, type Pin } from './map'
 import { AnnouncementBanner, endAnnouncement } from './announcements'
 import { HandoutStage } from './handout-stage'
+import { CampStage } from './camp-stage'
 import { autoLayout, displayedItems, readLayout, storeHandouts, type HandoutLayout } from './handouts'
 
 const origin = location.protocol === 'file:' || location.origin === 'null' ? '*' : location.origin
@@ -366,9 +367,11 @@ export function DisplayMenu() {
       ? count > 1
         ? count + ' handouts'
         : 'Handout'
-      : board
-        ? 'Battle map'
-        : 'Scene artwork'
+      : ui.campsite
+        ? 'Campsite'
+        : board
+          ? 'Battle map'
+          : 'Scene artwork'
   useLayoutEffect(
     () => () => {
       if (ui.handoutSession) {
@@ -456,6 +459,17 @@ export function DisplayMenu() {
                     change()
                   }}
                 />
+              ) : ui.campsite ? (
+                <>
+                  <Button label="Back to camp" click={() => open('camp')} />
+                  <Button
+                    label="Hide campsite"
+                    click={() => {
+                      ui.campsite = ui.rollingEvents = false
+                      change()
+                    }}
+                  />
+                </>
               ) : (
                 <Button
                   label={board ? 'Show scene art' : 'Show battle map'}
@@ -657,6 +671,13 @@ export function PlayerStage({
   const ribbon = showRibbon && !!f.order.length && f.table?.ribbon !== false
   const reserveRibbon = f.fixed?.ribbon ?? ribbon
   if (f.kind === 'blank') return <div class="blackout" aria-label="Screen blacked out" />
+  if (f.kind === 'camp' && f.campsite)
+    return (
+      <>
+        <CampStage view={f.campsite} date={f.date} danger={f.danger} still={still} />
+        {f.announcement && <AnnouncementBanner message={f.announcement} />}
+      </>
+    )
   if (f.kind === 'handout')
     return (
       <>

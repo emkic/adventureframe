@@ -1,4 +1,4 @@
-# Adventure Frame 1.5 preview 3 · Travel and camp
+# Adventure Frame 1.5 preview 4 · Travel and camp
 
 Open **Adventure-Frame.html** from the extracted offline kit. To follow along with the actual GM and player screens, open **Expedition-Guide.html** beside the app. The kit works offline. Use **Export current** in your usual version before trying the preview with an existing campaign. Keep the original backup.
 
@@ -16,7 +16,7 @@ Choose **Travel** in the right panel, or along the bottom on a phone. For a shor
 | **Travel → Danger level** | A label on this scene and its map. Choose **Off** to remove it. |
 | **Travel → Calendar** | The current date if sharing is enabled. Other months stay private. |
 | **Travel → Hex travel** | Visible terrain, grid and current party position. The route and its length stay with the GM. |
-| **Travel → Camping** | Optional watch progress, any light placed on the map and the effects of changes to visible characters. Notes and checks stay private. |
+| **Travel → Camping** | An optional campsite with visible campers, tasks, watches, roleplay and morning results, or just a map badge. GM notes and dice stay private. |
 
 The shared screen can be a TV or online players’ browsers. Open **Player display → Open display** to use the TV. Move that window to an extended screen and double-click for full screen. Use the GM preview before revealing anything. **B** blacks out the view. The same key brings it back.
 
@@ -25,7 +25,7 @@ The shared screen can be a TV or online players’ browsers. Open **Player displ
 Choose the campaign name → **Import backup** and select **Rainmoot-Crossing.adventure.json**. In the hosted kit it is in **examples**. It opens as a separate Shadowdark campaign with physical miniatures enabled. Open the player display to compare both screens. Read **Scene notes** on your screen for the story. Keep the notes and the backup with the GM. The journal’s two clues are safe to share.
 
 1. **The Flood Road.** A cart is stranded beside the river. Open **Travel → Hex travel**. The group has come 50 yards. Drag **Reveal** over the blue tiles on the east bank, then choose **Party pin** and tap the far end of the bridge. Check the TV for the marker and your own screen for the route. Choose **Done**. Open **Player display → Announce** and show the prepared warning. End it, close the overview and choose **Scenes → The Willow Ring**.
-2. **The Willow Ring.** Choose **Travel → Resume camp**. A blue rune glows in the centre of the ring. Ansel has Firewood, Kit has Cook and the other two heroes each watch half the night. Resolve Ansel first. For a rehearsal, enter 18 as the physical d20 result on each task. Watch the light change as the fire catches. Turn on **Share progress**, run both watches, then choose **Review rest**. Check **Ration** for the heroes who eat and **Full rest** for those who recover. **Finish rest** changes 28 Rainmoot to 1 Apple Bloom. Choose **Done** twice, then **Scenes → The Bell Abbey**.
+2. **The Willow Ring.** Choose **Travel → Resume camp**. A blue rune glows in the centre of the ring. Ansel has Firewood, Kit has Cook and the other two heroes each watch half the night. Resolve Ansel first. For a rehearsal, enter 18 as the physical d20 result on each task. Watch the light change as the fire catches. Turn on **Map badge**, run both watches, then choose **Review rest**. Check **Ration** for the heroes who eat and **Full rest** for those who recover. **Finish rest** changes 28 Rainmoot to 1 Apple Bloom. Choose **Done**, then **Scenes → The Bell Abbey**.
 3. **The Bell Abbey.** The heroes start outside. Find the entrance in the middle of the south wall. Right-click it, turn off **Secret door** and **Locked door**, turn on **Open door**, then save. Watch the nave appear on the TV. Use **Undo map change** to try converting the same segment to a window. A window lets the party see into the abbey while the entrance stays blocked.
 
 The practice map changes scale between scenes. Lift physical miniatures before changing scenes, and calibrate and lock the TV before placing them again. Import the practice file again to start over.
@@ -121,7 +121,17 @@ Snapping and Ruler use hexes during travel. Token sizes, light ranges, walls, sq
 
 Choose **Travel → Camping**. Heroes are selected initially. Include or remove allies and heroes before starting. For systems other than Shadowdark, choose 1–8 watches of 1–8 hours each. Enter written tasks and select who is on duty for each watch. You can assign multiple people or leave a watch empty.
 
-**Start camp** saves an active camp with the campaign. Close the panel to play a surprise encounter and return through **Travel → Resume camp**. **Show camp progress to players** is optional. Only the phase or watch and time appear in the banner. The GM’s notes, checks and assignments remain private. A campaign backup contains the whole camp, so keep the backup with the GM.
+**Start camp** saves the rest with the campaign. Choose **Forest**, **Jungle**, **Dungeon** or **Road**. **Show campsite on start** shares the illustration on the TV and in online rooms. For a private setup, leave it off, then use **Preview** and **Show campsite**. Change the environment at any time. Older games and reopened campaigns wait for you to show the full scene again.
+
+### Run the player scene
+
+1. **Assign tasks and watches.** The two lists show the visible campers and highlight the current guard. Shadowdark uses the task names and the selected half of Keep Watch. Other systems let you select numbered watches beside each camper. Write player-safe tasks and click **Publish actions**. Later edits stay private until **Update actions**. **Hide actions** removes the shared text. Keep GM secrets in watch notes.
+2. **Light the fire.** Shadowdark follows the rules below. Other systems use a visual **Campfire** switch. Battery mode and reduced motion leave the fire steady. Dawn puts it out.
+3. **Roleplaying scenes** opens each watch with a question. Choose **Another prompt**, or **End scene** to leave the watch schedule on screen. The prompts are optional and never change checks or supplies.
+4. **Check for events** displays “Rolling events and encounters..” before you roll. Use physical dice or **Roll encounter d6**. The dice and GM notes stay private. Choose **Finish rolling** to return to the watch. **Hide campsite** brings the map or artwork back for an encounter without ending camp. **Map badge** shows just the phase and time over the map. Use **Travel → Resume camp** to return.
+5. **Review rest** lets you settle meals and recovery. With the campsite live, **Finish rest** shows the morning date if shared, watch interruptions, full rests and meals. Choose **Done** to return to the table. Reopen Camping and choose **Show morning summary** to bring the recap back without applying the rest twice.
+
+Blackout and handouts take priority over the campsite. The map keeps its locked scale. Keep the campaign backup with the GM because it contains the full private report.
 
 ### Shadowdark tasks
 

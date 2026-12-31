@@ -58,7 +58,7 @@ function publish(room, b, total) {
     frame?.ids &&
       Array.isArray(frame.ids) &&
       frame.ids.length < 100 &&
-      ['blank', 'art', 'board', 'handout'].includes(frame.kind) &&
+      ['blank', 'art', 'board', 'handout', 'camp'].includes(frame.kind) &&
       Array.isArray(frame.order) &&
       Array.isArray(frame.people),
     'Invalid player view.',

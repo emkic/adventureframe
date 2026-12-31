@@ -58,13 +58,27 @@ export type Camper = {
   target: string
   half: number
   detail: string
+  sharedTask?: string
   result?: TaskResult
   ate: boolean
   restore: boolean
 }
-export type Watch = { ids: string[]; notes: string; interrupted: boolean; roll?: number }
+export type Watch = {
+  ids: string[]
+  notes: string
+  interrupted: boolean
+  roll?: number
+  prompt?: number
+  storyDone?: boolean
+}
+export const campsites = ['Forest', 'Jungle', 'Dungeon', 'Road'] as const
+export type Campsite = (typeof campsites)[number]
 type Stock = { torches: number; rations: number; ammo: number }
 export type Camp = {
+  environment?: Campsite
+  roleplay?: boolean
+  storySeed?: number
+  visualFire?: boolean
   shadow: boolean
   stage: 'tasks' | 'watches' | 'dawn' | 'done'
   members: Camper[]
@@ -102,6 +116,9 @@ export function newCamp(c: Campaign): Camp {
   const mode = c.system === 'shadow'
   const old = c.camp
   return {
+    environment: old?.environment || 'Forest',
+    roleplay: !!old?.roleplay,
+    storySeed: Math.floor(Math.random() * 10000),
     shadow: mode,
     stage: 'tasks',
     members: c.actors.filter(a => a.kind === 'Hero').map(a => camper(a.id)),
@@ -304,6 +321,10 @@ const unit = (n: number) => Number.isFinite(n) && n >= 0 && n <= 1
 export function validCamp(c: Camp): boolean {
   if (
     !c ||
+    (c.environment !== undefined && !campsites.includes(c.environment)) ||
+    (c.roleplay !== undefined && !bool(c.roleplay)) ||
+    (c.visualFire !== undefined && !bool(c.visualFire)) ||
+    (c.storySeed !== undefined && !integer(c.storySeed, 0, 9999)) ||
     !bool(c.shadow) ||
     !['tasks', 'watches', 'dawn', 'done'].includes(c.stage) ||
     !bool(c.share) ||
@@ -340,6 +361,7 @@ export function validCamp(c: Camp): boolean {
       (m.target !== '' && !key(m.target)) ||
       !integer(m.half, 0, 1) ||
       !note(m.detail, 320) ||
+      (m.sharedTask !== undefined && !note(m.sharedTask, 320)) ||
       !bool(m.ate) ||
       !bool(m.restore) ||
       (m.ate && (!c.shadow || c.stage === 'tasks'))
@@ -375,6 +397,8 @@ export function validCamp(c: Camp): boolean {
     w =>
       w &&
       bool(w.interrupted) &&
+      (w.prompt === undefined || integer(w.prompt, 0, 9999)) &&
+      (w.storyDone === undefined || bool(w.storyDone)) &&
       note(w.notes, 2000) &&
       (w.roll === undefined || integer(w.roll, 1, 6)) &&
       Array.isArray(w.ids) &&

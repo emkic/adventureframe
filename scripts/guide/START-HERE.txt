@@ -1,9 +1,19 @@
-Adventure Frame 1.5 Preview 3   /   Around the table
+Adventure Frame 1.5 Preview 4   /   Around the table
 
 START WITH A COPY
 In your usual version, select the campaign name and choose Export current.
 Keep this backup. A fresh browser profile separates this build from campaigns
 already saved on your computer. Some browsers share storage between files.
+
+AROUND THE CAMPFIRE
+Open Travel > Camping. Choose Forest, Jungle, Dungeon or Road. To share the
+scene, turn on Show campsite on start or use Show campsite during a rest.
+Enable Roleplaying scenes for one question per watch. In custom systems,
+use Publish actions to share the written tasks. In Shadowdark, try Firewood.
+Check for events shows a cue before you roll. The result stays private.
+Choose Finish rolling, then Next watch. Review rest and Finish rest show the
+morning summary. Done brings back the table. See Expedition-Guide.html for
+the illustrated walkthrough.
 
 FIND YOUR TOOLS
 Open Adventure-Frame.html. Press / and type a task, such as "locked door"
