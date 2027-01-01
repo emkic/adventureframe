@@ -301,7 +301,7 @@ for (const name of ['Workshop', 'Handouts', 'Expedition']) {
     crimson: values.crimson,
     title: expedition ? 'Travel and camp' : 'Map workshop',
     edition: expedition
-      ? '1.5 Preview 6 &nbsp; / &nbsp; Travel and camp'
+      ? '1.5.0 &nbsp; / &nbsp; Travel and camp'
       : 'Digital Table &nbsp; / &nbsp; Workshop',
     resource: expedition
       ? '<a href="' +

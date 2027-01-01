@@ -1,4 +1,4 @@
-Adventure Frame 1.5 Preview 6   /   Around the table
+Adventure Frame 1.5.0   /   Around the table
 
 OPEN YOUR TABLE
 Extract the ZIP and open Adventure-Frame.html. Everything works offline.

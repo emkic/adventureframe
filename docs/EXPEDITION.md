@@ -1,6 +1,6 @@
-# Adventure Frame 1.5 preview 6 · Travel and camp
+# Adventure Frame 1.5.0 · Travel and camp
 
-Open **Adventure-Frame.html** from the extracted offline kit. To follow along with the actual GM and player screens, open **Expedition-Guide.html** beside the app. The kit works offline. Use **Export current** in your usual version before trying the preview with an existing campaign. Keep the original backup.
+Open **Adventure-Frame.html** from the extracted offline kit. To follow along with the actual GM and player screens, open **Expedition-Guide.html** beside the app. The kit works offline. Use **Export current** in your usual version before upgrading an existing campaign. Keep the original backup.
 
 ## Find the travel tools
 
