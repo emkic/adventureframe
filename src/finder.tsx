@@ -315,7 +315,7 @@ function destinations() {
     BookOpen,
     'Campaigns',
     table,
-    'new switch save game backup import export copy rename',
+    'new switch save game backup import upload adventure json export copy rename',
     menu('campaigns'),
   )
   add(Library, 'Systems', table, 'rules dnd shadowdark game', menu('systems'))

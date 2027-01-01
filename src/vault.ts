@@ -1,19 +1,10 @@
-import {
-  gallery,
-  makeActor,
-  makeScene,
-  maps,
-  tracks,
-  type Barrier,
-  type Campaign,
-  type Point,
-} from './model'
+import { gallery, makeScene, maps, type Barrier, type Campaign, type Point } from './model'
 import { setBurning, torchPreset } from './vision'
 
 // Editable geometry traced against the original 1536 by 1024 Vault artwork.
 // Coordinates are normalized on creation like lines drawn by the GM.
 export function torchlitVault(c: Campaign) {
-  const s = makeScene('The Ember Vault', gallery[4][1])
+  const s = makeScene('Vault', gallery[4][1])
   const b = s.board
   b.image = maps[4][1]
   b.columns = 30
@@ -207,11 +198,6 @@ export function torchlitVault(c: Campaign) {
   path('window', 242, 670, 348, 670)
   path('door', 242, 805, 348, 805)
   const heroes = c.actors.filter(a => !a.hidden && a.kind !== 'Enemy').slice(0, 4)
-  if (!heroes.length && c.actors.length < 600) {
-    const a = makeActor('Mara the Lamplighter')
-    heroes.push(a)
-    c.actors.push(a)
-  }
   const spots = [
     [13.5, 9.5],
     [16.5, 10.5],
@@ -219,8 +205,9 @@ export function torchlitVault(c: Campaign) {
     [15.5, 16.5],
   ]
   b.tokens = heroes.map((a, i) => ({ id: a.id, x: spots[i][0] / 30, y: spots[i][1] / 20, size: 1 }))
-  const scout = c.actors.find(a => !a.hidden && a.kind === 'Enemy')
+  const scout = heroes.length && c.actors.find(a => !a.hidden && a.kind === 'Enemy')
   if (scout) b.tokens.push({ id: scout.id, x: 15.5 / 30, y: 2 / 20, size: 1 })
+  if (!heroes.length) b.vision = 'off'
   if (heroes.length) {
     const flame = torchPreset('shadow', b.scale)
     setBurning(flame, true)
@@ -230,8 +217,5 @@ export function torchlitVault(c: Campaign) {
     const t = b.tokens[heroes.length - 1]
     t.flame = { lit: true, color: '#73caff', bright: 10, range: 25 }
   }
-  s.note =
-    'A flame trembles at the fault. Something is listening by the north stair. The treasury lies beyond the eastern gallery.\n\nUse the hand to open the brass doors. The bars let light into the crypt. Try moving your torchbearer around the pillars.'
-  s.cue = { track: tracks[2].src, loops: { Cavern: 0.45, Fire: 0.28 }, repeat: true }
   return s
 }

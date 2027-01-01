@@ -86,12 +86,8 @@ export async function startStorage() {
     }
   }
   const id = loadKey(key)
-  if (index.length) return loadGame(index.find(i => i.id === id)?.id || index[0].id)
-  const c = newCampaign()
-  await writeGame(c).catch(() => {
-    volatile = true
-  })
-  return c
+  // A new browser stays empty until the GM creates or imports a campaign.
+  return index.length ? loadGame(index.find(i => i.id === id)?.id || index[0].id) : null
 }
 type Stored = Omit<Campaign, 'files'> & { mediaKeys: string[] }
 // Media bytes are immutable. Only a rename needs a second IndexedDB write.
@@ -862,7 +858,7 @@ export function parseSheet(raw: string) {
       typeof data.sheet === 'object',
     'Adventure Frame character sheet',
   )
-  const copy = newCampaign('Sheet transfer', false)
+  const copy = newCampaign('Sheet transfer')
   const actor: Actor = data.sheet
   copy.actors.push(actor)
   if (data.portrait) {

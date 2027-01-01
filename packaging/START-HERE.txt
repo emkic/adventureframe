@@ -28,17 +28,17 @@ A browser tabletop for fantasy adventures
 
    Local computer only      node server/index.mjs --host 127.0.0.1
 
-To try travel and camp, click the campaign name, choose Import backup and
-open examples/Rainmoot-Crossing.adventure.json. The three scenes include
-a covered river crossing, a camp and a secret entrance. See docs/EXPEDITION.md
-for the walkthrough. Keep this backup and the scene notes with the GM.
+On your first visit, enter a name and choose Create campaign. Click
+Untitled scene to add artwork or a map. Alternatively, choose Import campaign
+and select a local .adventure.json file. The optional Briar Bridge file
+is a separate download. Only the GM should import it.
 
 Choose Travel > Hex travel > Align to map to match printed centers.
 Start hex travel begins in darkness on a new grid. Click a hex to dim it,
 again to make it opaque and once more to reveal. Party places one pin.
 Use Record route only when you want to connect stops on the GM map.
 
-Try Scene notes to begin The Shattered Crown. Press ? for shortcuts.
+Open Scene notes for your own private prompts. Press ? for shortcuts.
 For rules, go to Systems. For music, press K.
 
 Right-click a token for HP, torches, visibility and conditions.
@@ -58,14 +58,13 @@ placing a door. Choose Done to hide the lines. Click a door marker to use it.
 Lights places radial lights. Drag to set range. Tap a bulb to change its
 brightness, color or shape. Choose Vision, then click a token to set sight
 and darkvision. Global lights all ground in sight. Walls still block sight.
-Use View > Lighting > Try a torchlit dungeon for a walled example.
+Use View > Lighting > Add vault map for a map with editable walls.
 Map assets lets you place props or images. Use Place hidden for secrets.
 Select a token > Hide token to hide it in this scene. Use Manage tokens
 or Map assets > On map to reveal hidden items. Preview sight before play.
 Use Scenes > New map to draw your own. See docs/LIGHTING.md for instructions.
 
-For a short Shadowdark adventure, choose the campaign title > Play The Dawn Thief.
-Press J to read Embers Beneath the Sea. See docs/GUIDE.md for the first scene.
+For Shadowdark choose Table menu > Systems > Shadowdark and add your party.
 
 Player display > Overview previews the TV. Done leaves the TV running.
 Choose Share handout and select two clues to show them side by side.

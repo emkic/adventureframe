@@ -2,7 +2,15 @@
 
 Run a tabletop RPG in your browser. Keep notes, tokens and initiative on the game master’s screen while players share a map on a TV. Play offline with physical miniatures and dice, invite remote players or combine both at one table. The art, maps, fonts and music work offline. No subscription or account is required.
 
-## 1.5 preview 5 · Around the campfire
+## 1.5 preview 6 · Start with a clean table
+
+On first launch, enter a name and choose **Create campaign**, or select **Import campaign** and pick a local `.adventure.json` file. You can also drop a file on the start screen. Each new table has one empty dark scene, a blank map and no preloaded characters, notes or encounters. Click **Untitled scene** to set it up.
+
+Existing campaigns reopen as usual. Click the campaign name for **Import campaign**, **Create campaign** or **Export current**. Imports create a separate copy. Opening this build does not remove campaigns saved by an older version.
+
+**Optional five-minute adventure** · **The Bell at Briar Bridge** is a separate file for the GM. Download `Briar-Bridge.adventure.json` (in `examples/` in the source project) and choose **Import campaign**. The playable app, hosted kit and offline kit include no adventure files.
+
+### Around the campfire
 
 Open **Travel → Camping**. Pick **Forest**, **Jungle**, **Dungeon** or **Road**. Turn on **Show campsite on start**, or use **Preview** and **Show campsite** during a rest. The TV and online seats see the same illustrated watch schedule, current guard and actions. **Map badge** keeps a small clock on the map when the campsite is hidden.
 
@@ -35,15 +43,13 @@ This branch includes the next set of tools for running a game in person. **[Read
 - **Player display → Announce** sends large text to the group. Preview the font, size and position before showing it.
 - **Edit in place.** Right-click a wall, window or door to change its type. Click an initiative number to edit it and choose **Sort by score** when ready.
 
-**Try it in a separate campaign.** Click the campaign name, choose **Import backup** and open [Rainmoot Crossing](examples/Rainmoot-Crossing.adventure.json). Reveal the far bank, make camp in a stone circle, then open a hidden gate at dawn. [Follow the three scenes](docs/EXPEDITION.md#try-rainmoot-crossing) with physical dice and miniatures.
-
 To build this preview from source, run `npm ci` and `npm run portable`, then open `release/Adventure Frame.html`. Run `npm run guide` for the full offline kit. Export a backup before using a preview with a campaign you care about.
 
 ## Stable downloads · 1.4.0 · The Digital Table
 
 | Choose an edition | Get started |
 | --- | --- |
-| **[Play offline · ZIP](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.4.0/Adventure-Frame-Offline.zip)** | For in-person play, extract the ZIP and open **Adventure-Frame.html** in a desktop browser. Allow pop-ups for the second screen. The kit includes three illustrated guides and two practice campaigns. |
+| **[Play offline · ZIP](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.4.0/Adventure-Frame-Offline.zip)** | For in-person play, extract the ZIP and open **Adventure-Frame.html** in a desktop browser. Allow pop-ups for the second screen. These older downloads predate the clean start screen. |
 | **[Host a multiplayer room · ZIP](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.4.0/Adventure-Frame.zip)** | Install [Node.js 20 or newer](https://nodejs.org/) on the host. Extract the ZIP and run `node server/index.mjs`, double-click **Start.cmd** on Windows or run `sh start.sh` on macOS or Linux. Players join from a browser. |
 | **[Build from source · ZIP](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.4.0/Adventure-Frame-Source.zip)** | Extract the project, run `npm ci` and use `npm start` for the host or `npm run portable` for the single-file app. |
 
@@ -51,7 +57,7 @@ To build this preview from source, run `npm ci` and `npm run portable`, then ope
 
 If your browser blocks local files, start the host and visit the address it prints, usually [http://localhost:3000/](http://localhost:3000/).
 
-**Upgrading?** Click the campaign name and choose **Export current** in your existing version. Keep that backup. Use **Import backup** if you move to a different file, browser or host. For online play, end the room and update the host and all browser tabs together.
+**Upgrading?** Click the campaign name and choose **Export current** in your existing version. Keep that backup. Use **Import campaign** if you move to a different file, browser or host. For online play, end the room and update the host and all browser tabs together.
 
 ## What’s new in 1.4
 
@@ -64,20 +70,15 @@ If your browser blocks local files, start the host and visit the address it prin
 | --- | --- |
 | ![The GM’s bridge map with digital tokens and numbered seat controls](https://raw.githubusercontent.com/emkic/adventureframe/downloads/v1.4.0/Miniatures.jpg) | ![The locked TV shows the bridge without digital tokens and a character card at each edge](https://raw.githubusercontent.com/emkic/adventureframe/downloads/v1.4.0/Tabletop-TV.jpg) |
 
-**Try it in five minutes.** Open **Workshop-Guide.html** from the offline ZIP. In Adventure Frame, click the campaign name, choose **Import backup** and select [The Lantern Key](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.4.0/The-Lantern-Key.adventure.json). Compare the heroes’ sight, show both journal clues and open the secret north door. The example opens as a separate campaign.
-
 ## Run the first scene
 
-The built-in campaign **The Shattered Crown** opens at Emberfall Keep. Use these steps to try a scene before you start your own game.
+1. Select the scene title. Give it a name, choose artwork or keep the plain background. Open the **Map** tab to choose or upload a separate battle map. Choose **Save scene**.
+2. Add characters under **Party**. In **Battle map**, use **Tokens** to place them. Choose **Pan** to move pieces and **Ruler** for distances.
+3. Open **Scene notes** for private prompts. Use **Journal** for clues you want to share. Choose **Show to players** to reveal a whole entry and **End handout** to return to the scene.
+4. Select a name in **Turns** to adjust health or conditions. **Next turn** advances the highlighted combatant. Open **Initiative options → Saved encounters** to save or load a lineup.
+5. Press **K** to play music. Under **Audio → Music → Scene sound cues**, choose **Follow scene changes** to switch music and ambience as the party moves on.
 
-![Emberfall Keep, scene thumbnails, initiative and audio on the GM screen](https://raw.githubusercontent.com/emkic/adventureframe/downloads/v1.4.0/Adventure-Frame.jpg)
-
-1. Open **Scene notes** at Emberfall Keep. The goblin scout has a signet ring and a reason to bargain. The players can follow the courier’s scarf or question the ferryman.
-2. Press **K** for the score. In **Audio → Music → Scene sound cues**, switch on **Follow scene changes** if you want music and layers to follow the journey. Select a weather or time label on the scene to change the atmosphere.
-3. Choose **Battle map** to put the party on the bridge. Choose **Pan** to drag a token, **View → Fog of war** to cover or reveal squares and **Ruler** for distances. Shift-click the bridge to center the player maps there.
-4. Select a name in **Initiative** to adjust HP or conditions. The three dots next to a figure open its sheet. **Next turn** advances the highlighted combatant and counts rounds. Open **Initiative options → Saved encounters** to save or load a lineup.
-5. If the group meets the ferryman in **The Gilded Stag**, open **Journal → A letter from the abbey** and choose **Show to players**. This shares the entire entry. Click **End handout** to return to the scene.
-6. Click the campaign name and choose **Export current** to save a portable copy. To start a blank roster, use the same menu to create a campaign with the starter adventure switched off.
+If you imported **The Bell at Briar Bridge**, the heroes and map are already prepared. Read **Scene notes** privately, switch to **Battle map** and share **Journal → Notice on the cart** when the group needs a clue.
 
 To compare clues, choose **Player display → Overview → Share handout**. Select artwork and journal entries, then choose **Show to players**. Use **Edit handouts** to prepare changes privately or **Arrange on TV** for live adjustments. See [Handouts on the tabletop](docs/TABLETOP.md#show-two-clues-side-by-side) or open **Handouts-Guide.html** from the offline ZIP.
 
@@ -99,7 +100,7 @@ Press **F** for **Focus** to hide the header and right panel. On a wide screen t
 
 [Around the table](docs/GUIDE.md) walks through the controls. For an interactive comparison of the GM, TV and two player views, open **Adventure-Frame-Guide.html** in the offline ZIP.
 
-For an English Shadowdark adventure, click the campaign title and choose **Play The Dawn Thief**. This makes a new copy, so any games you already saved keep your own text. You can also import the [campaign backup](examples/The-Dawn-Thief.adventure.json). Open **Journal → Embers Beneath the Sea** for the first scene. The Shadowdark torch starts paused. The adventure includes three maps and shareable clues. Keep the campaign file with the GM.
+For Shadowdark, choose **Table menu → Systems → Shadowdark**. Add your heroes, set their crawling order and choose **Travel → Camping** when they rest.
 
 Choose **Scenes → New map** to build on slate, parchment or an uploaded image. In **Battle map → Walls**, drag a room and tap a wall with **Door** to cut an opening. You can make it **Locked**, **Secret** or both. **Done** hides construction lines. Use the small GM door markers to open ordinary doors or change a lock or secret.
 
@@ -113,7 +114,7 @@ For carried light, select a token and choose **Light & vision** for its bright r
 
 Choose **Tokens → GM free move** for moving through walls or off grid. This resets when changing scenes. Players still obey the walls. In this preview, **Turns** opens initiative. Use **Audio → Mixer** to set levels or **Audio → Pin to Turns** to keep playback controls beside initiative. **Scenes → Scene settings** lets you preview the map, adjust grid opacity, choose the opening view, hide a location name, set light and weather, mix a cue and write private notes.
 
-Try **Battle map → View → Lighting → Try a torchlit dungeon** for an editable example. Choose **View → Preview player sight** to check party or individual sight. See [Walls, light and fog of war](docs/LIGHTING.md) for the full controls.
+Choose **Battle map → View → Lighting → Add vault map** for editable dungeon walls and doors. Choose **View → Preview player sight** to check party or individual sight. See [Walls, light and fog of war](docs/LIGHTING.md) for the full controls.
 
 ## Place props and hide surprises
 
@@ -201,7 +202,7 @@ In the preview, phone tabs sit below the map. Choose **Turns** for initiative or
 
 ## Your data
 
-Campaigns use IndexedDB, with browser storage and session-only fallbacks. New backup files handle large media collections one file at a time. Work in one GM tab per campaign. The current browser profile and address matter. The single-file and hosted editions have separate storage. The included adventures are public examples. Campaigns created or changed on your device stay local until you share a view or backup. **Export current** writes a private `.adventure.json` containing notes, characters, history, maps, original uploads, audio and installed systems. A player invitation never needs that file. Keep backups before changing browser, file location or host. Browser cleanup and private browsing can erase local copies.
+Campaigns use IndexedDB, with browser storage and session-only fallbacks. New backup files handle large media collections one file at a time. Work in one GM tab per campaign. The current browser profile and address matter. The single-file and hosted editions have separate storage. The optional Briar Bridge adventure is a separate public example. Campaigns created or changed on your device stay local until you share a view or backup. **Export current** writes a private `.adventure.json` containing notes, characters, history, maps, original uploads, audio and installed systems. A player invitation never needs that file. Keep backups before changing browser, file location or host. Browser cleanup and private browsing can erase local copies.
 
 Images are resized for display with a maximum long edge of 3,000 pixels. The file picker accepts JPEG, PNG, WebP, GIF and AVIF supported by the browser. Animated images become stills. Import only media you have permission to use. Revealing a file to a player lets them retain a copy. Public scenes and messages travel through your chosen host. Read [hosting and privacy](docs/HOSTING.md) for operating limits.
 

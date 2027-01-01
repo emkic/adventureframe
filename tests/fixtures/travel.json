@@ -1,8 +1,4 @@
 {
-  "id": "rainmoot-crossing",
-  "version": 1,
-  "name": "Rainmoot Crossing",
-  "theme": "High Fantasy",
   "scenes": [
     {
       "id": "flood-road",
@@ -107,7 +103,7 @@
           ]
         }
       },
-      "note": "The river has turned the colour of clay. A cart lies on its side by the west bank. Its cargo is a heavy iron bell clapper, still wrapped in a note. Share “The bell keeper’s note” from the journal. Can the party get the iron across before the bridge goes? Rope or a clever use of the cart can make the crossing safe.\n\nTry Travel → Hex travel. Reveal the east bank and move the Party marker across. The black hexes hide terrain. Blue tiles are opaque and the lighter band is dim. Send the prepared warning with Player display → Announce. End it before going to the next scene.",
+      "note": "Private scene notes for visibility and search. 1",
       "danger": "Unsafe",
       "mapFirst": true
     },
@@ -1376,7 +1372,7 @@
           }
         ]
       },
-      "note": "The old ring stands above the flood. A blue rune in its centre pulses in time with the river. In the first watch, a branch catches on a stone. A brass key hangs from the branch. In the second, wet footprints lead uphill toward the abbey.\n\nChoose Travel → Resume camp. Four tasks are ready for physical dice. Resolve Ansel’s Firewood first or spend three torches. Watch the campfire light reach the stones. Complete both watches, record who eats and rests, then finish the night to turn the month.",
+      "note": "Private scene notes for visibility and search. 2",
       "danger": "Risky",
       "mapFirst": true
     },
@@ -2401,7 +2397,7 @@
         "vision": "day",
         "drawWalls": true
       },
-      "note": "Above the last dry step is a tiny keyhole in the shape of a bell. The brass key opens the hidden gate. Without it, a lockpick or a hard shove with the clapper can free the latch. Each delay lets another step vanish under water.\n\nRight-click the entrance in the middle of the south wall. Reveal, unlock and open it, or change its type and try Undo. Daylight is on inside. Move a hero to the star on the floor. Three strikes warn the valley in time. Ask who stays to ferry the last family across.",
+      "note": "Private scene notes for visibility and search. 3",
       "danger": "Deadly",
       "mapFirst": true
     }
@@ -2637,35 +2633,20 @@
     "torren-pike"
   ],
   "active": "ansel-moss",
-  "round": 1,
-  "skipDown": false,
-  "autoCue": false,
-  "dock": true,
   "encounters": [],
   "phase": "crawl",
   "notes": [
     {
       "id": "bell-note",
       "title": "The bell keeper’s note",
-      "body": "Please take this iron up to the abbey. The bell has no voice without it.\n\nIf the water reaches the third step, ring three times. Even the children in the valley know what that means.\n\nI left the key on the willow.\n— Mera",
+      "body": "Public handout 1",
       "image": ""
     },
     {
       "id": "willow-key",
       "title": "A key among the leaves",
-      "body": "A thin brass key, cold as river water. Its teeth form the outline of a bell.",
+      "body": "Public handout 2",
       "image": ""
-    }
-  ],
-  "entries": [],
-  "macros": [
-    {
-      "name": "Advantage",
-      "formula": "2d20kh1"
-    },
-    {
-      "name": "Disadvantage",
-      "formula": "2d20kl1"
     }
   ],
   "rules": [
@@ -2699,9 +2680,6 @@
     }
   ],
   "system": "shadow",
-  "files": {},
-  "gm": "Game Master",
-  "avatar": "art/face-6.webp",
   "display": {
     "title": true,
     "initiative": true,
@@ -2728,14 +2706,6 @@
       "size": 7,
       "position": "Top"
     }
-  },
-  "mixer": {
-    "track": "audio/0.mp3",
-    "volume": 0.65,
-    "ambience": 0.48,
-    "effects": 0.72,
-    "loops": {},
-    "repeat": true
   },
   "torch": {
     "duration": 3600,

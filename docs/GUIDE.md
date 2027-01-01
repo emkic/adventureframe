@@ -19,20 +19,19 @@ Press **F** for Focus to hide the header and right panel during play. Press it a
 
 These instructions use grouped tools. Switch to the previous layout under **Settings → Appearance → Group map tools**. With grouping off, **Minis**, **Fog** and **Pan TV** are on the left. Open **More** for wall, light, drawing, map and token commands.
 
-## Play The Dawn Thief
+## Start or import a campaign
 
-Dawn is three days late. The lighthouse still burns, but a wolf howls every time the keeper tries to ring in the morning. Can the party bring back the dawn?
+**Start fresh.** Enter a campaign name and choose **Create campaign**. Select **Untitled scene** to edit your first location. Choose **Save scene**. Add your own characters under **Party**. The starting roster, notes and encounter list are empty.
 
-Allow **45–75 minutes** for two to four players and a GM. The Shadowdark adventure includes four heroes, three maps, two saved encounters, three shareable clues and scene music.
+**Use a file.** Choose **Import campaign** and select a local `.adventure.json` file, or drop it on the start screen. You can also select the campaign name at the table to import another file. Each import makes a separate copy.
 
-1. Click the campaign title and choose **Play The Dawn Thief** to create a fresh copy. You can also use **Import backup** with `The-Dawn-Thief.adventure.json` from the examples folder.
-2. Press **J** and read **Embers Beneath the Sea** privately. When the party finds a clue, select its individual handout and choose **Show to players**. Keep the campaign file with the GM.
-3. Press **K** for music. Under **View → Lighting**, resume Liv Reed’s paused sixty-minute torch when play begins. Runa Gale’s blue nightglass stays lit indefinitely.
-4. Choose **View → Preview player sight** and select Runa. Compare her view with Liv’s before and after opening the door by the stairs.
+**Try one scene.** The optional **Briar-Bridge.adventure.json** is a separate download for the GM. Import it, open **Scene notes** privately, and switch to **Battle map**. Choose **Journal → Notice on the cart → Show to players** to share the clue.
+
+**Keep your work.** The last campaign opens automatically on this browser. Older campaigns remain available. Choose **Export current** for a backup you can transfer to another device. Keep backups with the GM.
 
 ## Explore the vault
 
-For practice in another campaign, use **Battle map → View → Lighting → Try a torchlit dungeon → Add scene**. The Ember Vault gets its own map. The previous location remains under **Scenes**.
+For a dungeon map with editable walls, choose **Battle map → View → Lighting → Add vault map → Add scene**. Your previous scene remains under **Scenes**. If your party is empty, use **Tokens** to add your characters and set their lights before previewing their sight.
 
 1. Open **View → Preview player sight** and select an observer. **Party sight** combines the party’s views.
 2. Choose **Exit preview** and use the hand tool to open the golden door by the southern stairs.
@@ -144,7 +143,7 @@ On the right, open **Scenes → Scene settings**. Changes to the form take effec
 
 **Show several clues together**
 
-1. Choose **Player display → Overview → Share handout**. Select **Whisperwood** under **Artwork**, then **A letter from the abbey** under **Journal**. The preview is private. The entire selected entry, including its image, will be shared.
+1. Choose **Player display → Overview → Share handout**. Select **Whisperwood** under **Artwork**, then a player-safe entry under **Journal**. The preview is private. The entire selected entry, including its image, will be shared.
 2. **Automatic** puts two clues side by side on a horizontal TV. Select up to eight. Choose **Side by side** for one row or **Stacked** for one column. Select an item again to remove it.
 3. Drag the lower-right corner to resize a handout, then drag the handout into position. **Position and size** accepts percentages. **Auto arrange** restores the layout.
 4. Choose **Show to players**. While sharing, use **Edit handouts → Update display** to apply a new arrangement. Under blackout, **Keep hidden** prepares the selection for the next reveal. Online players see the published handouts too.
@@ -174,6 +173,6 @@ Choose **Start combat**, check the participants and use **Roll & start** or **St
 
 Select **Journal → Files** or **Table menu → Files**. Make folders for locations or sessions, then drag in art, audio, text, PDFs or exported character sheets. Filter by type, search by name or tag, star frequent items and move selected files together. Open a picture to create a scene, map or handout. **Place on map** starts a hidden copy. **Show to players** displays the whole picture. **Export sheet** includes private GM notes. Choose **Export player copy** to leave those notes out. Store PDFs for download and use an image or a text handout to present a page.
 
-Players can save personal journal notes in their browser. Keep a separate copy before clearing site data. The GM’s **Export current** saves the campaign, including original uploads and private notes. **Import backup** makes a separate campaign. Share the invitation link with players.
+Players can save personal journal notes in their browser. Keep a separate copy before clearing site data. The GM’s **Export current** saves the campaign, including original uploads and private notes. **Import campaign** makes a separate campaign. Share the invitation link with players.
 
 On a laptop, try **Settings → Performance → Battery**. This lowers map resolution and keeps weather and torches still. **Balanced** is the default. **Detail** favors sharper images. For a monochrome interface, choose **Settings → Appearance → OSR Ink**.

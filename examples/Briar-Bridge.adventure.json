@@ -1,0 +1,296 @@
+{
+  "id": "5f616b5a3cfdd47488284dd3bdbc",
+  "version": 1,
+  "name": "The Bell at Briar Bridge",
+  "theme": "High Fantasy",
+  "scenes": [
+    {
+      "id": "6d8b5eed8faa8935adb951feb5e5",
+      "name": "Briar Bridge",
+      "art": "art/emberfall.webp",
+      "sky": "Clear",
+      "light": "Dusk",
+      "board": {
+        "image": "art/bridge.webp",
+        "aspect": 1.5,
+        "columns": 21,
+        "grid": true,
+        "gridOpacity": 40,
+        "snap": true,
+        "scale": 5,
+        "unit": "ft",
+        "tokens": [
+          {
+            "id": "a30b4d8fca01208057fda35ebb33",
+            "x": 0.40476190476190477,
+            "y": 0.4642857142857143,
+            "size": 1
+          },
+          {
+            "id": "6dff4e7e986618004ac9f13b7871",
+            "x": 0.4523809523809524,
+            "y": 0.5357142857142857,
+            "size": 1
+          },
+          {
+            "id": "613ff294b4515a7fc9f12e033075",
+            "x": 0.6428571428571429,
+            "y": 0.4642857142857143,
+            "size": 1
+          }
+        ],
+        "paths": [],
+        "fog": []
+      },
+      "note": "A five-minute scene for one or two players. Give them Mira and Orren. Switch to Battle map and read aloud.\n\n“A wolf blocks the bridge. A brass bell hangs from its jaws. It backs away, rings the bell twice, then waits. What do you do?”\n\nIf the party hesitates, show Journal → Notice on the cart. The wolf wants help. Follow it to the overturned cart in the southwest. A cub is pinned under the axle.\n\nA lever, a rope or two people lifting together frees the cub. If someone tries alone, roll a d20. On 10 or higher they lift it. Otherwise the cart shifts and exposes a gap for a second pair of hands.\n\nThe wolf leaves the bell at the party’s feet. As the pair disappear into the trees, ask who keeps it."
+    }
+  ],
+  "scene": "6d8b5eed8faa8935adb951feb5e5",
+  "view": "art",
+  "actors": [
+    {
+      "id": "a30b4d8fca01208057fda35ebb33",
+      "name": "Mira",
+      "title": "Scout",
+      "kind": "Hero",
+      "portrait": "art/face-0.webp",
+      "hp": 10,
+      "max": 10,
+      "level": 1,
+      "ac": 12,
+      "initiative": 0,
+      "bonus": 0,
+      "hidden": false,
+      "conditions": [],
+      "attributes": {
+        "STR": 10,
+        "DEX": 10,
+        "CON": 10,
+        "INT": 10,
+        "WIS": 10,
+        "CHA": 10
+      },
+      "proficient": [],
+      "luck": false,
+      "xp": 0,
+      "slots": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "spent": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "casting": "INT",
+      "spells": [],
+      "successes": 0,
+      "failures": 0,
+      "actions": [
+        {
+          "name": "Lift the cart",
+          "formula": "1d20"
+        }
+      ],
+      "inventory": "Rope",
+      "notes": ""
+    },
+    {
+      "id": "6dff4e7e986618004ac9f13b7871",
+      "name": "Orren",
+      "title": "Smith",
+      "kind": "Hero",
+      "portrait": "art/face-2.webp",
+      "hp": 12,
+      "max": 12,
+      "level": 1,
+      "ac": 12,
+      "initiative": 0,
+      "bonus": 0,
+      "hidden": false,
+      "conditions": [],
+      "attributes": {
+        "STR": 10,
+        "DEX": 10,
+        "CON": 10,
+        "INT": 10,
+        "WIS": 10,
+        "CHA": 10
+      },
+      "proficient": [],
+      "luck": false,
+      "xp": 0,
+      "slots": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "spent": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "casting": "INT",
+      "spells": [],
+      "successes": 0,
+      "failures": 0,
+      "actions": [
+        {
+          "name": "Lift the cart",
+          "formula": "1d20"
+        }
+      ],
+      "inventory": "Crowbar",
+      "notes": ""
+    },
+    {
+      "id": "613ff294b4515a7fc9f12e033075",
+      "name": "Wolf",
+      "title": "",
+      "kind": "Enemy",
+      "portrait": "art/face-5.webp",
+      "hp": 6,
+      "max": 6,
+      "level": 1,
+      "ac": 12,
+      "initiative": 0,
+      "bonus": 0,
+      "hidden": false,
+      "conditions": [],
+      "attributes": {
+        "STR": 10,
+        "DEX": 10,
+        "CON": 10,
+        "INT": 10,
+        "WIS": 10,
+        "CHA": 10
+      },
+      "proficient": [],
+      "luck": false,
+      "xp": 0,
+      "slots": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "spent": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "casting": "INT",
+      "spells": [],
+      "successes": 0,
+      "failures": 0,
+      "actions": [],
+      "inventory": "",
+      "notes": ""
+    }
+  ],
+  "order": [
+    "a30b4d8fca01208057fda35ebb33",
+    "6dff4e7e986618004ac9f13b7871"
+  ],
+  "active": "",
+  "round": 1,
+  "skipDown": false,
+  "autoCue": false,
+  "dock": false,
+  "encounters": [],
+  "phase": "idle",
+  "notes": [
+    {
+      "id": "e2b103fd35a8457f8352d078b1c960f0",
+      "title": "Notice on the cart",
+      "body": "BRIAR BRIDGE WATCH\n\nRing once for a crossing.\nRing twice for help.",
+      "image": ""
+    }
+  ],
+  "entries": [],
+  "macros": [
+    {
+      "name": "Advantage",
+      "formula": "2d20kh1"
+    },
+    {
+      "name": "Disadvantage",
+      "formula": "2d20kl1"
+    }
+  ],
+  "rules": [],
+  "system": "free",
+  "files": {},
+  "gm": "Game Master",
+  "avatar": "art/face-6.webp",
+  "display": {
+    "title": true,
+    "initiative": true,
+    "rolls": true,
+    "enemyHP": false,
+    "enemyOrder": true,
+    "torch": true,
+    "tokenTimers": true,
+    "blank": false,
+    "zoom": 100,
+    "offset": {
+      "x": 0,
+      "y": 0
+    },
+    "minis": false,
+    "rotate": false,
+    "follow": false,
+    "image": "",
+    "caption": "",
+    "body": ""
+  },
+  "mixer": {
+    "track": "audio/0.mp3",
+    "volume": 0.65,
+    "ambience": 0.48,
+    "effects": 0.72,
+    "loops": {},
+    "repeat": true
+  },
+  "torch": {
+    "duration": 3600,
+    "until": 0,
+    "remaining": 3600
+  }
+}

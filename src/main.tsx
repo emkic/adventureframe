@@ -13,7 +13,9 @@ import { GMDesk } from './gm-desk'
 import { useSmallTable } from './desk'
 import { Finder } from './finder'
 import { Sigil } from './bits'
-import { sounds, torchLeft } from './model'
+import { sounds, torchLeft, type Campaign } from './model'
+import { startStorage } from './storage'
+import { FirstCampaign } from './first-campaign'
 import { expireTorches } from './vision'
 import {
   actor,
@@ -362,16 +364,22 @@ function App() {
   if (join) return <Guest id={join} />
   return <Table />
 }
+function enterTable(c: Campaign) {
+  boot(c)
+  initRooms()
+  setupSave()
+  hooks.cue = playSceneCue
+  render(<App />, root)
+}
 async function main() {
   initPerformance()
-  if (!display && !join) {
-    await boot()
-    initRooms()
-    setupSave()
-    hooks.cue = playSceneCue
-  }
   window.addEventListener('hashchange', () => location.reload())
-  render(<App />, root)
+  if (display || join) render(<App />, root)
+  else {
+    const current = await startStorage()
+    if (current) enterTable(current)
+    else render(<FirstCampaign ready={enterTable} />, root)
+  }
   if (!window.__files && 'serviceWorker' in navigator && location.protocol !== 'file:') {
     void navigator.serviceWorker.register('./sw.js').catch(() => {})
   }

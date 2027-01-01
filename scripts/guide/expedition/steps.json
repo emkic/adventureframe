@@ -3,7 +3,7 @@
     "Start",
     "Plan the journey",
     [
-      "Open <b>Adventure-Frame.html</b> in a desktop browser. The examples here start in The Shattered Crown. Choose <b>Travel</b> on the right to find the scene’s danger, map, camp and calendar.",
+      "Open <b>Adventure-Frame.html</b>. Create a blank campaign or import your own file. Choose <b>Travel</b> on the right to find the scene’s danger, hexes, camp and calendar.",
       "Open <b>Player display → Open display</b>. Move the second window onto an extended TV and double-click it for full screen. Keep the GM window on your computer.",
       "Choose <b>Scenes → Add scene</b>. Give it a name. Keep <b>Blank</b> for gray or choose <b>Dark</b> for black. You can use the <b>Map</b> tab to add an overland map separately."
     ],
@@ -187,7 +187,7 @@
     "Camp",
     "Set up the night",
     [
-      "Click the campaign name and choose <b>Play The Dawn Thief</b> for a Shadowdark party. Open <b>Travel → Camping</b>, select the campers and enter the party’s shared torches and rations.",
+      "Add your characters under <b>Party</b>. To use Shadowdark, select it under <b>Table menu → Systems</b>. Choose <b>Travel → Camping</b>, select the campers and enter shared torches and rations.",
       "Choose an environment. Use <b>Show campsite on start</b> for the full scene or <b>Progress badge on map</b> for just the time. Choose <b>Start camp</b>. Close the panel to return to the map, then reopen it to resume.",
       "For Shadowdark, spend three torches or resolve <b>Firewood</b> first. A PC must remain nearby. To add near light, choose a position under <b>Supplies &amp; map light → Campfire on map</b>."
     ],
@@ -336,49 +336,6 @@
         "camp-dawn",
         "Dawn review",
         "Liv earned a full rest. She ate a ration and will receive the meal’s temporary HP."
-      ]
-    ]
-  ],
-  [
-    "Practice",
-    "Rainmoot Crossing",
-    [
-      "<a href=\"@@practice@@\" download=\"Rainmoot-Crossing.adventure.json\">Save Rainmoot Crossing</a>",
-      "Click the campaign name and choose <b>Import backup</b>. Open the file. Choose <b>Travel → Hex travel → Reveal</b> and drag across the east bank. Use <b>Party pin</b> to cross the river, then choose <b>Done</b>.",
-      "Open <b>Scenes → The Willow Ring</b>. In <b>Travel → Resume camp</b>, try entering 18 for Firewood first, then for the other tasks. Select <b>Map badge</b>, run both watches and finish the night.",
-      "Open <b>Scenes → The Bell Abbey</b>. Right-click the gate in the south wall. Turn off Secret and Locked, turn on Open and save."
-    ],
-    "Lift your miniatures before switching maps. The GM’s scene notes include the story and a clue for each stop.",
-    [
-      [
-        "rainmoot-road",
-        "Road",
-        "The marker shows the party’s current position. Covered hexes hide the far bank."
-      ],
-      [
-        "rainmoot-ring",
-        "Ring",
-        "Before anyone lights the fire, only the rune in the centre of the ring casts light."
-      ],
-      [
-        "rainmoot-fire",
-        "Fire",
-        "With a fire lit, the standing stones cast shadows. The players see the first watch in the corner."
-      ],
-      [
-        "rainmoot-abbey",
-        "GM gate",
-        "The GM sees the party outside the locked, secret entrance at the southern end of the abbey."
-      ],
-      [
-        "rainmoot-gate",
-        "Closed",
-        "The date has rolled over to 1 Apple Bloom. From the steps, the players cannot see the floor inside."
-      ],
-      [
-        "rainmoot-open",
-        "Open",
-        "The view through the open gate widens. Move one hero into the nave to see around the pillars."
       ]
     ]
   ]

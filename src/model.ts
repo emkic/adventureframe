@@ -523,159 +523,26 @@ export function makeActor(
     notes: '',
   }
 }
-export function newCampaign(name = 'The Shattered Crown', demo = true): Campaign {
-  const actors = demo
-    ? [
-        makeActor(
-          'Lyra Ashwood',
-          portraits[0],
-          24,
-          'Hero',
-          'Elven ranger',
-          19,
-          [11, 17, 14, 12, 15, 10],
-          15,
-        ),
-        makeActor(
-          'Theron Vale',
-          portraits[1],
-          32,
-          'Hero',
-          'Human fighter',
-          16,
-          [17, 13, 16, 9, 11, 12],
-          18,
-        ),
-        makeActor('Goblin Scout', portraits[4], 12, 'Enemy', 'Skirmisher', 14, [8, 14, 10, 10, 8, 8], 13),
-        makeActor(
-          'Brom Ironhide',
-          portraits[2],
-          36,
-          'Hero',
-          'Dwarven warrior',
-          11,
-          [16, 11, 17, 11, 13, 9],
-          16,
-        ),
-        makeActor('Selene Voss', portraits[3], 18, 'Hero', 'Human mage', 8, [8, 14, 12, 17, 13, 13], 12),
-      ]
-    : []
-  const scenes = gallery.slice(0, demo ? 5 : 1).map(([name, art]) => makeScene(name, art))
-  if (demo) {
-    const [lyra, theron, goblin, brom, selene] = actors
-    lyra.hp = 20
-    theron.hp = 27
-    goblin.hp = 7
-    selene.hp = 14
-    actors.forEach((a, i) => {
-      a.level = i === 2 ? 1 : 3
-      const [name, atk, damage] = [
-        ['Longbow', '1d20+5', '1d8+3'],
-        ['Longsword', '1d20+5', '1d8+3'],
-        ['Dagger', '1d20+4', '1d4+2'],
-        ['Warhammer', '1d20+5', '1d10+3'],
-        ['Arcane bolt', '1d20+5', '1d10'],
-      ][i]
-      a.actions = [
-        { name, formula: atk },
-        { name: name + ' damage', formula: damage },
-      ]
-      a.inventory = [
-        ['Longbow', 'Quiver', 'Rope', 'Torch'],
-        ['Longsword', 'Shield', 'Lantern'],
-        ['Dagger', 'Stolen signet ring'],
-        ['Warhammer', 'Rations', 'Iron spikes'],
-        ['Oak staff', 'Spellbook', 'Candle'],
-      ][i].join('\n')
-    })
-    lyra.proficient = ['DEX', 'Survival', 'Stealth', 'Perception']
-    theron.proficient = ['STR', 'CON', 'Athletics']
-    brom.proficient = ['STR', 'CON', 'Intimidation']
-    selene.proficient = ['INT', 'WIS', 'Arcana']
-    selene.slots[0] = 4
-    selene.slots[1] = 2
-    selene.spells = [
-      { name: 'Light', tier: 1, lost: false },
-      { name: 'Invisibility', tier: 2, lost: false },
-    ]
-    scenes[0].light = 'Dusk'
-    scenes[3].light = 'Night'
-    scenes[4].sky = 'Embers'
-    const hooks = [
-      'Three bells across the water. A frightened scout crouches by the overturned cart. He will trade a stolen ring for a promise that he can leave unharmed. The seal is split, just like the crown on the gatehouse.\n\nGive the players a choice. Follow the red scarf into Whisperwood, or ask the ferryman at the Gilded Stag why he cut the ferry rope.',
-      'The stones answer a spoken name with the voice of someone who has forgotten it. A strip of red wool flutters inside the ring. The missing courier left a warning scratched into the smallest stone.\n\n“Never wear the ring. The Keeper can hear you through it.” If a character puts it on, have the Keeper greet them by name. The voice comes from Moonrise Abbey.',
-      'Under the merriment, someone knocks a steady rhythm on a table. It is the ferryman. He has the courier’s satchel and refuses to cross the water again.\n\nOffer him an escort, join his rhythm, or win a game of dice to get the satchel. Show A letter from the abbey from the Journal. The innkeeper knows a path across the exposed reef at low tide.',
-      'The sea is rising. The letter’s wax fits the carving in the floor. A cold voice asks what a crown is worth to a hungry child. Any honest answer opens the stair.\n\nEach lie brings another wave through the walls. After three, the passage floods. The courier can still be heard beneath the floor. A drain in the eastern pool leads to the vault.',
-      'The courier waits in the western cell. The Keeper has placed the two halves of the crown over the fault. Flame moves between them like a living thing.\n\nDestroy the ring and the fault cools, sealing the treasury. Wear it to command the Keeper, then decide whose voice the next ruler will hear. If the courier leaves alive, the scout keeps his promise and meets the party at the bridge.',
-    ]
-    const cues: [number, Partial<Record<Loop, number>>][] = [
-      [0, { River: 0.37, Wind: 0.46 }],
-      [0, { Forest: 0.8, Wind: 0.4 }],
-      [1, { Fire: 0.8 }],
-      [4, { Night: 0.58, River: 0.56 }],
-      [2, { Cavern: 0.6, Fire: 0.51 }],
-    ]
-    scenes.forEach((s, i) => {
-      s.note = hooks[i]
-      s.cue = { track: tracks[cues[i][0]].src, loops: cues[i][1], repeat: true }
-      if (!i) return
-      const cols = s.board.columns
-      const start = [
-        [0, 0],
-        [6, 9],
-        [6, 7],
-        [10, 11],
-        [21, 14],
-      ][i]
-      s.board.tokens = actors
-        .filter(a => a.kind === 'Hero')
-        .map((a, j) => ({
-          id: a.id,
-          x: (start[0] + (j % 2) + 0.5) / cols,
-          y: (start[1] + Math.floor(j / 2) + 0.5) / (cols / 1.5),
-          size: 1,
-        }))
-    })
-    scenes[0].board.tokens = actors.map((a, i) => ({
-      id: a.id,
-      x: [9.5, 10.5, 14.5, 9.5, 7.5][i] / 21,
-      y: [5.5, 6.5, 6.5, 7.5, 6.5][i] / 14,
-      size: 1,
-    }))
-  }
+export function newCampaign(name = 'Untitled campaign'): Campaign {
+  const scene = makeScene('Untitled scene', 'dark')
   return {
     id: uid(),
     version: 1,
     name,
     theme: themes[0],
-    scenes,
-    scene: scenes[0].id,
+    scenes: [scene],
+    scene: scene.id,
     view: 'art',
-    actors,
-    order: actors.map(a => a.id),
-    active: actors[0]?.id || '',
+    actors: [],
+    order: [],
+    active: '',
     round: 1,
     skipDown: false,
     autoCue: false,
     dock: false,
     encounters: [],
-    phase: demo ? 'combat' : 'idle',
-    notes: demo
-      ? [
-          {
-            id: uid(),
-            title: 'The missing courier',
-            body: 'A signet has been stolen from Emberfall. The last person to see the courier was the ferryman. His red scarf now hangs from a branch at the edge of Whisperwood.\n\nThe goblin scout knows a passage under the bridge. Offer safe passage in exchange for the route.',
-            image: '',
-          },
-          {
-            id: uid(),
-            title: 'A letter from the abbey',
-            body: 'Come to the water when the moon rises. Bring the ring. Leave your torches at the door.\n\n— The Keeper',
-            image: gallery[3][1],
-          },
-        ]
-      : [],
+    phase: 'idle',
+    notes: [],
     entries: [],
     macros: [
       { name: 'Advantage', formula: '2d20kh1' },

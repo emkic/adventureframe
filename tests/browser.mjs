@@ -1,3 +1,4 @@
+import { importLayout, visionTable } from './fixtures.mjs'
 import { chromium } from 'playwright-core'
 import { build } from 'esbuild'
 import { createServer } from 'node:http'
@@ -81,6 +82,13 @@ async function checkText(loc, part) {
 // The guide embeds these comparisons. Capture them as JPEGs as well
 // so the readable, full-screen examples keep the offline guide small.
 const guideShots = new Set([
+  'first-table',
+  'first-import',
+  'first-bridge',
+  'first-tv',
+  'first-menu',
+  'first-blank',
+  'first-mobile',
   'grouped-tools',
   'build-walls',
   'secret-door',
@@ -109,7 +117,12 @@ async function snap(p, name) {
   if (!screenshots) return
   await p.waitForTimeout(280)
   await p.screenshot({ path: resolve(screenshots, name + '.png') })
-  if (guideShots.has(name) || name.startsWith('expedition-') || name.startsWith('desk-'))
+  if (
+    name.startsWith('demo-') ||
+    guideShots.has(name) ||
+    name.startsWith('expedition-') ||
+    name.startsWith('desk-')
+  )
     await p.screenshot({ path: resolve(screenshots, name + '.jpg'), type: 'jpeg', quality: 86 })
 }
 async function listen(p) {
@@ -145,7 +158,7 @@ async function make(width = 1390, height = 865, url = root) {
   const p = await browser.newPage({ viewport: { width, height } })
   await listen(p)
   await p.goto(url)
-  if (url === root) await see(p, p.locator('h1'))
+  if (url === root) await importLayout(p)
   return p
 }
 async function popup(p) {
@@ -681,6 +694,7 @@ test('a portable build includes its own fonts, images, score, display and offlin
     return route.abort()
   })
   await p.goto('http://127.0.0.1:37832/Adventure%20Frame.html')
+  await importLayout(p)
   await see(p, p.locator('h1'))
   await p.waitForFunction(() => Array.from(document.images).every(i => i.complete && i.naturalWidth))
   await p.evaluate(() => document.fonts.ready)
@@ -1206,6 +1220,7 @@ test('restricted storage still permits a temporary game, exports, switching and 
       })
   })
   await p.goto(root)
+  await importLayout(p)
   await see(p, p.locator('h1'))
   await see(p, p.locator('.storage-warning'))
   await campaigns(p)
@@ -1221,8 +1236,8 @@ test('restricted storage still permits a temporary game, exports, switching and 
   await action(p, 'Export current')
   const dump = await readFile(await (await dl).path())
   assert.equal(JSON.parse(dump).scenes[0].note, 'The last door opens at dawn.')
-  await dialog(p).locator('.touch-item').filter({ hasText: 'The Shattered Crown' }).click()
-  await checkText(p.locator('.campaign'), 'The Shattered Crown')
+  await dialog(p).locator('.touch-item').filter({ hasText: 'Table fixture' }).click()
+  await checkText(p.locator('.campaign'), 'Table fixture')
   await campaigns(p)
   await dialog(p)
     .locator('input[type=file]')
@@ -1448,7 +1463,7 @@ async function vault(p) {
   await press(p, 'Battle map')
   await mapCommand(p, 'Lighting')
   await dialog(p)
-    .getByRole('button', { name: /Try a torchlit dungeon/ })
+    .getByRole('button', { name: /Add vault map/ })
     .click()
   await action(p, 'Add scene')
   await see(p, p.locator('.light-layer'))
@@ -2261,6 +2276,7 @@ test('touch input draws rooms and opens portals after a service-worker offline r
   const p = await ctx.newPage()
   await listen(p)
   await p.goto(root)
+  await importLayout(p)
   const tap = name => btn(p, name).first().tap()
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => true))
   await p.waitForFunction(() => navigator.serviceWorker.controller !== null)
@@ -2362,7 +2378,7 @@ test('automatic and new character placement avoid a wall through the center of t
   await gm.context().close()
 })
 
-test('The Dawn Thief imports as a separate offline adventure and presents handouts, torches and three playable scenes', async t => {
+test('Lighting workshop imports as a separate offline adventure and presents handouts, torches and three playable scenes', async t => {
   const filename = 'release/Adventure Frame.html'
   try {
     await access(filename)
@@ -2382,14 +2398,15 @@ test('The Dawn Thief imports as a separate offline adventure and presents handou
     return route.abort()
   })
   await gm.goto('http://127.0.0.1:37832/Adventure-Frame.html')
+  await importLayout(gm)
   await campaigns(gm)
-  await dialog(gm).locator('input[type=file]').setInputFiles('examples/The-Dawn-Thief.adventure.json')
-  await checkText(gm.locator('.campaign'), 'The Dawn Thief')
+  await importLayout(gm, visionTable)
+  await checkText(gm.locator('.campaign'), 'Lighting workshop')
   await see(gm, btn(gm, 'Open door 5'))
   await showTab(gm, 'Journal')
   await panel(gm).getByText('Embers Beneath the Sea', { exact: true }).click()
   const intro = await named(gm, 'Private scene notes').inputValue()
-  assert.match(intro, /THE DAWN THIEF/)
+  assert.match(intro, /PRIVATE CHECK/)
   assert.match(intro, /Liv Reed/)
   await action(gm, 'Done')
   await close(gm)
@@ -2416,7 +2433,7 @@ test('The Dawn Thief imports as a separate offline adventure and presents handou
   await panel(gm).getByText('The Lighthouse Letter', { exact: true }).click()
   await action(gm, 'Show to players')
   await checkText(display.locator('body'), 'Dear Liv')
-  assert.ok(!(await display.locator('body').innerText()).includes('THE DAWN THIEF'))
+  assert.ok(!(await display.locator('body').innerText()).includes('PRIVATE CHECK'))
   await press(gm, 'End handout')
   await mapCommand(gm, 'Lighting')
   await action(gm, 'Resume timer for Liv Reed')
@@ -2438,8 +2455,8 @@ test('The Dawn Thief imports as a separate offline adventure and presents handou
     await snap(display, 'dawn-' + label)
   }
   await campaigns(gm)
-  await checkText(dialog(gm), 'The Shattered Crown')
-  await checkText(dialog(gm), 'The Dawn Thief')
+  await checkText(dialog(gm), 'Table fixture')
+  await checkText(dialog(gm), 'Lighting workshop')
   assert.deepEqual(unexpected, [])
   await ctx.close()
 })
@@ -2645,7 +2662,7 @@ test('end combat stops the shared turn and hiding the pane leaves the player rib
 test('English starter opens directly, Shadowdark resumes the saved crawl after combat, reload and a changed roster', async () => {
   const gm = await make(1440, 940)
   await campaigns(gm)
-  await action(gm, 'Play The Dawn Thief')
+  await importLayout(gm, visionTable)
   await see(gm, gm.locator('.phase-crawl'))
   await checkText(gm.locator('.order-row.active'), 'Liv Reed')
   for (let i = 0; i < 5; i++) await press(gm, 'Next turn')
@@ -2717,7 +2734,8 @@ test('in-flight campaign saves preserve media added, renamed and restored during
   t.after(() => page.context().close())
   const { outputFiles } = await build({
     stdin: {
-      contents: "export { startStorage, writeGame, loadGame } from './src/storage'",
+      contents:
+        "export { startStorage, writeGame, loadGame } from './src/storage';export {newCampaign} from './src/model'",
       resolveDir: process.cwd(),
     },
     format: 'iife',
@@ -2732,7 +2750,7 @@ test('in-flight campaign saves preserve media added, renamed and restored during
   await page.addScriptTag({ url: root + 'storage-test.js' })
   const result = await page.evaluate(async () => {
     const { startStorage, writeGame, loadGame } = window.storageTest
-    const game = await startStorage()
+    const game = (await startStorage()) ?? window.storageTest.newCampaign()
     const media = (id, name) => ({ id, name, src: id, audio: false, aspect: 1, duration: 0 })
     const files = game.files
     files.banner = media('banner', 'Old banner')
@@ -3107,11 +3125,11 @@ test('grid opacity is baked into torchlit online views and never clears darkness
   await Promise.all([p.context().close(), gm.context().close()])
 })
 
-test('The Dawn Thief hybrid handoff with one projector, four assigned guests and one GM', async () => {
+test('Lighting workshop hybrid handoff with one projector, four assigned guests and one GM', async () => {
   const gm = await make(1440, 900)
   await campaigns(gm)
-  await dialog(gm).locator('input[type=file]').setInputFiles('examples/The-Dawn-Thief.adventure.json')
-  await checkText(gm.locator('.campaign'), 'The Dawn Thief')
+  await importLayout(gm, visionTable)
+  await checkText(gm.locator('.campaign'), 'Lighting workshop')
   await mapCommand(gm, 'Lighting')
   await gm.getByRole('switch', { name: 'Individual sight online' }).click()
   await gm.getByRole('switch', { name: 'Remember explored ground' }).click()
@@ -3358,7 +3376,7 @@ test('hidden tokens have no online control, initiative, seat, light or personal 
   await see(p, p.locator('.map-token.owned'))
   assert.equal(await gm.locator('.map-token[data-concealed=true]').count(), 0)
   await showTab(gm, 'Scenes')
-  await gm.getByTitle('Switch to The Ember Vault').click()
+  await gm.getByTitle('Switch to Vault').click()
   await eventually(
     async () => (await gm.locator('.map-token[data-concealed=true]').count()) === 2,
     'Both pieces remain hidden in the vault',
@@ -3612,7 +3630,7 @@ test('the GM radial token HUD changes HP, conditions, visibility and a torch wit
 test('the token wheel stays usable against screen edges, respects Shadowdark torch time and fits narrow screens', async () => {
   const gm = await make(1220, 835)
   await campaigns(gm)
-  await action(gm, 'Play The Dawn Thief')
+  await importLayout(gm, visionTable)
   await see(gm, btn(gm, 'Liv Reed token'))
   const ring = await tokenWheel(gm, 'Liv Reed')
   await snap(gm, 'torch-wheel')
@@ -3894,6 +3912,7 @@ test('long press opens token actions on touch and the mobile pause and pan contr
   const p = await ctx.newPage()
   await listen(p)
   await p.goto(root)
+  await importLayout(p)
   const tap = name => btn(p, name).first().tap()
   await tap('Battle map')
   const touch = await ctx.newCDPSession(p)
@@ -3933,7 +3952,7 @@ test('long press opens token actions on touch and the mobile pause and pan contr
 test('torch clocks, camera cues and pause stay usable in the Shadowdark and OSR layouts', async () => {
   const gm = await make(1420, 890)
   await campaigns(gm)
-  await action(gm, 'Play The Dawn Thief')
+  await importLayout(gm, visionTable)
   await see(gm, btn(gm, 'Liv Reed token'))
   await menuItem(gm, 'Settings')
   await action(gm, 'OSR Ink')
@@ -4458,7 +4477,7 @@ test('imported grid traces a private 3 × 3 sample, aligns fog and snapping, kee
   await gm.context().close()
 })
 
-async function offlineTable(t, device = {}) {
+async function offlineTable(t, device = {}, populated = true) {
   const ctx = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     ...device,
@@ -4489,12 +4508,116 @@ async function offlineTable(t, device = {}) {
     await listen(gm)
     await gm.goto(local)
   }
+  if (populated) await importLayout(gm)
   return { ctx, gm, unexpected }
 }
+test('clean start • the standalone app only opens a campaign after a valid local import', async t => {
+  const { ctx, gm, unexpected } = await offlineTable(t, {}, false)
+  t.after(() => ctx.close())
+  const upload = named(gm, 'Import campaign file')
+  await see(gm, btn(gm, 'Import campaign'))
+  assert.equal(await gm.locator('.campaign, .map-token, .order-row').count(), 0)
+  assert.ok(await btn(gm, 'Create campaign').isDisabled())
+  assert.deepEqual(
+    await gm.evaluate(() => Object.keys(window.__files).filter(f => f.endsWith('.json'))),
+    [],
+  )
+  await gm.evaluate(() => document.fonts.ready)
+  await snap(gm, 'first-table')
+  await gm.setViewportSize({ width: 375, height: 780 })
+  await snap(gm, 'first-mobile')
+  await upload.setInputFiles({
+    name: 'invalid.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{}'),
+  })
+  await checkText(gm.getByRole('alert'), 'Invalid campaign')
+  await gm.reload()
+  await see(gm, btn(gm, 'Import campaign'))
+  await gm.setViewportSize({ width: 1440, height: 900 })
+  await upload.setInputFiles('examples/Briar-Bridge.adventure.json')
+  await checkText(gm.locator('.campaign'), 'The Bell at Briar Bridge')
+  await checkText(gm.locator('h1'), 'Briar Bridge')
+  await snap(gm, 'first-import')
+  await press(gm, 'Battle map')
+  await see(gm, gm.locator('.battle-art'))
+  assert.equal(await gm.locator('.map-token').count(), 3)
+  await snap(gm, 'first-bridge')
+  const tv = await popup(gm)
+  await see(tv, tv.locator('.battle-art'))
+  assert.doesNotMatch(await tv.locator('body').innerText(), /pinned under|five-minute/)
+  await snap(tv, 'first-tv')
+  await tv.close()
+  await close(gm)
+  await campaigns(gm)
+  assert.equal(await dialog(gm).locator('.touch-item').count(), 1)
+  await gm.reload()
+  await checkText(gm.locator('.campaign'), 'The Bell at Briar Bridge')
+  assert.equal(await gm.locator('.map-token').count(), 3)
+  assert.deepEqual(unexpected, [])
+})
+
+test('clean start • blank creation, manual import, switching and reload keep saves independent', async t => {
+  const p = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  t.after(() => p.context().close())
+  await listen(p)
+  await p.goto(root)
+  await named(p, 'Campaign name').fill('My table')
+  await named(p, 'Campaign name').press('Enter')
+  await checkText(p.locator('.campaign'), 'My table')
+  await checkText(p.locator('h1'), 'Untitled scene')
+  await snap(p, 'first-blank')
+  await campaigns(p)
+  assert.doesNotMatch(await dialog(p).innerText(), /Play The|starter adventure/)
+  const exportFile = p.waitForEvent('download')
+  await action(p, 'Export current')
+  const empty = JSON.parse(await readFile(await (await exportFile).path(), 'utf8'))
+  assert.equal(empty.scenes.length, 1)
+  assert.equal(empty.scenes[0].art, 'dark')
+  assert.equal(empty.scenes[0].board.image, '')
+  assert.equal(empty.scenes[0].note, '')
+  assert.equal(empty.phase, 'idle')
+  for (const items of [
+    empty.actors,
+    empty.order,
+    empty.entries,
+    empty.encounters,
+    empty.notes,
+    empty.scenes[0].board.tokens,
+  ])
+    assert.deepEqual(items, [])
+  await snap(p, 'first-menu')
+  await named(p, 'Import campaign file').setInputFiles('examples/Briar-Bridge.adventure.json')
+  await checkText(p.locator('.campaign'), 'The Bell at Briar Bridge')
+  await campaigns(p)
+  await dialog(p).locator('.touch-item').filter({ hasText: 'My table' }).click()
+  await checkText(p.locator('.campaign'), 'My table')
+  await p.reload()
+  await checkText(p.locator('.campaign'), 'My table')
+  await campaigns(p)
+  assert.equal(await dialog(p).locator('.touch-item').count(), 2)
+  await named(p, 'Campaign name').fill('Another table')
+  await action(p, 'Create campaign')
+  await checkText(p.locator('.campaign'), 'Another table')
+  await checkText(p.locator('h1'), 'Untitled scene')
+  await vaultEmpty(p)
+})
+
+async function vaultEmpty(p) {
+  await press(p, 'Battle map')
+  await mapCommand(p, 'Lighting')
+  await dialog(p)
+    .getByRole('button', { name: /Add vault map/ })
+    .click()
+  await action(p, 'Add scene')
+  await see(p, p.locator('.battle-art'))
+  assert.equal(await p.locator('.map-token').count(), 0)
+}
+
 test('offline Digital Table carries a timed torch through a door, combat and back to the same crawl', async t => {
   const { ctx, gm, unexpected } = await offlineTable(t)
   await campaigns(gm)
-  await action(gm, 'Play The Dawn Thief')
+  await importLayout(gm, visionTable)
   await see(gm, gm.locator('.phase-crawl'))
   // Isolate live light from previously explored ground and the second lamp.
   await mapCommand(gm, 'Lighting')
@@ -4651,7 +4774,7 @@ test('offline Digital Table carries a timed torch through a door, combat and bac
   await tv.evaluate(() => {
     const frames = window.framesSeen
     const json = JSON.stringify(frames)
-    if (/Krik|Cinderwolf|THE DAWN THIEF|Private scene notes|"explored"/.test(json))
+    if (/Krik|Cinderwolf|PRIVATE CHECK|Private scene notes|"explored"/.test(json))
       throw Error('A secret reached the TV')
     const person = frame => frame.people.find(a => a.name === 'Liv Reed')
     const ends = new Set(frames.map(f => person(f)?.cardTimer?.until).filter(Boolean))
@@ -5015,6 +5138,7 @@ test('touch lighting keeps drafts private on cancel and moves a cone without pla
   const p = await ctx.newPage()
   await listen(p)
   await p.goto(root)
+  await importLayout(p)
   const tap = name => btn(p, name).first().tap()
   await tap('Battle map')
   await tap('Table menu')

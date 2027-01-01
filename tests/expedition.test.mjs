@@ -1,3 +1,4 @@
+import { testTable, travelTable } from './fixtures.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { hexAt, hexCenter, hexId, hexDistance, hexCovered, steps } from '../server/hex.mjs'
@@ -23,7 +24,7 @@ const app = await import(
 const { calendarLabel, stepDate, readCalendar, calendarFile, maxYear, parseCampaign, newCampaign } = app
 
 test('camp scenes keep drafts, hidden actors, checks and GM notes out of the public schedule', () => {
-  const game = newCampaign()
+  const game = testTable()
   const c = (game.camp = app.newCamp(game))
   const [a, b] = c.members
   game.actors.find(hero => hero.id === b.id).hidden = true
@@ -87,7 +88,7 @@ test('a calendar imports and exports independently of the campaign, rejecting br
   }
 })
 test('backups preserve calendar, danger and typography, with strict validation and old defaults', () => {
-  const c = newCampaign()
+  const c = testTable()
   assert.equal(parseCampaign(JSON.stringify(c)).calendar, undefined)
   c.calendar = readCalendar('First,14\nSecond,22')
   c.scenes[0].danger = 'Deadly'
@@ -108,7 +109,7 @@ test('backups preserve calendar, danger and typography, with strict validation a
 })
 
 test('blank and black backdrops survive a backup without allowing arbitrary artwork URLs', () => {
-  const c = newCampaign()
+  const c = testTable()
   c.scenes.push(app.makeScene('Bare stage'), app.makeScene('Darkness', 'dark'))
   const roundtrip = parseCampaign(JSON.stringify(c))
   assert.deepEqual(
@@ -193,7 +194,7 @@ test('rotated stretched maps keep the same center targets for cover, route proje
   for (const aspect of [0.55, 1.5, 3])
     for (const orientation of ['flat', 'pointy'])
       for (const stretch of [0.77, 1.2]) {
-        const game = newCampaign(),
+        const game = testTable(),
           b = game.scenes[0].board
         b.aspect = aspect
         const center = { x: 0.53, y: 0.41 }
@@ -298,7 +299,7 @@ test('hex picking, snap, path distance and paint strokes agree for both orientat
   }
 })
 test('hidden and opaque hexes suppress sight, observers and lamps even when square lines are restored', () => {
-  const c = newCampaign(),
+  const c = testTable(),
     b = c.scenes[0].board,
     hero = b.tokens[0]
   b.hex = app.defaultHex(b)
@@ -343,7 +344,7 @@ test('hidden and opaque hexes suppress sight, observers and lamps even when squa
 })
 
 function atCamp(count = 4, system = 'shadow') {
-  const game = newCampaign('The hollow', false)
+  const game = newCampaign('The hollow')
   if (system === 'shadow') game.rules.push(app.shadow)
   game.system = system
   const pcs = Array.from({ length: count }, (_, i) => app.makeActor('Hero ' + (i + 1)))
@@ -618,11 +619,8 @@ test('successful Firewood covers one fire in either order, including edits and a
   restore(game)
 })
 
-test('Rainmoot Crossing keeps the journey separate from sight, camp light and the hidden abbey entrance', async () => {
-  const raw = await readFile(
-    new URL('../examples/Rainmoot-Crossing.adventure.json', import.meta.url),
-    'utf8',
-  )
+test('The travel layout keeps the journey separate from sight, camp light and the hidden abbey entrance', async () => {
+  const raw = JSON.stringify(travelTable())
   const game = parseCampaign(raw)
   const [road, ring, abbey] = game.scenes
   const h = road.board.hex

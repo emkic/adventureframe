@@ -71,26 +71,30 @@ export function preview(id = '*') {
 }
 
 export function AddVault() {
-  const newHero = !game.actors.some(a => !a.hidden && a.kind !== 'Enemy')
+  const hasParty = game.actors.some(a => !a.hidden && a.kind !== 'Enemy')
   function add() {
     if (tableProtected()) return
-    if (game.scenes.length >= 300 || (newHero && game.actors.length >= 600)) {
-      toast('This campaign is full. Make room for a scene and a hero first.', true)
+    if (game.scenes.length >= 300) {
+      toast('This campaign is full. Make room for a scene first.', true)
       return
     }
     const s = torchlitVault(game)
     game.scenes.push(s)
     chooseScene(s.id, 'board')
-    toast('Use the hand to open doors. Select a token to change its light.')
+    toast(
+      hasParty ? 'Select a token to change its light.' : 'Add your party under Tokens to set up lighting.',
+    )
   }
   return (
     <button
       class="vault-entry"
       onClick={() =>
         confirm(
-          'Add The Ember Vault?',
-          'Create and switch to a new scene with editable walls, doors and a timed torch. Your current map stays intact.' +
-            (newHero ? ' This also adds a torchbearer to your party.' : ''),
+          'Add vault map?',
+          'Create a separate map with editable walls and doors. ' +
+            (hasParty
+              ? 'Up to four visible party members and one enemy will be placed on the map. The first party member carries a torch.'
+              : 'You can add your own tokens and lights later.'),
           'Add scene',
           add,
         )
@@ -98,8 +102,8 @@ export function AddVault() {
     >
       <MapPlus size={20} />
       <span class="fill">
-        <strong>Try a torchlit dungeon</strong>
-        <small>Add The Ember Vault as a new scene</small>
+        <strong>Add vault map</strong>
+        <small>Dungeon map with editable walls and doors</small>
       </span>
       <ChevronRight size={17} />
     </button>

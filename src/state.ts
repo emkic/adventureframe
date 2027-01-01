@@ -25,7 +25,6 @@ import {
   readBackup,
   readMedia,
   resolve,
-  startStorage,
   volatile,
   writeGame,
 } from './storage'
@@ -243,8 +242,8 @@ export async function upload(f: File, done: (id: string) => void, pad = false) {
 export const scene = () => activeScene(game)
 export const actor = (id: string) => game.actors.find(a => a.id === id)
 export const board = () => activeScene(game).board
-export async function boot() {
-  game = await startStorage()
+export function boot(c: Campaign) {
+  game = c
   game.display.tokenTimers ??= game.display.torch
   ui.temporary = volatile
   if (volatile) toast('Browser storage is unavailable. Export your campaign before closing.', true)
@@ -336,8 +335,8 @@ export async function importGame(f: File) {
     failure(e)
   }
 }
-export function startCampaign(name: string, demo = false) {
-  return switchGame(newCampaign(name, demo))
+export function startCampaign(name: string) {
+  return switchGame(newCampaign(name))
 }
 export function chooseScene(
   id: string,

@@ -1,0 +1,683 @@
+{
+  "scenes": [
+    {
+      "id": "71a7dfb32ff1481f5ca9a5df074c",
+      "name": "Emberfall Keep",
+      "art": "art/emberfall.webp",
+      "sky": "Clear",
+      "light": "Dusk",
+      "board": {
+        "image": "art/bridge.webp",
+        "aspect": 1.5,
+        "columns": 21,
+        "grid": true,
+        "gridOpacity": 40,
+        "snap": true,
+        "scale": 5,
+        "unit": "ft",
+        "tokens": [
+          {
+            "id": "475610e9f526dd2fc1f6bd2d9e35",
+            "x": 0.4523809523809524,
+            "y": 0.39285714285714285,
+            "size": 1
+          },
+          {
+            "id": "5c7b89f059561e37dad4f39ac794",
+            "x": 0.5,
+            "y": 0.4642857142857143,
+            "size": 1
+          },
+          {
+            "id": "4cd4eecbf52b743dc994ce8d9ba3",
+            "x": 0.6904761904761905,
+            "y": 0.4642857142857143,
+            "size": 1
+          },
+          {
+            "id": "565dfcb434e3d300e84c6e453c6d",
+            "x": 0.4523809523809524,
+            "y": 0.5357142857142857,
+            "size": 1
+          },
+          {
+            "id": "2b9320b032c21505a252b42e8faf",
+            "x": 0.35714285714285715,
+            "y": 0.4642857142857143,
+            "size": 1
+          }
+        ],
+        "paths": [],
+        "fog": []
+      },
+      "note": "Private scene notes for visibility and search. 1",
+      "cue": {
+        "track": "audio/0.mp3",
+        "loops": {
+          "River": 0.37,
+          "Wind": 0.46
+        },
+        "repeat": true
+      }
+    },
+    {
+      "id": "4d7ab7a30ea4170f19f9f5eaacf5",
+      "name": "Whisperwood",
+      "art": "art/land-0.webp",
+      "sky": "Clear",
+      "light": "Day",
+      "board": {
+        "image": "art/woods.webp",
+        "aspect": 1.5,
+        "columns": 18,
+        "grid": true,
+        "gridOpacity": 40,
+        "snap": true,
+        "scale": 5,
+        "unit": "ft",
+        "tokens": [
+          {
+            "id": "475610e9f526dd2fc1f6bd2d9e35",
+            "x": 0.3611111111111111,
+            "y": 0.7916666666666666,
+            "size": 1
+          },
+          {
+            "id": "5c7b89f059561e37dad4f39ac794",
+            "x": 0.4166666666666667,
+            "y": 0.7916666666666666,
+            "size": 1
+          },
+          {
+            "id": "565dfcb434e3d300e84c6e453c6d",
+            "x": 0.3611111111111111,
+            "y": 0.875,
+            "size": 1
+          },
+          {
+            "id": "2b9320b032c21505a252b42e8faf",
+            "x": 0.4166666666666667,
+            "y": 0.875,
+            "size": 1
+          }
+        ],
+        "paths": [],
+        "fog": []
+      },
+      "note": "Private scene notes for visibility and search. 2",
+      "cue": {
+        "track": "audio/0.mp3",
+        "loops": {
+          "Forest": 0.8,
+          "Wind": 0.4
+        },
+        "repeat": true
+      }
+    },
+    {
+      "id": "fb882668b131d05b11925bdb09fb",
+      "name": "The Gilded Stag",
+      "art": "art/land-1.webp",
+      "sky": "Clear",
+      "light": "Day",
+      "board": {
+        "image": "art/inn.webp",
+        "aspect": 1.5,
+        "columns": 15,
+        "grid": true,
+        "gridOpacity": 40,
+        "snap": true,
+        "scale": 5,
+        "unit": "ft",
+        "tokens": [
+          {
+            "id": "475610e9f526dd2fc1f6bd2d9e35",
+            "x": 0.43333333333333335,
+            "y": 0.75,
+            "size": 1
+          },
+          {
+            "id": "5c7b89f059561e37dad4f39ac794",
+            "x": 0.5,
+            "y": 0.75,
+            "size": 1
+          },
+          {
+            "id": "565dfcb434e3d300e84c6e453c6d",
+            "x": 0.43333333333333335,
+            "y": 0.85,
+            "size": 1
+          },
+          {
+            "id": "2b9320b032c21505a252b42e8faf",
+            "x": 0.5,
+            "y": 0.85,
+            "size": 1
+          }
+        ],
+        "paths": [],
+        "fog": []
+      },
+      "note": "Private scene notes for visibility and search. 3",
+      "cue": {
+        "track": "audio/1.mp3",
+        "loops": {
+          "Fire": 0.8
+        },
+        "repeat": true
+      }
+    },
+    {
+      "id": "2b96a568fc154e7d9d6a2092414b",
+      "name": "Moonrise Abbey",
+      "art": "art/land-2.webp",
+      "sky": "Clear",
+      "light": "Night",
+      "board": {
+        "image": "art/abbey.webp",
+        "aspect": 1.5,
+        "columns": 21,
+        "grid": true,
+        "gridOpacity": 40,
+        "snap": true,
+        "scale": 5,
+        "unit": "ft",
+        "tokens": [
+          {
+            "id": "475610e9f526dd2fc1f6bd2d9e35",
+            "x": 0.5,
+            "y": 0.8214285714285714,
+            "size": 1
+          },
+          {
+            "id": "5c7b89f059561e37dad4f39ac794",
+            "x": 0.5476190476190477,
+            "y": 0.8214285714285714,
+            "size": 1
+          },
+          {
+            "id": "565dfcb434e3d300e84c6e453c6d",
+            "x": 0.5,
+            "y": 0.8928571428571429,
+            "size": 1
+          },
+          {
+            "id": "2b9320b032c21505a252b42e8faf",
+            "x": 0.5476190476190477,
+            "y": 0.8928571428571429,
+            "size": 1
+          }
+        ],
+        "paths": [],
+        "fog": []
+      },
+      "note": "Private scene notes for visibility and search. 4",
+      "cue": {
+        "track": "audio/4.mp3",
+        "loops": {
+          "Night": 0.58,
+          "River": 0.56
+        },
+        "repeat": true
+      }
+    },
+    {
+      "id": "e796eb908bd5e44eaa4fda79532e",
+      "name": "The Iron Gate",
+      "art": "art/land-3.webp",
+      "sky": "Embers",
+      "light": "Day",
+      "board": {
+        "image": "art/vault.webp",
+        "aspect": 1.5,
+        "columns": 27,
+        "grid": true,
+        "gridOpacity": 40,
+        "snap": true,
+        "scale": 5,
+        "unit": "ft",
+        "tokens": [
+          {
+            "id": "475610e9f526dd2fc1f6bd2d9e35",
+            "x": 0.7962962962962963,
+            "y": 0.8055555555555556,
+            "size": 1
+          },
+          {
+            "id": "5c7b89f059561e37dad4f39ac794",
+            "x": 0.8333333333333334,
+            "y": 0.8055555555555556,
+            "size": 1
+          },
+          {
+            "id": "565dfcb434e3d300e84c6e453c6d",
+            "x": 0.7962962962962963,
+            "y": 0.8611111111111112,
+            "size": 1
+          },
+          {
+            "id": "2b9320b032c21505a252b42e8faf",
+            "x": 0.8333333333333334,
+            "y": 0.8611111111111112,
+            "size": 1
+          }
+        ],
+        "paths": [],
+        "fog": []
+      },
+      "note": "Private scene notes for visibility and search. 5",
+      "cue": {
+        "track": "audio/2.mp3",
+        "loops": {
+          "Cavern": 0.6,
+          "Fire": 0.51
+        },
+        "repeat": true
+      }
+    }
+  ],
+  "scene": "71a7dfb32ff1481f5ca9a5df074c",
+  "view": "art",
+  "actors": [
+    {
+      "id": "475610e9f526dd2fc1f6bd2d9e35",
+      "name": "Lyra Ashwood",
+      "title": "Elven ranger",
+      "kind": "Hero",
+      "portrait": "art/face-0.webp",
+      "hp": 20,
+      "max": 24,
+      "level": 3,
+      "ac": 15,
+      "initiative": 19,
+      "bonus": 0,
+      "hidden": false,
+      "conditions": [],
+      "attributes": {
+        "STR": 11,
+        "DEX": 17,
+        "CON": 14,
+        "INT": 12,
+        "WIS": 15,
+        "CHA": 10
+      },
+      "proficient": [
+        "DEX",
+        "Survival",
+        "Stealth",
+        "Perception"
+      ],
+      "luck": false,
+      "xp": 0,
+      "slots": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "spent": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "casting": "INT",
+      "spells": [],
+      "successes": 0,
+      "failures": 0,
+      "actions": [
+        {
+          "name": "Longbow",
+          "formula": "1d20+5"
+        },
+        {
+          "name": "Longbow damage",
+          "formula": "1d8+3"
+        }
+      ],
+      "inventory": "Longbow\nQuiver\nRope\nTorch",
+      "notes": ""
+    },
+    {
+      "id": "5c7b89f059561e37dad4f39ac794",
+      "name": "Theron Vale",
+      "title": "Human fighter",
+      "kind": "Hero",
+      "portrait": "art/face-1.webp",
+      "hp": 27,
+      "max": 32,
+      "level": 3,
+      "ac": 18,
+      "initiative": 16,
+      "bonus": 0,
+      "hidden": false,
+      "conditions": [],
+      "attributes": {
+        "STR": 17,
+        "DEX": 13,
+        "CON": 16,
+        "INT": 9,
+        "WIS": 11,
+        "CHA": 12
+      },
+      "proficient": [
+        "STR",
+        "CON",
+        "Athletics"
+      ],
+      "luck": false,
+      "xp": 0,
+      "slots": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "spent": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "casting": "INT",
+      "spells": [],
+      "successes": 0,
+      "failures": 0,
+      "actions": [
+        {
+          "name": "Longsword",
+          "formula": "1d20+5"
+        },
+        {
+          "name": "Longsword damage",
+          "formula": "1d8+3"
+        }
+      ],
+      "inventory": "Longsword\nShield\nLantern",
+      "notes": ""
+    },
+    {
+      "id": "4cd4eecbf52b743dc994ce8d9ba3",
+      "name": "Goblin Scout",
+      "title": "Skirmisher",
+      "kind": "Enemy",
+      "portrait": "art/face-4.webp",
+      "hp": 7,
+      "max": 12,
+      "level": 1,
+      "ac": 13,
+      "initiative": 14,
+      "bonus": 0,
+      "hidden": false,
+      "conditions": [],
+      "attributes": {
+        "STR": 8,
+        "DEX": 14,
+        "CON": 10,
+        "INT": 10,
+        "WIS": 8,
+        "CHA": 8
+      },
+      "proficient": [],
+      "luck": false,
+      "xp": 0,
+      "slots": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "spent": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "casting": "INT",
+      "spells": [],
+      "successes": 0,
+      "failures": 0,
+      "actions": [
+        {
+          "name": "Dagger",
+          "formula": "1d20+4"
+        },
+        {
+          "name": "Dagger damage",
+          "formula": "1d4+2"
+        }
+      ],
+      "inventory": "Dagger\nStolen signet ring",
+      "notes": ""
+    },
+    {
+      "id": "565dfcb434e3d300e84c6e453c6d",
+      "name": "Brom Ironhide",
+      "title": "Dwarven warrior",
+      "kind": "Hero",
+      "portrait": "art/face-2.webp",
+      "hp": 36,
+      "max": 36,
+      "level": 3,
+      "ac": 16,
+      "initiative": 11,
+      "bonus": 0,
+      "hidden": false,
+      "conditions": [],
+      "attributes": {
+        "STR": 16,
+        "DEX": 11,
+        "CON": 17,
+        "INT": 11,
+        "WIS": 13,
+        "CHA": 9
+      },
+      "proficient": [
+        "STR",
+        "CON",
+        "Intimidation"
+      ],
+      "luck": false,
+      "xp": 0,
+      "slots": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "spent": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "casting": "INT",
+      "spells": [],
+      "successes": 0,
+      "failures": 0,
+      "actions": [
+        {
+          "name": "Warhammer",
+          "formula": "1d20+5"
+        },
+        {
+          "name": "Warhammer damage",
+          "formula": "1d10+3"
+        }
+      ],
+      "inventory": "Warhammer\nRations\nIron spikes",
+      "notes": ""
+    },
+    {
+      "id": "2b9320b032c21505a252b42e8faf",
+      "name": "Selene Voss",
+      "title": "Human mage",
+      "kind": "Hero",
+      "portrait": "art/face-3.webp",
+      "hp": 14,
+      "max": 18,
+      "level": 3,
+      "ac": 12,
+      "initiative": 8,
+      "bonus": 0,
+      "hidden": false,
+      "conditions": [],
+      "attributes": {
+        "STR": 8,
+        "DEX": 14,
+        "CON": 12,
+        "INT": 17,
+        "WIS": 13,
+        "CHA": 13
+      },
+      "proficient": [
+        "INT",
+        "WIS",
+        "Arcana"
+      ],
+      "luck": false,
+      "xp": 0,
+      "slots": [
+        4,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "spent": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "casting": "INT",
+      "spells": [
+        {
+          "name": "Light",
+          "tier": 1,
+          "lost": false
+        },
+        {
+          "name": "Invisibility",
+          "tier": 2,
+          "lost": false
+        }
+      ],
+      "successes": 0,
+      "failures": 0,
+      "actions": [
+        {
+          "name": "Arcane bolt",
+          "formula": "1d20+5"
+        },
+        {
+          "name": "Arcane bolt damage",
+          "formula": "1d10"
+        }
+      ],
+      "inventory": "Oak staff\nSpellbook\nCandle",
+      "notes": ""
+    }
+  ],
+  "order": [
+    "475610e9f526dd2fc1f6bd2d9e35",
+    "5c7b89f059561e37dad4f39ac794",
+    "4cd4eecbf52b743dc994ce8d9ba3",
+    "565dfcb434e3d300e84c6e453c6d",
+    "2b9320b032c21505a252b42e8faf"
+  ],
+  "active": "475610e9f526dd2fc1f6bd2d9e35",
+  "encounters": [],
+  "phase": "combat",
+  "notes": [
+    {
+      "id": "442026f4343b4f3b5e204babc086",
+      "title": "The missing courier",
+      "body": "Public handout 1",
+      "image": ""
+    },
+    {
+      "id": "8423ce699f863ee033cc2e9d9f14",
+      "title": "A letter from the abbey",
+      "body": "Bring the ring",
+      "image": "art/land-2.webp"
+    }
+  ],
+  "entries": [],
+  "system": "free",
+  "display": {
+    "title": true,
+    "initiative": true,
+    "rolls": true,
+    "enemyHP": false,
+    "enemyOrder": true,
+    "torch": true,
+    "tokenTimers": true,
+    "blank": false,
+    "zoom": 100,
+    "offset": {
+      "x": 0,
+      "y": 0
+    },
+    "minis": false,
+    "rotate": false,
+    "follow": false,
+    "image": "",
+    "caption": "",
+    "body": ""
+  },
+  "torch": {
+    "duration": 3600,
+    "until": 0,
+    "remaining": 3600
+  }
+}

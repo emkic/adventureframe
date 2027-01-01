@@ -1084,29 +1084,7 @@ export function Editor({ id }: { id: string }) {
 }
 
 export function Campaigns() {
-  const [name, rename] = useState(''),
-    [sample, setSample] = useState(false)
-  const [loading, load] = useState(false)
-  async function dawn() {
-    const file = 'The-Dawn-Thief.adventure.json'
-    load(true)
-    try {
-      const embedded = window.__files?.[file]
-      let blob: Blob
-      if (embedded) blob = new Blob([Uint8Array.from(atob(embedded.split(',')[1]), c => c.charCodeAt(0))])
-      else {
-        const response = await fetch(file)
-        if (!response.ok)
-          throw Error('Could not open the adventure. You can also import it from the examples folder.')
-        blob = await response.blob()
-      }
-      await importGame(new File([blob], file))
-    } catch (e) {
-      failure(e)
-    } finally {
-      load(false)
-    }
-  }
+  const [name, rename] = useState('')
   const items = index.length ? index : [{ id: game.id, name: game.name, updated: 0 }]
   function remove(id: string, title: string) {
     confirm(
@@ -1132,7 +1110,7 @@ export function Campaigns() {
       footer={
         <>
           <FileBtn
-            label="Import backup"
+            label="Import campaign"
             icon={Upload}
             accept=".json,application/json"
             onFile={importGame}
@@ -1174,37 +1152,14 @@ export function Campaigns() {
           )
         })}
       </div>
-      <button
-        class="touch-item adventure-template"
-        disabled={loading}
-        onClick={() => void dawn()}
-        aria-label="Play The Dawn Thief"
-      >
-        <img src={imageSrc(gallery[3][1])} alt="" width={72} height={55} />
-        <div>
-          <strong>Play The Dawn Thief</strong>
-          <small>
-            Shadowdark · 2–4 players · 45–75 min
-            <br />
-            Open a fresh copy with three maps and four heroes.
-          </small>
-        </div>
-        <ChevronRight size={17} />
-      </button>
       <Section title="Start a new campaign">
-        <Field label="Campaign name" placeholder="The road to…" value={name} set={rename} />
-        <CheckLine
-          label="Include the starter adventure"
-          hint="Five scenes, a party, an encounter and journal entries"
-          value={sample}
-          set={setSample}
-        />
+        <Field label="Campaign name" placeholder="Enter a name" value={name} set={rename} />
         <Button
           label="Create campaign"
           icon={Plus}
           primary
           disabled={!name.trim()}
-          click={() => void startCampaign(name.trim(), sample)}
+          click={() => void startCampaign(name.trim())}
         />
       </Section>
       {ui.temporary ? (
@@ -1214,8 +1169,8 @@ export function Campaigns() {
         </div>
       ) : (
         <small>
-          Campaigns are saved in this browser. Export a backup to move to another device or keep a second
-          copy.
+          Campaigns are saved in this browser. Import a local .adventure.json file to open a separate copy.
+          Export a backup before moving to another device.
         </small>
       )}
       {net.room && <small>Opening a different campaign ends your online room.</small>}
@@ -1657,9 +1612,10 @@ export function Help() {
         </HelpTopic>
         <HelpTopic title="Set up a session">
           <p>
-            Click the campaign name to start a new game or export a backup. In the starter adventure, open{' '}
-            <strong>Scene notes</strong> at Emberfall Keep to begin. Save the lineup in{' '}
-            <strong>Initiative options → Saved encounters</strong>.
+            Click the campaign name to create a blank campaign, import an adventure or export a backup.
+            Choose <strong>Import campaign</strong> to open a local .adventure.json file. Use{' '}
+            <strong>Scene settings</strong> to name the first scene and choose its art or map. Save the
+            lineup in <strong>Initiative options → Saved encounters</strong>.
           </p>
           <p>
             Choose <strong>Scenes → Add scene</strong> and enter a name. Keep <strong>Blank</strong> for a
@@ -1697,10 +1653,10 @@ export function Help() {
             without private GM notes. Assigned online players get a filtered sheet.
           </p>
           <p>
-            Choose <strong>Play The Dawn Thief</strong> from the campaign menu to try Shadowdark. Start with{' '}
-            <strong>Journal → Embers Beneath the Sea</strong>. Take exploration turns clockwise, then choose{' '}
-            <strong>Start combat</strong> when a fight begins. <strong>End combat</strong> returns to the
-            paused crawl. <strong>Hide combat pane</strong> keeps turns running.
+            Choose <strong>Table menu → Systems → Shadowdark</strong> to use crawling initiative. Take
+            exploration turns clockwise, then choose <strong>Start combat</strong> when a fight begins.{' '}
+            <strong>End combat</strong> returns to the paused crawl. <strong>Hide combat pane</strong> keeps
+            turns running.
           </p>
         </HelpTopic>
         <HelpTopic title="Map controls">
@@ -1806,8 +1762,8 @@ export function Help() {
           <p>
             Under <strong>Lighting</strong>, enable <strong>Remember explored ground</strong> for dim
             terrain. <strong>{command('View', 'Preview player sight')}</strong> checks party or individual
-            sight. Painted fog always covers a square. For a working example, try{' '}
-            <strong>Lighting → Try a torchlit dungeon</strong>.
+            sight. Painted fog always covers a square. To add a dungeon with editable walls, choose{' '}
+            <strong>Lighting → Add vault map</strong>.
           </p>
         </HelpTopic>
         <HelpTopic title="Keyboard shortcuts">
@@ -1838,7 +1794,7 @@ export function Help() {
       </div>
       <Section title="About Adventure Frame">
         <small>
-          Five original scores and two starter adventures are included. Local play works offline. Export
+          The artwork and five original scores work offline. Import adventures from your own files. Export
           your campaign for backups. Game titles belong to their respective owners. This independent play
           aid is unaffiliated with Wizards of the Coast and The Arcane Library.
         </small>

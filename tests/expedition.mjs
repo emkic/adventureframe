@@ -1,3 +1,4 @@
+import { importLayout, visionTable, travelTable } from './fixtures.mjs'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -94,7 +95,7 @@ export default function expeditionTests({
       viewport: { width: 1280, height: 800 },
     })
     t.after(() => ctx.close())
-    const file = JSON.parse(await readFile('examples/Rainmoot-Crossing.adventure.json', 'utf8'))
+    const file = travelTable()
     // The middle segment is under the Wall option when the editor opens.
     const walls = ['wall', 'window', 'door'].map((kind, i) => ({
       a: { x: (i + 1) / 5, y: 0.32 },
@@ -418,8 +419,8 @@ export default function expeditionTests({
     const { ctx, gm, unexpected } = await offlineTable(t)
     t.after(() => ctx.close())
     await campaigns(gm)
-    await dialog(gm).locator('input[type=file]').setInputFiles('examples/Rainmoot-Crossing.adventure.json')
-    await checkText(gm.locator('.campaign'), 'Rainmoot Crossing')
+    await importLayout(gm, travelTable)
+    await checkText(gm.locator('.campaign'), 'Travel fixture')
     await showTab(gm, 'Scenes')
     await gm.getByTitle('Switch to The Willow Ring').click()
     const tv = await popup(gm)
@@ -575,7 +576,7 @@ export default function expeditionTests({
     const { ctx, gm, unexpected } = await offlineTable(t)
     t.after(() => ctx.close())
     await campaigns(gm)
-    await action(gm, 'Play The Dawn Thief')
+    await importLayout(gm, visionTable)
     await see(gm, gm.locator('.phase-crawl'))
     const tv = await popup(gm)
     await action(gm, 'Done')
@@ -737,7 +738,7 @@ export default function expeditionTests({
     const gm = await make(1450, 900)
     t.after(() => gm.context().close())
     await campaigns(gm)
-    await action(gm, 'Play The Dawn Thief')
+    await importLayout(gm, visionTable)
     await see(gm, gm.locator('.phase-crawl'))
     await mapCommand(gm, 'Lighting')
     await clicks(gm, 'Remember explored ground')
@@ -878,7 +879,7 @@ export default function expeditionTests({
       }
     }
     await campaigns(gm)
-    await action(gm, 'Play The Dawn Thief')
+    await importLayout(gm, visionTable)
     await see(gm, gm.locator('.phase-crawl'))
     await press(gm, 'Edit Crawling seat · Runa Gale')
     await named(gm, 'Crawling seat · Runa Gale').fill('1')
@@ -1002,8 +1003,8 @@ export default function expeditionTests({
     const { ctx, gm, unexpected } = await offlineTable(t)
     t.after(() => ctx.close())
     await campaigns(gm)
-    await dialog(gm).locator('input[type=file]').setInputFiles('examples/Rainmoot-Crossing.adventure.json')
-    await checkText(gm.locator('.campaign'), 'Rainmoot Crossing')
+    await importLayout(gm, travelTable)
+    await checkText(gm.locator('.campaign'), 'Travel fixture')
     await see(gm, gm.locator('.hex-route polyline'))
     const tv = await popup(gm)
     await see(tv, tv.locator('.travel-pin'))

@@ -521,10 +521,6 @@
   pointer-events: none;
 }
 
-.adventure-template img {
-  object-fit: cover;
-  border-radius: var(--radius);
-}
 :root[data-theme='OSR Ink']
   :is(.loop-tile svg, .connection .state-light, .invite-field, .sheet-head .portrait) {
   filter: grayscale(1);

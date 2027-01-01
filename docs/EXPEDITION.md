@@ -1,4 +1,4 @@
-# Adventure Frame 1.5 preview 5 · Travel and camp
+# Adventure Frame 1.5 preview 6 · Travel and camp
 
 Open **Adventure-Frame.html** from the extracted offline kit. To follow along with the actual GM and player screens, open **Expedition-Guide.html** beside the app. The kit works offline. Use **Export current** in your usual version before trying the preview with an existing campaign. Keep the original backup.
 
@@ -20,15 +20,9 @@ Choose **Travel** in the right panel, or along the bottom on a phone. For a shor
 
 The shared screen can be a TV or online players’ browsers. Open **Player display → Open display** to use the TV. Move that window to an extended screen and double-click for full screen. Use the GM preview before revealing anything. **B** blacks out the view. The same key brings it back.
 
-## Try Rainmoot Crossing
+## Prepare a table
 
-Choose the campaign name → **Import backup** and select **Rainmoot-Crossing.adventure.json**. In the hosted kit it is in **examples**. It opens as a separate Shadowdark campaign with physical miniatures enabled. Open the player display to compare both screens. Read **Scene notes** on your screen for the story. Keep the notes and the backup with the GM. The journal’s two clues are safe to share.
-
-1. **The Flood Road.** A cart is stranded beside the river. Open **Travel → Hex travel**. The group has come 50 yards. Drag **Reveal** over the blue tiles on the east bank, then choose **Party pin** and tap the far end of the bridge. Check the TV for the marker and your own screen for the route. Choose **Done**. Open **Player display → Announce** and show the prepared warning. End it, close the overview and choose **Scenes → The Willow Ring**.
-2. **The Willow Ring.** Choose **Travel → Resume camp**. A blue rune glows in the centre of the ring. Ansel has Firewood, Kit has Cook and the other two heroes each watch half the night. Resolve Ansel first. For a rehearsal, enter 18 as the physical d20 result on each task. Watch the light change as the fire catches. Turn on **Map badge**, run both watches, then choose **Review rest**. Check **Ration** for the heroes who eat and **Full rest** for those who recover. **Finish rest** changes 28 Rainmoot to 1 Apple Bloom. Choose **Done**, then **Scenes → The Bell Abbey**.
-3. **The Bell Abbey.** The heroes start outside. Find the entrance in the middle of the south wall. Right-click it, turn off **Secret door** and **Locked door**, turn on **Open door**, then save. Watch the nave appear on the TV. Use **Undo map change** to try converting the same segment to a window. A window lets the party see into the abbey while the entrance stays blocked.
-
-The practice map changes scale between scenes. Lift physical miniatures before changing scenes, and calibrate and lock the TV before placing them again. Import the practice file again to start over.
+Create a campaign and click **Untitled scene** to add your own map. Add heroes under **Party** before setting watches. To open a file instead, choose **Import campaign** and select a local `.adventure.json`. If you already have a campaign open, click its name to find the same command.
 
 ## Run the table
 
@@ -138,7 +132,7 @@ Blackout and handouts take priority over the campsite. The map keeps its locked 
 
 ### Shadowdark tasks
 
-To practice, click the campaign name and choose **Play The Dawn Thief**. In a Shadowdark campaign the rest runs for eight in-game hours. Enter the party’s shared torches, rations and ammunition. Camp totals carry over to the next camp. They are separate from the free-text equipment lists on character sheets. Adjust them when people buy, spend or transfer supplies outside camp.
+Select **Table menu → Systems → Shadowdark** and add your party. In a Shadowdark campaign the rest runs for eight in-game hours. Enter the party’s shared torches, rations and ammunition. Camp totals carry over to the next camp. They are separate from the free-text equipment lists on character sheets. Adjust them when people buy, spend or transfer supplies outside camp.
 
 Make a fire with three torches or resolve **Firewood** before fire-dependent tasks. An attended fire gives near light during camp. Turn **PC nearby** off if the camp is unattended. To add actual map light, use **Supplies & map light → Campfire on map** and choose the center, an available token or a placed party marker. The chosen point stays fixed on that scene. In Darkness, near is 30 ft, 9 m or six map units of spacing when using another unit. Normal vision, walls and cover apply. No permanent lamp is created. The fire ends at dawn. The real-time torch timers remain separate.
 

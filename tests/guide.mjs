@@ -104,11 +104,8 @@ try {
   }
   await p.locator('a[href="#adventure"]').first().click()
   await p.screenshot({ path: resolve(folder, 'guide-body.png') })
-  const ready = p.waitForEvent('download')
-  await p.locator('a[download$=".json"]').click()
-  const download = await ready
-  const file = await readFile(await download.path())
-  assert.ok(file.equals(await readFile('examples/The-Dawn-Thief.adventure.json')))
+  assert.equal(await p.locator('a[download$=".json"]').count(), 0)
+  assert.ok((await p.locator('#adventure').innerText()).includes('Import campaign'))
   assert.ok((await p.locator('body').innerText()).includes('Total range'))
   const guideText = await p.locator('body').innerText()
   for (const control of [
@@ -144,7 +141,7 @@ try {
   for (const [name, count] of [
     ['Workshop', 8],
     ['Handouts', 6],
-    ['Expedition', 13],
+    ['Expedition', 12],
   ]) {
     html = await readFile('release/' + name + '-Guide.html')
     await p.goto('http://127.0.0.1:37832/' + name + '-Guide.html')
@@ -166,7 +163,7 @@ try {
       }
     }
     if (name === 'Expedition') {
-      for (const file of ['Wayfarer.calendar.json', 'Rainmoot-Crossing.adventure.json']) {
+      for (const file of ['Wayfarer.calendar.json']) {
         const event = p.waitForEvent('download')
         await p.locator('a[download="' + file + '"]').click()
         const saved = await event
@@ -189,24 +186,19 @@ try {
           assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width)
         }
         if (width === 1440 || width === 320)
-          await p.screenshot({ path: resolve(folder, 'rainmoot-guide-' + width + '.png'), fullPage: true })
+          await p.screenshot({ path: resolve(folder, 'camp-guide-' + width + '.png'), fullPage: true })
         await steps.nth(3).click()
         await p.locator('figure .tabs button').nth(1).click()
         await p.locator('#screen').evaluate(im => im.decode())
         await p.screenshot({ path: resolve(folder, 'expedition-guide-' + width + '.png'), fullPage: true })
       }
     }
-    if (name === 'Workshop') {
-      const saved = p.waitForEvent('download')
-      await p.locator('a[download]').click()
-      const copy = await readFile(await (await saved).path())
-      assert.ok(copy.equals(await readFile('examples/The-Lantern-Key.adventure.json')))
-    }
+    assert.equal(await p.locator('a[download$=".adventure.json"]').count(), 0)
     console.log(name, count, 'walkthrough steps verified')
   }
   assert.deepEqual(errs, [])
   console.log(
-    'Guide OK, all 16 lighting views, tokens, player camera, hidden object comparisons, zoom, chapter list, table, offline fonts and backup download verified',
+    'Guide OK, all 16 lighting views, tokens, player camera, hidden object comparisons, zoom, chapter list, table, offline fonts and campaign-free guides verified',
   )
 } finally {
   await b.close()

@@ -1,8 +1,9 @@
+import { testTable } from './fixtures.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { build } from 'esbuild'
 import { fileURLToPath } from 'node:url'
-import { readFile } from 'node:fs/promises'
+import { readFile, readdir } from 'node:fs/promises'
 import { rollDice, throwDie } from '../server/dice.mjs'
 import {
   applyResource,
@@ -192,25 +193,50 @@ test('tool search understands plurals and puts visible controls ahead of related
   assert.equal(best('lock the table'), 'TV setup')
   assert.equal(best('move the table'), undefined)
 })
-test('a fresh and a demo campaign have independent tables and consistent positions', () => {
-  const empty = newCampaign('Glass Harbor', false),
-    demo = newCampaign()
+test('only the separate Briar Bridge file supplies an example adventure', async () => {
+  const examples = new URL('../examples/', import.meta.url)
+  const files = (await readdir(examples)).filter(name => name.endsWith('.adventure.json'))
+  assert.deepEqual(files, ['Briar-Bridge.adventure.json'])
+  const empty = newCampaign()
+  assert.equal(empty.phase, 'idle')
+  assert.equal(activeScene(empty).art, 'dark')
+  assert.equal(activeScene(empty).board.image, '')
+  assert.equal(activeScene(empty).note, '')
+  for (const list of [
+    empty.notes,
+    empty.actors,
+    empty.encounters,
+    empty.order,
+    empty.entries,
+    activeScene(empty).board.tokens,
+  ])
+    assert.deepEqual(list, [])
+  const adventure = await readBackup(new Blob([await readFile(new URL(files[0], examples))]))
+  assert.equal(adventure.scenes.length, 1)
+  assert.equal(adventure.actors.filter(a => a.kind === 'Hero').length, 2)
+  assert.equal(adventure.notes.length, 1)
+  assert.equal(activeScene(adventure).board.tokens.length, 3)
+  assert.equal(empty.actors.length, 0)
+})
+test('a fresh campaign is empty and separate from an imported layout', () => {
+  const empty = newCampaign('Glass Harbor'),
+    populated = testTable()
   assert.equal(empty.dock, false)
-  assert.equal(demo.dock, false)
+  assert.equal(populated.dock, false)
   assert.equal(activeSystem(empty).id, base.id)
   assert.equal(empty.actors.length, 0)
   assert.equal(empty.scenes.length, 1)
-  assert.equal(demo.scenes.length, 5)
-  assert.equal(demo.order.length, 5)
-  assert.equal(demo.order[0], demo.active)
-  assert.equal(activeScene(demo).art, gallery[0][1])
-  assert.equal(new Set(demo.scenes.map(s => s.board.image)).size, 5)
-  for (const s of demo.scenes) {
-    assert.ok(s.note.length > 100)
+  assert.equal(populated.scenes.length, 5)
+  assert.equal(populated.order.length, 5)
+  assert.equal(populated.order[0], populated.active)
+  assert.equal(activeScene(populated).art, gallery[0][1])
+  assert.equal(new Set(populated.scenes.map(s => s.board.image)).size, 5)
+  for (const s of populated.scenes) {
+    assert.ok(s.note.length > 0)
     assert.ok(tracks.find(t => t.src === s.cue.track))
     assert.equal(s.board.tokens.length, new Set(s.board.tokens.map(t => t.id)).size)
     for (const t of s.board.tokens) {
-      assert.ok(demo.order.includes(t.id))
+      assert.ok(populated.order.includes(t.id))
       assert.ok(t.x >= 0 && t.x <= 1 && t.y >= 0 && t.y <= 1)
       const snapped = positionOnBoard(s.board, t)
       assert.ok(Math.hypot(t.x - snapped.x, t.y - snapped.y) < 1e-6)
@@ -218,10 +244,10 @@ test('a fresh and a demo campaign have independent tables and consistent positio
   }
   advance(empty, 1)
   assert.equal(empty.active, '')
-  assert.notEqual(empty.id, demo.id)
+  assert.notEqual(empty.id, populated.id)
 })
 test('turns wrap, move backwards, skip downed figures and keep a valid successor after removal', () => {
-  const c = newCampaign()
+  const c = testTable()
   const [first, second, third, , last] = c.order
   advance(c, -1)
   assert.equal(c.active, last)
@@ -250,7 +276,7 @@ test('turns wrap, move backwards, skip downed figures and keep a valid successor
   assert.equal(c.active, '')
 })
 test('default initiative sorts descending and Shadowdark groups the GM roll in clockwise order', () => {
-  const c = newCampaign()
+  const c = testTable()
   rollInitiative(c)
   const scores = c.order.map(k => c.actors.find(a => a.id === k).initiative)
   assert.deepEqual(
@@ -381,7 +407,7 @@ test('grid calibration keeps old masks covered and compacts adjacent fog cells',
   assert.equal(fogRuns(coveredGrid(tall), 80).length, 480)
 })
 test('export and import preserve notes, cues, systems, maps and original actor IDs in a separate campaign', () => {
-  const c = newCampaign()
+  const c = testTable()
   c.rules.push(dnd, shadow)
   c.system = shadow.id
   const original = JSON.stringify(c)
@@ -403,7 +429,7 @@ test('export and import preserve notes, cues, systems, maps and original actor I
   assert.equal(updated.autoCue, false)
 })
 test('invalid import data, remote URLs, broken references and unsafe rule definitions are rejected', () => {
-  const c = newCampaign()
+  const c = testTable()
   for (const change of [
     o => (o.scenes[0].art = 'https://example.org/foreign.jpg'),
     o => (o.scenes[2].board.image = 'data:image/svg+xml,'),
@@ -472,7 +498,7 @@ test('all referenced art, covers and music ship locally and fit the lightweight 
   assert.ok(tracks.reduce((n, t) => n + t.duration, 0) > 480)
 })
 test('prepared encounters survive backup and removed actors are pruned without rewinding game state', () => {
-  const c = newCampaign()
+  const c = testTable()
   c.round = 3
   const first = c.active
   c.encounters = [encounterSnapshot(c, 'At the bridge')]
@@ -497,7 +523,7 @@ test('prepared encounters survive backup and removed actors are pruned without r
   assert.throws(() => parseCampaign(JSON.stringify(copy)))
 })
 test('streaming backups remain valid JSON, keep multi-byte filenames and reject incomplete records', async () => {
-  const c = newCampaign()
+  const c = testTable()
   for (const n of [1, 2, 3]) {
     const id = String(n).repeat(28)
     c.files[id] = {
@@ -568,7 +594,7 @@ test('table areas keep seat order and reserve only occupied edges', () => {
   assert.deepEqual(occupiedEdges(t), { top: false, bottom: true, left: false, right: false })
 })
 test('a paused crawl survives encounter changes, deletion and a backup round trip', async () => {
-  const c = newCampaign()
+  const c = testTable()
   c.rules = [shadow]
   switchRules(c, 'shadow')
   assert.equal(phase(c), 'crawl')
@@ -610,7 +636,7 @@ test('a paused crawl survives encounter changes, deletion and a backup round tri
   assert.equal(loaded.active, '')
 })
 test('file library folders reject cycles and deleting a folder keeps child assets', async () => {
-  const c = newCampaign()
+  const c = testTable()
   const root = saveFolder(c, '', 'Winter Court', '')
   const child = saveFolder(c, '', 'Secrets', root)
   const grandchild = saveFolder(c, '', 'Magic', child)
@@ -629,7 +655,7 @@ test('file library folders reject cycles and deleting a folder keeps child asset
   assert.throws(() => parseCampaign(JSON.stringify(c)), /folder/)
 })
 test('sheet transfers have fresh IDs, keep private notes local and validate attached media', () => {
-  const c = newCampaign()
+  const c = testTable()
   const a = c.actors[0]
   const k = 'c'.repeat(28)
   c.files[k] = {
@@ -667,7 +693,7 @@ test('sheet transfers have fresh IDs, keep private notes local and validate atta
   assert.throws(() => parseSheet(JSON.stringify(c)))
 })
 test('older saves still load and unsafe calibration, folders and animation settings are refused', () => {
-  const c = newCampaign()
+  const c = testTable()
   delete c.phase
   delete c.scenes[0].board.gridOpacity
   const old = parseCampaign(JSON.stringify(c))
@@ -715,7 +741,7 @@ test('prop centers snap to cells including short edges, and respect both manual 
   )
 })
 test('hidden map objects survive a backup, protect uploaded files and reject invalid object data', async () => {
-  const c = newCampaign()
+  const c = testTable()
   const b = activeScene(c).board
   const k = 'a'.repeat(28)
   c.files[k] = {
@@ -772,7 +798,7 @@ test('camera coordinates match projection scale, rotation, margins and an actual
   assert.deepEqual(dragCenter(start, -3000, 2100, 1024, 512), { x: 1, y: 0 })
 })
 test('the movement pause and display drag lock are independent campaign settings', () => {
-  const c = newCampaign()
+  const c = testTable()
   const restore = () => parseCampaign(JSON.stringify(c))
   assert.ok(!restore().movementPaused && !restore().display.lockPan)
   c.movementPaused = true
@@ -865,7 +891,7 @@ test('moving a grid never reveals a painted region, including corners and fracti
 })
 
 test('the party marker shares live sight and light without changing anyone’s position or private trail', () => {
-  const c = newCampaign('Digital Table', true)
+  const c = testTable('Digital Table')
   const b = activeScene(c).board
   const [hero, ally, enemy] = b.tokens
   const p = { x: 17.5 / 21, y: 4.5 / 14 }
@@ -908,7 +934,7 @@ test('the party marker shares live sight and light without changing anyone’s p
 })
 
 test('alignment, table lock and the party marker survive backups while invalid settings are rejected', () => {
-  const c = newCampaign('Grid', true)
+  const c = testTable('Grid')
   const b = activeScene(c).board
   Object.assign(b, alignedGrid(1057, 1.5, 50, { x: 18, y: 37 }))
   b.fog = coveredGrid(b)
@@ -944,7 +970,7 @@ test('alignment, table lock and the party marker survive backups while invalid s
 })
 
 test('seat cards disclose only opted-in resources and find the next eligible public turn', () => {
-  const c = newCampaign('Seats', true)
+  const c = testTable('Seats')
   const [first, second, third] = c.actors.filter(a => a.kind === 'Hero')
   const monster = c.actors.find(a => a.kind === 'Enemy')
   assert.equal(cardDefaults.resources, false)
@@ -1017,7 +1043,7 @@ test('manual handout edits stay on screen, bring the moved item forward and pres
     )
 })
 test('handout sets round-trip through backups, protect shared uploads and reject broken geometry or content', async () => {
-  const c = newCampaign()
+  const c = testTable()
   const key = 'e'.repeat(28)
   c.files[key] = {
     id: key,

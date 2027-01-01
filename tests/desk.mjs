@@ -1,5 +1,5 @@
+import { importLayout, visionTable, travelTable } from './fixtures.mjs'
 import { test } from 'node:test'
-import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
 export default function deskTests({
@@ -396,7 +396,7 @@ export default function deskTests({
   test('desk • compact players keep zoom, pause, torch, danger and date clear of each other', async t => {
     const gm = await make()
     t.after(() => gm.context().close())
-    const c = JSON.parse(await readFile('examples/Rainmoot-Crossing.adventure.json', 'utf8'))
+    const c = travelTable()
     c.name = 'Northern Expedition to the Forgotten Shores of the Silver Isles'
     c.scenes[0].name = 'The Flood Road through the Mountains of the Ancient One'
     c.torch.remaining = 1600
@@ -501,7 +501,7 @@ export default function deskTests({
     await showTab(gm, 'Journal')
     assert.equal(await field('Search notes').inputValue(), 'private-filter-698')
     await campaigns(gm)
-    await action(gm, 'Play The Dawn Thief')
+    await importLayout(gm, visionTable)
     await see(gm, btn(gm, 'Liv Reed token'))
     await showTab(gm, 'Journal')
     assert.equal(await field('Search notes').inputValue(), '')

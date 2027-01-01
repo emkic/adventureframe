@@ -11,7 +11,7 @@ if (!process.argv.includes('--captured')) {
     process.execPath,
     [
       '--test',
-      '--test-name-pattern=campsite •|desk •|expedition •|overland •|grouped tools|offline wall building|fixed map lights|token vision limits|multiple handouts|display overview|a seating preview|focus keeps|The Dawn Thief hybrid handoff|map props can be placed|the GM radial token HUD|Shift-click and pan player view|imported grid traces|miniature seats|hard table lock|offline Digital Table',
+      '--test-name-pattern=clean start •|campsite •|desk •|expedition •|overland •|grouped tools|offline wall building|fixed map lights|token vision limits|multiple handouts|display overview|a seating preview|focus keeps|Lighting workshop hybrid handoff|map props can be placed|the GM radial token HUD|Shift-click and pan player view|imported grid traces|miniature seats|hard table lock|offline Digital Table',
       'tests/browser.mjs',
     ],
     {
@@ -24,11 +24,11 @@ if (!process.argv.includes('--captured')) {
 writeFileSync('release/Greywater-Vale.png', readFileSync(resolve(folder, 'Greywater-Vale.png')))
 const text = p => readFileSync(p, 'utf8')
 const data = (p, type = 'image/png') => 'data:' + type + ';base64,' + readFileSync(p).toString('base64')
-const png = p => data(resolve(folder, 'demo-' + p + '.png'))
+const comparison = p => data(resolve(folder, 'demo-' + p + '.jpg'), 'image/jpeg')
 const pictures = Object.fromEntries(
   ['gm', 'tv', 'liv', 'runa'].map(k => [
     k,
-    ['closed', 'open', 'closed-dark', 'open-dark'].map(s => png(k + '-' + s)),
+    ['closed', 'open', 'closed-dark', 'open-dark'].map(s => comparison(k + '-' + s)),
   ]),
 )
 const md = text('docs/GUIDE.md')
@@ -41,7 +41,6 @@ const fmt = s =>
     .replace(/\*([^*]+)\*/g, '<em>$1</em>')
 const ids = ['table', 'adventure', 'vault', 'map', 'light', 'sight', 'scene', 'tv', 'turns', 'files']
 assert.equal(sections.length, ids.length)
-const file = 'The-Dawn-Thief.adventure.json'
 let contents = '',
   html = ''
 for (const [index, source] of sections.entries()) {
@@ -82,14 +81,21 @@ for (const [index, source] of sections.entries()) {
         '>'
     } else html += '<p>' + fmt(p) + '</p>'
   }
-  if (id === 'adventure')
-    html +=
-      '<a download="' +
-      file +
-      '" class="play" href="' +
-      data('examples/' + file, 'application/json') +
-      '"><span aria-hidden="true">⇩</span> Download The Dawn Thief</a>'
   const pair = {
+    adventure: [
+      [
+        'first-table',
+        'Start screen',
+        'Create a campaign or import a local file. No game is saved until you choose.',
+      ],
+      ['first-blank', 'Blank campaign', 'Select Untitled scene to add a name, backdrop and battle map.'],
+      [
+        'first-import',
+        'Imported scene',
+        'The optional Briar Bridge file opens as a separate campaign. Read Scene notes privately.',
+      ],
+      ['first-bridge', 'Battle map', 'Two heroes and a wolf are ready for the short encounter.'],
+    ],
     table: [
       ['desk-scene', 'GM table', 'Turns stays beside the scene. Click an initiative number to change it.'],
       [
@@ -276,16 +282,7 @@ console.log('Wrote illustrated guide in English', full.length)
 for (const name of ['Workshop', 'Handouts', 'Expedition']) {
   const dir = 'scripts/guide/' + name.toLowerCase()
   const expedition = name === 'Expedition'
-  const filename = expedition ? 'Wayfarer.calendar.json' : 'The-Lantern-Key.adventure.json'
-  const chapters = text(dir + '/steps.json')
-  const steps = JSON.parse(
-    expedition
-      ? chapters.replace(
-          '@@practice@@',
-          data('examples/Rainmoot-Crossing.adventure.json', 'application/json'),
-        )
-      : chapters,
-  )
+  const steps = JSON.parse(text(dir + '/steps.json'))
   const pictures = {}
   if (name !== 'Handouts') {
     for (const step of steps)
@@ -302,13 +299,15 @@ for (const name of ['Workshop', 'Handouts', 'Expedition']) {
     inter: values.inter,
     cinzel: values.cinzel,
     crimson: values.crimson,
-    title: expedition ? 'Travel and camp' : 'The Lantern Key',
+    title: expedition ? 'Travel and camp' : 'Map workshop',
     edition: expedition
-      ? '1.5 Preview 5 &nbsp; / &nbsp; Travel and camp'
+      ? '1.5 Preview 6 &nbsp; / &nbsp; Travel and camp'
       : 'Digital Table &nbsp; / &nbsp; Workshop',
-    filename,
-    save: expedition ? 'calendar' : 'practice map',
-    adventure: data('examples/' + filename, 'application/json'),
+    resource: expedition
+      ? '<a href="' +
+        data('examples/Wayfarer.calendar.json', 'application/json') +
+        '" download="Wayfarer.calendar.json" aria-label="Save calendar"><span>Save</span> calendar</a>'
+      : '',
     steps: JSON.stringify(steps).replace(/<(?=\/script)/gi, '\\u003c'),
     pictures: JSON.stringify(pictures),
   }
