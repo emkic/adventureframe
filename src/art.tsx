@@ -12,7 +12,7 @@ import {
   Sunset,
   type LucideIcon,
 } from 'lucide-preact'
-import type { Light, Mood, Entry } from './model'
+import { plainScene, sceneColor, type Light, type Mood, type Entry } from './model'
 import { preferences, quality, steady } from './performance'
 import { D20 } from './bits'
 export const skyIcon: Record<Mood, LucideIcon> = {
@@ -121,8 +121,13 @@ export function Backdrop({
 }) {
   if (!preferences.weather) sky = 'Clear'
   return (
-    <div class={'backdrop time-' + light + ' sky-' + sky}>
-      <img class={'artwork ' + (fit ? 'fit' : '')} src={art} key={art} alt={name} draggable={false} />
+    <div
+      class={'backdrop time-' + light + ' sky-' + sky}
+      style={plainScene(art) ? { backgroundColor: sceneColor(art) } : undefined}
+    >
+      {!plainScene(art) && (
+        <img class={'artwork ' + (fit ? 'fit' : '')} src={art} key={art} alt={name} draggable={false} />
+      )}
       {!still && (sky === 'Mist' ? <div class="mist" /> : sky !== 'Clear' ? <Particles sky={sky} /> : null)}
     </div>
   )

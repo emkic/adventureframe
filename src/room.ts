@@ -1,4 +1,4 @@
-import { applyResource, setHealth } from '../server/rules.mjs'
+import { applyResource, adjustHealth } from '../server/rules.mjs'
 import {
   audioState,
   effectVolume,
@@ -333,6 +333,7 @@ function onEvent(s: Seat, e: FeedEvent, sync: Sync) {
       return
     if (
       e.type === 'move' &&
+      !ui.campsite &&
       !movementPaused() &&
       e.moveStamp === ui.moveStamp &&
       scene().id === e.map &&
@@ -342,7 +343,7 @@ function onEvent(s: Seat, e: FeedEvent, sync: Sync) {
       if (token && !fogged(scene().board, token)) moveToken(a.id, e.p, true)
     }
     if (e.type === 'hp') {
-      setHealth(a, a.hp + e.delta)
+      adjustHealth(a, e.delta)
       change()
     }
     if (e.type === 'resource' && applyResource(a, game.system, e)) change()

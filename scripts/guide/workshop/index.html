@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>Adventure Frame · The Lantern Key</title>
+<title>Adventure Frame · @@title@@</title>
 <link rel="icon" href="@@icon@@">
 <style>@font-face{font-family:Inter;src:url("@@inter@@") format("woff2");font-style:normal;font-weight:100 900;font-display:swap}@font-face{font-family:Cinzel;src:url("@@cinzel@@") format("woff2");font-style:normal;font-weight:100 900;font-display:swap}@font-face{font-family:Crimson;src:url("@@crimson@@") format("woff2");font-style:normal;font-weight:100 900;font-display:swap}*{box-sizing:border-box}
 :root{color-scheme:dark;--gold:#ebc184;--fg:#f2efe9;--dim:#b9bdc7;--border:#33363e;--base:#101115;--panel:#18191e;--soft:#232327}
@@ -54,7 +54,9 @@ dialog img{display:block;width:auto;max-width:calc(99vw - 24px);max-height:calc(
 @media(max-width:1050px){main{grid-template-columns:minmax(0,1.85fr) minmax(290px,1fr)}nav button{font-size:13px;gap:5px}.brand small{display:none}nav span{display:none}}
 @media(max-width:895px){main{display:flex;flex-direction:column;gap:16px}figure{width:100%}nav{margin:12px 0 16px}nav button{min-height:35px;padding:7px}article{display:contents}article>div:first-child{order:-1}.kicker{margin:2px 0 6px}h1{margin:0;font-size:36px}.tip{margin:12px 0 0}figcaption{margin-top:9px}header{padding:14px 0}.brand{font-size:16px;gap:8px}.brand img{width:29px;height:29px}}
 @media(max-width:690px){nav{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}.tabs button{font-size:12px;padding:5px 8px}.tabs{gap:1px}.largehead{align-items:stretch}.largehead .tabs{flex:1;min-width:0}dialog img{max-height:calc(98dvh - 128px)}footer button{padding:7px 11px}}
+@media(max-width:690px){nav:has(button:nth-child(9)){grid-template-columns:repeat(3,1fr)}}
 @media(max-width:520px){.brand{font-size:14px;line-height:1.1;max-width:145px}.brand img{height:33px;width:33px}a{font-size:12px;gap:6px;padding:7px 10px}a{padding-inline:7px;white-space:nowrap;gap:4px}article,figcaption{font-size:14px}.photo span{padding:6px;bottom:6px;right:6px}nav button{font-size:12px;padding:5px 3px}h1{font-size:31px}.count{font-size:12px}.tabs{width:100%}.tabs button{flex:auto}.largehead>button{padding:7px}.largehead{gap:6px}}
+@media(max-width:490px){.tabs:has(button:nth-child(6)){display:grid;grid-template-columns:repeat(3,1fr);width:100%}}
 @media(max-width:359px){.brand{font-size:12px}.brand img{width:26px;height:26px}a{font-size:11px}header{gap:4px}}
 @media(min-width:896px) and (max-aspect-ratio:2/1) and (max-height:855px){
   body{padding-bottom:10px}header{padding:10px 0}
@@ -74,11 +76,11 @@ dialog img{display:block;width:auto;max-width:calc(99vw - 24px);max-height:calc(
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}</style></head>
 <body>
 <header>
-<div class="brand"><img src="@@icon@@" alt=""> Adventure Frame <small>Digital Table &nbsp; / &nbsp; Workshop</small></div>
-<a href="@@adventure@@" download="The-Lantern-Key.adventure.json" aria-label="Save practice map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Save</span> practice map</a>
+<div class="brand"><img src="@@icon@@" alt=""> Adventure Frame <small>@@edition@@</small></div>
+@@resource@@
 </header>
 <nav id="nav" aria-label="Walkthrough"></nav>
-<noscript>Open this guide in a browser with JavaScript enabled. The offline ZIP also contains the practice map and a text introduction.</noscript>
+<noscript>Open this guide in a browser with JavaScript enabled. Open START-HERE.txt in the offline kit for a text introduction.</noscript>
 <main>
 <figure>
 <div class="tabs" role="group" aria-label="Compare views"></div>
@@ -94,7 +96,7 @@ dialog img{display:block;width:auto;max-width:calc(99vw - 24px);max-height:calc(
 <dialog id="zoom" aria-label="Enlarged screen">
 <div class="largehead"><div class="tabs" role="group" aria-label="Compare enlarged views"></div><button id="close" aria-label="Close enlarged view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
 <img id="large" alt=""></dialog>
-<script>const steps=@@steps@@;const pictures={"main":"@@photo_main@@","tv":"@@photo_tv@@","tools":"@@photo_tools@@","walls":"@@photo_walls@@","lights":"@@photo_lights@@","adjust":"@@photo_adjust@@","lyra":"@@photo_lyra@@","theron":"@@photo_theron@@","range":"@@photo_range@@","global":"@@photo_global@@","handouts":"@@photo_handouts@@","locked":"@@photo_locked@@","hidden":"@@photo_hidden@@","open":"@@photo_open@@"};
+<script>const steps=@@steps@@;const pictures=@@pictures@@;
 const byId=id=>document.getElementById(id)
 const zoom=byId('zoom')
 const nav=byId('nav')
@@ -134,7 +136,7 @@ function go(n){
     if(n===i)btn.setAttribute('aria-current','step')
     else btn.removeAttribute('aria-current')
   }
-  byId('kicker').textContent='Practice '+number(n)+' / '+name
+  byId('kicker').textContent='Step '+number(n)+' / '+name
   byId('title').textContent=title
   byId('copy').innerHTML=paras.map(p=>'<p>'+p+'</p>').join('')+'<div class="tip"><small>At the table</small>'+tip+'</div>'
   byId('progress').textContent=(n+1)+' of '+steps.length

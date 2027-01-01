@@ -1,3 +1,6 @@
+import { validCamp } from './camp'
+import { validHex } from './hex'
+import { validCalendar, validAnnouncement, dangerLevels } from './almanac'
 import { content, maxHandouts, readLayout } from './handouts'
 import {
   ambiences,
@@ -15,6 +18,7 @@ import {
   tracks,
   themes,
   newCampaign,
+  plainScene,
   viewSheet,
   uid,
   type Campaign,
@@ -82,16 +86,14 @@ export async function startStorage() {
     }
   }
   const id = loadKey(key)
-  if (index.length) return loadGame(index.find(i => i.id === id)?.id || index[0].id)
-  const c = newCampaign()
-  await writeGame(c).catch(() => {
-    volatile = true
-  })
-  return c
+  // A new browser stays empty until the GM creates or imports a campaign.
+  return index.length ? loadGame(index.find(i => i.id === id)?.id || index[0].id) : null
 }
 type Stored = Omit<Campaign, 'files'> & { mediaKeys: string[] }
 // Media bytes are immutable. Only a rename needs a second IndexedDB write.
-const saved = new Map<string, Map<string, string>>()
+type MediaNames = Map<string, string>
+const saved = new Map<string, MediaNames>()
+const pending = new Map<string, Set<MediaNames>>()
 const fileNames = (files: Campaign['files']) => new Map(Object.values(files).map(f => [f.id, f.name]))
 export async function loadGame(id: string): Promise<Campaign> {
   const copy = sessionCopies.get(id)
@@ -123,21 +125,40 @@ export async function writeGame(c: Campaign) {
   if (database) {
     const tx = database.transaction(['index', 'campaign', 'media'], 'readwrite')
     const { files, ...rest } = c
-    const mediaKeys = Object.keys(files)
-    const prev = saved.get(c.id)
+    // The campaign stays editable while IndexedDB commits. Cache exactly
+    // the names submitted by this write, never a later edit to live files.
+    const names = fileNames(files)
+    const writes = pending.get(c.id) ?? new Set<MediaNames>()
+    const changed = new Set<string>()
+    // A later save can undo a rename or deletion before the earlier write
+    // finishes. Compare with every possible predecessor, including a failed
+    // transaction that would leave the last committed names in place.
+    for (const before of [saved.get(c.id), ...writes]) {
+      for (const [k, name] of names) if (before?.get(k) !== name) changed.add(k)
+      before?.forEach((_, k) => {
+        if (!names.has(k)) changed.add(k)
+      })
+    }
     const media = tx.objectStore('media')
-    for (const k of mediaKeys)
-      if (prev?.get(k) !== files[k].name) media.put({ ...files[k], id: c.id + '/' + k })
-    prev?.forEach((_, k) => {
-      if (!files[k]) media.delete(c.id + '/' + k)
-    })
-    tx.objectStore('campaign').put({ ...rest, mediaKeys })
+    for (const k of changed) {
+      const id = c.id + '/' + k
+      if (names.has(k)) media.put({ ...files[k], id })
+      else media.delete(id)
+    }
+    tx.objectStore('campaign').put({ ...rest, mediaKeys: [...names.keys()] })
     tx.objectStore('index').put(item)
     // A pagehide flush can be the last task this tab runs. Commit queued
     // writes now without waiting for another event loop turn before reload.
     tx.commit?.()
-    await finish(tx)
-    saved.set(c.id, fileNames(files))
+    writes.add(names)
+    pending.set(c.id, writes)
+    try {
+      await finish(tx)
+      saved.set(c.id, names)
+    } finally {
+      writes.delete(names)
+      if (!writes.size) pending.delete(c.id)
+    }
   } else {
     const list = JSON.parse(loadKey(oldKey) || '[]').filter((x: Campaign) => x.id !== c.id)
     if (!setKey(oldKey, JSON.stringify([...list, c]))) {
@@ -366,6 +387,8 @@ export function parseCampaign(raw: string, files?: Campaign['files']): Campaign 
       string(c.gm),
     'campaign',
   )
+  requireData(c.camp === undefined || validCamp(c.camp), 'camp')
+  requireData(c.calendar === undefined || validCalendar(c.calendar), 'calendar')
   const array = (a: unknown, max: number) => Array.isArray(a) && a.length <= max
   requireData(
     array(c.scenes, 300) &&
@@ -413,10 +436,10 @@ export function parseCampaign(raw: string, files?: Campaign['files']): Campaign 
     requireData(
       newId(s.id) &&
         string(s.name) &&
-        images.includes(s.art) &&
-        s.art &&
+        (plainScene(s.art) || images.includes(s.art)) &&
         times.includes(s.light) &&
         skyNames.includes(s.sky) &&
+        (s.danger === undefined || dangerLevels.includes(s.danger)) &&
         (s.mapFirst === undefined || isBool(s.mapFirst)) &&
         (s.hideTitle === undefined || isBool(s.hideTitle)) &&
         (s.tvCenter === undefined || point(s.tvCenter)) &&
@@ -443,6 +466,7 @@ export function parseCampaign(raw: string, files?: Campaign['files']): Campaign 
         atob(trail).length === explorationSize(b.aspect).bytes)
     requireData(
       b &&
+        (b.hex === undefined || validHex(b.hex, b.aspect)) &&
         images.includes(b.image) &&
         range(b.columns, 4, 80, b.gridOrigin === undefined) &&
         (b.gridOrigin === undefined || (point(b.gridOrigin) && b.gridOrigin.x < 1 && b.gridOrigin.y < 1)) &&
@@ -587,6 +611,7 @@ export function parseCampaign(raw: string, files?: Campaign['files']): Campaign 
         range(a.failures, 0, 3, true) &&
         range(a.max, 1, 99999, true) &&
         range(a.hp, 0, a.max, true) &&
+        (a.tempHP === undefined || range(a.tempHP, 0, 2, true)) &&
         isBool(a.hidden, a.luck),
       'character',
     )
@@ -777,6 +802,7 @@ export function parseCampaign(raw: string, files?: Campaign['files']): Campaign 
   requireData(
     d &&
       isBool(d.title, d.initiative, d.rolls, d.enemyHP, d.enemyOrder, d.torch, d.tokenTimers, d.blank) &&
+      (d.announcement === undefined || validAnnouncement(d.announcement)) &&
       (d.lockPan === undefined || isBool(d.lockPan)) &&
       range(d.zoom, 25, 400) &&
       range(d.offset?.x, -200, 200) &&
@@ -832,7 +858,7 @@ export function parseSheet(raw: string) {
       typeof data.sheet === 'object',
     'Adventure Frame character sheet',
   )
-  const copy = newCampaign('Sheet transfer', false)
+  const copy = newCampaign('Sheet transfer')
   const actor: Actor = data.sheet
   copy.actors.push(actor)
   if (data.portrait) {

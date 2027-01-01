@@ -122,11 +122,11 @@ The table stays locked throughout. Movement pauses for the GM and connected play
 
 The TV window is silent. Connect the GM computer’s audio output to your preferred speakers.
 
-## Practice with The Dawn Thief
+## Check a map before play
 
-Open a fresh copy from the campaign menu. Choose **View → Lighting**, resume Liv Reed’s paused torch and extinguish Runa’s light to isolate Liv’s flame. Switch off **Remember explored ground** if you want to see exactly what the torch reaches. Seat the party, calibrate the TV and lock the table.
+Open **Player display → Overview** while your map is active. Move one token and check its position on the preview. Choose **TV setup** and calibrate the grid before placing physical miniatures. Open **Seat cards** when you are ready to assign seats.
 
-Press **1** to select Liv. Move her just above the south door, try to cross it while closed, then open it and tap the floor below the doorway. The floor beyond should light up. Press **Space** to check that movement pauses while her timer keeps counting. Resume movement. Start combat, then end it. The previous crawling turn should return. The TV map should stay registered with a base throughout, and the hidden opposition and private notes should stay off the TV.
+For a map with walls and doors, choose **View → Lighting → Add vault map** before placing miniatures. Add a character under **Tokens** if your party is empty. Use **Light & vision** to give the token a torch, then open a door and check the view on the TV.
 
 ## Reduce laptop load
 

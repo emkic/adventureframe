@@ -39,7 +39,7 @@ Adventure Frame implements two native play aids and a data-only import format. A
 
 ## Limits worth knowing
 
-- A browser can hide information only before sharing it. Blackout and undo cannot erase something a player has already seen or saved. The example campaigns, starter illustrations and maps are public, including the starter mysteries. For private adventures, use your own material.
+- A browser can hide information only before sharing it. Blackout and undo cannot erase something a player has already seen or saved. The optional Briar Bridge file and built-in illustrations and maps are public. For private adventures, use your own material.
 - For uploaded maps, the GM browser flattens the fog and drawing layer into a copy before transmitting partial views. A fully covered board sends no map artwork. Campaign backups contain the originals and all GM notes. Keep them private.
 - The room server relays the current player view and holds a short event history in memory. Use a trusted host, a private invitation and HTTPS outside a trusted LAN. An operator of the server is part of the trust boundary.
 - A browser reports pixels but cannot reliably know the panel’s physical dimensions. Enter the visible diagonal or measure the three-square guide. The GM still moves matching digital tokens for sight and light.

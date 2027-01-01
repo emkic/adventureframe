@@ -22,7 +22,7 @@ import { torchStyle } from './scene-controls'
 import { Button, CheckLine, Modal } from './bits'
 
 const wallTools: [WallTool, LucideIcon, string, string][] = [
-  ['wall', BrickWall, 'Wall', 'Drag a line or tap two endpoints.'],
+  ['wall', BrickWall, 'Wall', 'Drag a wall. Right-click or hold a segment to change its type.'],
   ['room', SquareDashed, 'Room', 'Drag a rectangle or tap opposite corners.'],
   ['door', DoorClosed, 'Door', 'Tap a wall for a door. Drag along it to set the width.'],
   ['window', PanelsTopLeft, 'Window', 'Tap a wall or drag to draw. Windows block movement only.'],
@@ -114,71 +114,104 @@ export function WallPalette({
   )
 }
 
-export function editDoor(w: Barrier) {
+export function editBarrier(w: Barrier) {
   const index = board().walls?.indexOf(w)
-  if (index !== undefined && index >= 0) open('door', String(index))
+  if (index !== undefined && index >= 0) open('barrier', String(index))
 }
 export function toggleDoor(w: Barrier) {
   if (w.kind !== 'door') return
-  if (w.locked || w.secret) return editDoor(w)
+  if (w.locked || w.secret) return editBarrier(w)
   checkpoint()
   w.open = !w.open
   change()
   toast(w.open ? 'Door opened.' : 'Door closed.')
 }
-export function DoorEditor({ door }: { door: Barrier }) {
-  const [secret, hide] = useState(!!door.secret)
-  const [locked, lock] = useState(!!door.locked)
-  const [opened, swing] = useState(!!door.open)
+const materials = [
+  ['wall', BrickWall, 'Wall', 'Stops movement, light and sight.'],
+  ['window', PanelsTopLeft, 'Window', 'Lets light and sight through but stops movement.'],
+  ['door', DoorClosed, 'Door', ''],
+] as const
+
+export function BarrierEditor({ edge }: { edge: Barrier }) {
+  const [kind, choose] = useState(edge.kind)
+  const [secret, hide] = useState(!!edge.secret)
+  const [locked, lock] = useState(!!edge.locked)
+  const [opened, swing] = useState(!!edge.open)
+  const selected = materials.find(([key]) => key === kind)!
   function apply() {
-    checkpoint()
-    door.open = opened && !secret && !locked
-    door.locked = locked
-    door.secret = secret
-    change()
+    const edges = board().walls
+    const index = edges?.indexOf(edge) ?? -1
+    if (!edges || index < 0) return back()
+    const next: Barrier = { a: edge.a, b: edge.b, kind }
+    if (kind === 'door') Object.assign(next, { open: opened && !secret && !locked, locked, secret })
+    if (
+      kind !== edge.kind ||
+      !!next.open !== !!edge.open ||
+      !!next.secret !== !!edge.secret ||
+      !!next.locked !== !!edge.locked
+    ) {
+      checkpoint()
+      edges[index] = next
+      change()
+    }
     back()
   }
   return (
     <Modal
-      title="Door settings"
-      icon={DoorClosed}
+      title={selected[2] + ' settings'}
+      icon={selected[1]}
       small
       footer={
         <>
           <Button label="Cancel" click={back} />
-          <Button label="Save door" primary click={apply} />
+          <Button label={'Save ' + kind} primary click={apply} />
         </>
       }
     >
-      <CheckLine
-        label="Secret door"
-        value={secret}
-        set={v => {
-          hide(v)
-          if (v) swing(false)
-        }}
-        hint="Players see a wall. Turn this off to reveal the doorway."
-      />
-      <CheckLine
-        label="Locked door"
-        value={locked}
-        set={v => {
-          lock(v)
-          if (v) swing(false)
-        }}
-        hint="A locked door stays closed until you unlock it here."
-      />
-      <CheckLine
-        label="Open door"
-        value={opened}
-        disabled={secret || locked}
-        set={swing}
-        hint={
-          secret || locked
-            ? 'Reveal and unlock the door before opening it.'
-            : 'An open door lets movement, sight and light pass through.'
-        }
-      />
+      <div class="barrier-choices" role="group" aria-label="Wall type">
+        {materials.map(([key, Icon, name]) => (
+          <button key={key} class="btn" aria-pressed={key === kind} onClick={() => choose(key)}>
+            <Icon size={18} />
+            {name}
+          </button>
+        ))}
+      </div>
+      {kind !== 'door' ? (
+        <p class="hint">{selected[3]}</p>
+      ) : (
+        <>
+          <CheckLine
+            label="Secret door"
+            value={secret}
+            set={v => {
+              hide(v)
+              if (v) swing(false)
+            }}
+            hint="Players see a wall. Turn this off to reveal the doorway."
+          />
+          <CheckLine
+            label="Locked door"
+            value={locked}
+            set={v => {
+              lock(v)
+              if (v) swing(false)
+            }}
+            hint="A locked door stays closed until you unlock it here."
+          />
+          <CheckLine
+            label="Open door"
+            value={opened}
+            disabled={secret || locked}
+            set={swing}
+            hint={
+              secret || locked
+                ? 'Reveal and unlock the door before opening it.'
+                : 'An open door lets movement, sight and light pass through.'
+            }
+          />
+        </>
+      )}
+      <small>Applies to this entire segment. Both endpoints stay in place.</small>
     </Modal>
   )
 }
@@ -220,7 +253,7 @@ export function DoorControls({ b, width, edit }: { b: Board; width: number; edit
               onContextMenu={e => {
                 e.preventDefault()
                 e.stopPropagation()
-                editDoor(door)
+                editBarrier(door)
               }}
             >
               {symbol}

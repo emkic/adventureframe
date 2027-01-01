@@ -11,6 +11,7 @@ import {
   Footprints,
   Ghost,
   Grid3X3,
+  Hexagon,
   Hand,
   Lightbulb,
   Map as MapIcon,
@@ -55,6 +56,7 @@ export type Tool =
   | 'reveal'
   | 'ping'
   | 'walls'
+  | 'hex'
   | 'lights'
   | 'place'
   | 'asset'
@@ -97,6 +99,7 @@ const toolTips: Record<string, string> = {
   'GM free move': 'Ignore walls and grid snapping for GM moves.',
   'Preview player sight': 'Check party sight or select one character.',
   'Toggle grid': 'Show or hide grid lines. Snapping stays the same.',
+  'Hex travel': 'Cycle hex cover, align the grid or place the party on the map.',
   'Map settings': 'Grid opacity, snapping, distance and background.',
   'Undo map change': 'Ctrl or Cmd + Z',
   'Redo map change': 'Ctrl or Cmd + Shift + Z',
@@ -375,11 +378,14 @@ export function PlayerTools({ tool, pick }: { tool: Tool; pick: (t: Tool) => voi
         <IconBtn
           key={k}
           label={title}
-          icon={Icon}
+          class="tool-key"
           active={k === tool}
           pressed={k === tool}
           onClick={() => pick(k)}
-        />
+        >
+          <Icon size={18} />
+          <span>{k === 'measure' ? 'Ruler' : k === 'move' ? 'Pan' : 'Ping'}</span>
+        </IconBtn>
       ))}
     </MapTools>
   )
@@ -434,6 +440,12 @@ export function GMTools({
         b.grid = !b.grid
         change()
       },
+    },
+    {
+      name: 'Hex travel',
+      icon: Hexagon,
+      pressed: tool === 'hex',
+      run: () => (b.hex?.active ? pick('hex') : open('hexTravel')),
     },
     { name: 'Map settings', icon: Settings2, run: () => open('boardSettings') },
   ]

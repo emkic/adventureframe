@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { resourceRequest } from './rules.mjs'
 import { rollDice } from './dice.mjs'
+import { hexCovered } from './hex.mjs'
 import { fogCell, movementBlocked, positionOnBoard } from './geometry.mjs'
 
 const id = (n = 12) => randomBytes(n).toString('base64url')
@@ -57,7 +58,7 @@ function publish(room, b, total) {
     frame?.ids &&
       Array.isArray(frame.ids) &&
       frame.ids.length < 100 &&
-      ['blank', 'art', 'board', 'handout'].includes(frame.kind) &&
+      ['blank', 'art', 'board', 'handout', 'camp'].includes(frame.kind) &&
       Array.isArray(frame.order) &&
       Array.isArray(frame.people),
     'Invalid player view.',
@@ -203,7 +204,10 @@ function action(room, m, b) {
         ensure(map && view.kind === 'board' && token && point(a.p), 'This token is not on the current map.')
         const dest = positionOnBoard(map, a.p, token.size)
         ensure(!movementBlocked(map, token, dest, room.barriers), 'A barrier blocks this move.')
-        ensure(!map.fog?.includes(fogCell(map, dest)), 'The GM has covered that area.')
+        ensure(
+          !hexCovered(map, dest) && !map.fog?.includes(fogCell(map, dest)),
+          'The GM has covered that area.',
+        )
         sequence(room, {
           type: 'move',
           id: person.id,

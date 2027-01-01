@@ -1,3 +1,4 @@
+import { withCampfire } from './camp'
 import {
   activeScene,
   clamp,
@@ -159,7 +160,7 @@ export function publicOrder(c: Campaign, seen: Actor[]) {
 export function lockTable(c: Campaign) {
   const s = activeScene(c),
     d = c.display
-  const b = s.board,
+  const b = withCampfire(c, s.board),
     t = d.table ?? tableDefaults()
   const seen = publicRoster(b, c.actors, d.minis ? partySight(b, c.actors) : visibility(b, c.actors))
   const order = publicOrder(c, seen)
@@ -185,7 +186,7 @@ export type Reposition = {
 }
 
 export function placementPieces(c: Campaign) {
-  const b = activeScene(c).board
+  const b = withCampfire(c, activeScene(c).board)
   const single = c.display.minis && b.tracking === 'party' && b.partyMarker
   const sight = single ? partySight(b, c.actors) : visibility(b, c.actors)
   const seats = c.display.table?.zones || []

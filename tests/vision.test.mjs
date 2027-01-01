@@ -1,8 +1,8 @@
+import { testTable, visionTable } from './fixtures.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { build } from 'esbuild'
 import { fileURLToPath } from 'node:url'
-import { readFile } from 'node:fs/promises'
 import { movementBlocked, crosses, blocksSight } from '../server/geometry.mjs'
 
 const { outputFiles } = await build({
@@ -33,7 +33,6 @@ const {
   setBurning,
   expireTorches,
   torchlitVault,
-  newCampaign,
   parseCampaign,
   readBackup,
   campaignBackup,
@@ -176,7 +175,7 @@ test('torch clocks keep real time across scenes, extinguish and refill independe
   assert.equal(first.flame.timer.remaining, 3600)
 })
 test('old campaigns load unchanged, the vault round-trips, and invalid wall geometry, light and timers are rejected', async () => {
-  const c = newCampaign()
+  const c = testTable()
   const legacy = parseCampaign(JSON.stringify(c))
   assert.equal(legacy.scenes[0].board.vision, undefined)
   const s = torchlitVault(c)
@@ -291,7 +290,7 @@ test('automatic placements avoid closed barriers and existing pieces while an op
 })
 
 test('every door in the example vault opens to a usable passage, while each barred opening only passes sight', () => {
-  const campaign = newCampaign(),
+  const campaign = testTable(),
     b = torchlitVault(campaign).board
   const doors = b.walls.filter(w => w.kind === 'door')
   assert.equal(doors.length, 5)
@@ -319,8 +318,8 @@ test('every door in the example vault opens to a usable passage, while each barr
   }
 })
 
-test('The Dawn Thief keeps surprises out of the first view and every story location is reachable', async () => {
-  const data = await readFile(new URL('../examples/The-Dawn-Thief.adventure.json', import.meta.url))
+test('vision fixtures conceal enemies and every destination is reachable', async () => {
+  const data = JSON.stringify(visionTable())
   const c = await readBackup(new Blob([data]))
   assert.equal(c.scenes.length, 3)
   assert.equal(c.notes.length, 3)
@@ -584,7 +583,7 @@ test('party tracking moves carried torches only and merges capped night and day 
 })
 
 test('backups preserve map lights, doors and range limits and reject malformed settings', async () => {
-  const c = newCampaign(),
+  const c = testTable(),
     b = c.scenes[0].board
   b.walls = [{ ...edge(2, 2, 3, 3, 'door'), locked: true, secret: true, open: false }]
   b.lights = [lamp(5, 5, { brightness: 89, direction: 17.5, arc: 120 })]

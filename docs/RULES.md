@@ -12,7 +12,7 @@ The aid uses 2014-style SRD conventions. Set the character’s level, ability sc
 
 For a torch, select a map token and open **Light & vision → 5e torch**. The default is 20 ft bright and 40 ft total. You can enable a countdown or give the observer darkvision. See [the lighting guide](LIGHTING.md).
 
-In **Magic**, select the casting ability, enter slot totals by level and maintain your prepared spell list. Spend a slot separately from rolling a spell attack, since some spells call for another creature to make a save. The sheet displays spell attack and save DC. **Restore on rest** resets the spell resources. Other rest effects are manual.
+In **Magic**, select the casting ability, enter slot totals by level and maintain your prepared spell list. Spend a slot separately from rolling a spell attack, since some spells call for another creature to make a save. The sheet displays spell attack and save DC. **Restore on rest** resets the spell resources. The GM can also mark a full rest during Camping to restore HP, spells and slots. Resolve other benefits at the table.
 
 Track inspiration and death saves in **Overview**. A natural 1 counts as two failures, a natural 20 restores one HP, and healing clears death save marks. Assigned players can make checks, spend inspiration and slots, and roll a death save at zero HP. The GM can correct or restore resources.
 
@@ -20,15 +20,21 @@ Track inspiration and death saves in **Overview**. A natural 1 counts as two fai
 
 Activating Shadowdark starts **Crawling**. Open **Initiative options** to put the explorers in clockwise seating order. Pick the first explorer. Each pass counts one cycle. The TV and the online view show seat order during the crawl.
 
-Choose **Start combat** and check the participants. The current crawl is saved. **Roll & start** rolls for the party and makes a single enemy roll using the best enemy bonus. The highest result starts combat round one. Play then proceeds clockwise, with the enemies grouped at the GM’s place. Adjust ties or special cases manually. For physical rolls, use **Start in listed order** and enter your results in **Initiative options**.
+Choose **Start combat** and check the participants. The current crawl is saved. **Roll & start** rolls for the party and makes a single enemy roll using the best enemy bonus. The highest result starts combat round one. Play then proceeds clockwise, with the enemies grouped at the GM’s place. Adjust ties or special cases manually. For physical rolls, use **Start in listed order** and enter scores directly in the initiative pane. Choose **Sort** only for descending score order. Leave the list in seating order to play clockwise.
 
-**End combat** restores the saved crawl, including its order, cycle and active seat. Health, conditions and expended resources carry over. Ending combat in other systems stops turns and retains the roster. **Hide pane** and **Show combat pane** affect only the GM’s workspace. Use **Player display → Visibility** to control what the players see.
+**End combat** restores the saved crawl, including its order, cycle and active seat. Health, conditions and expended resources carry over. Ending combat in other systems stops turns and retains the roster. **Turns → Initiative options → Hide combat pane** and **Show combat pane** affect only the GM’s workspace. Use **Player display → Visibility** to control what the players see.
 
 - Open **Systems → Shadowdark → Torch timer** or click the flame on the table. The default is 60 real minutes. Pause, resume, reset or change the duration. The timer continues across reloads and uses the device clock.
 - For actual light on a battle map, select a token and choose **Light & vision → Shadowdark torch**. Its own optional countdown starts at one hour. At zero the light goes out. The shared table timer is independent. [Configure sight and torches](LIGHTING.md).
 - Mark luck in **Overview**. Record XP and ability scores in **Abilities**. **Gear & notes** counts nonempty lines against base gear slots. Track additional allowances manually.
 - Use **Magic** to choose INT or WIS and add spell names and tiers. Checks use a DC of 10 + tier. Failure marks the spell lost. Restore it individually or with **Restore on rest**. Resolve mishaps and special effects using your rules.
 - An assigned player can spend luck, make checks and cast spells. The GM awards resources, edits character details and can hide the shared party clock or individual token countdowns from the player view independently.
+
+### Camping
+
+Open **Travel → Camping** to start a rest. Shadowdark uses the eight tasks, a campfire and two four-hour watches. Choose the DC per task and enter physical dice or roll on screen. Encounter outcomes and successful rests stay under GM control. [Travel and camp](EXPEDITION.md) explains each effect, the separate supply totals and which changes reach character sheets.
+
+A scene’s **Danger level** shares Safe, Unsafe, Risky or Deadly with the group. Choose **Off** to hide it. Run your own encounter procedure for that level.
 
 ## Install your own system
 

@@ -1,3 +1,5 @@
+import { hexStamp } from './hex'
+import { hexCovered } from '../server/hex.mjs'
 import { blocksMovement, blocksSight, crosses } from '../server/geometry.mjs'
 import {
   clamp,
@@ -84,7 +86,9 @@ function wallOutlines(walls: Barrier[]) {
 export function visibility(b: Board, people: Figure[], viewer = '') {
   const actors = new Map(people.filter(a => !a.hidden).map(a => [a.id, a]))
   const fog = new Set(b.fog)
-  const placed = b.tokens.filter(t => !t.hidden && actors.has(t.id) && !fog.has(fogCell(b, t)))
+  const placed = b.tokens.filter(
+    t => !t.hidden && actors.has(t.id) && !fog.has(fogCell(b, t)) && !hexCovered(b, t),
+  )
   const outlines = wallOutlines(b.walls || [])
   const opaque = outlines.filter(blocksSight)
   // A segment passing exactly through an eye has no well-defined side.
@@ -104,11 +108,12 @@ export function visibility(b: Board, people: Figure[], viewer = '') {
   const carried = lamps.length
   const blockedLights = new Set<string>()
   for (const l of b.lights || []) {
-    if (!l.flame.lit || !l.brightness || fog.has(fogCell(b, l))) continue
+    if (!l.flame.lit || !l.brightness || fog.has(fogCell(b, l)) || hexCovered(b, l)) continue
     if (insideWall(l)) blockedLights.add(l.id)
     else lamps.push(l)
   }
   const canSee = (p: Point) => {
+    if (hexCovered(b, p)) return false
     if (!dynamic(b)) return true
     let seen = false
     for (const t of observers) {
@@ -132,7 +137,9 @@ export function partySight(b: Board, people: Figure[]) {
   if (b.tracking !== 'party' || !marker) return visibility(b, people)
   const members = new Map(people.filter(a => !a.hidden && a.kind !== 'Enemy').map(a => [a.id, a]))
   const fog = new Set(b.fog)
-  const group = b.tokens.filter(t => members.has(t.id) && !t.hidden && !fog.has(fogCell(b, t)))
+  const group = b.tokens.filter(
+    t => members.has(t.id) && !t.hidden && !fog.has(fogCell(b, t)) && !hexCovered(b, t),
+  )
   const eyes = group.filter(t => hasSight(t, members.get(t.id)!))
   const tokens: Token[] = b.tokens.filter(t => !members.has(t.id)).map(t => ({ ...t, sight: false }))
   // Each range must be capped before merging, or a second token could
@@ -151,7 +158,7 @@ export function partySight(b: Board, people: Figure[]) {
     })
   }
   const sight = visibility({ ...b, tokens }, people)
-  if (!fog.has(fogCell(b, marker))) for (const t of eyes) sight.visible.add(t.id)
+  if (!fog.has(fogCell(b, marker)) && !hexCovered(b, marker)) for (const t of eyes) sight.visible.add(t.id)
   return sight
 }
 
@@ -160,6 +167,7 @@ export function partySight(b: Board, people: Figure[]) {
 export function visionKey(b: Board, sight: Sight, includeHistory = true) {
   return JSON.stringify([
     b.vision,
+    hexStamp(b.hex),
     b.columns,
     b.gridOrigin,
     b.aspect,

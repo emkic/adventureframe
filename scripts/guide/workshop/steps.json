@@ -1,10 +1,10 @@
 [
   [
     "Start",
-    "The Lantern Key",
+    "Build a dungeon map",
     [
-      "Find the key, open the vault and discover who is waiting above the north stair. Each view here comes from the same practice campaign.",
-      "Save the practice map. In Adventure Frame, click the campaign name, choose <b>Import backup</b> and select <b>The-Lantern-Key.adventure.json</b>. It opens as a separate game.",
+      "Open a campaign and choose <b>Battle map → View → Lighting → Add vault map</b>. This creates a new map with editable walls and doors.",
+      "Use <b>Tokens</b> to add your characters and <b>Lights</b> to place light sources. The screenshots show an example layout. You can follow these steps on any map.",
       "Choose <b>Player display → Open display</b>. Drag the second window to the TV and double-click it for full screen."
     ],
     "Before trying a new build, use <b>Export current</b> in your usual version. A fresh browser profile keeps the trial separate.",
@@ -49,7 +49,7 @@
     [
       "Choose <b>Walls</b> to see the vault’s edges. Drag with <b>Wall</b> for one segment or <b>Room</b> for a rectangle. <b>Adjust</b> moves shared corners.",
       "For a new doorway, choose <b>Door</b>, turn on <b>Locked</b>, <b>Secret</b> or both, then tap an edge. Tap an existing door to edit it.",
-      "Choose <b>Done</b>. Only the small GM door markers remain. Leave the doors closed in this exercise."
+      "Choose <b>Done</b>. Only the small GM door markers remain. Keep the doors closed while you set up lights."
     ],
     "Construction lines stay private. Changes to what players can see take effect immediately. Press <b>B</b> for blackout while you prepare.",
     [
@@ -150,7 +150,7 @@
     "Clues",
     "Lay out two clues",
     [
-      "Choose <b>Player display → Overview → Share handout → Journal</b>. Select <b>A ledger in blue ink</b> and <b>A scrap of felt</b>.",
+      "Choose <b>Player display → Overview → Share handout → Journal</b>. Choose two player-safe entries you have prepared.",
       "Choose <b>Show to players</b>. On a wide TV the pair sits side by side. Use <b>Edit handouts</b> to drag or resize a clue privately, then <b>Update display</b>.",
       "For live adjustments on the second screen, choose <b>Arrange on TV</b> and finish with <b>Done</b>. Choose <b>End handouts</b> to return to the map."
     ],
@@ -159,7 +159,7 @@
       [
         "handouts",
         "Two clues",
-        "The ledger gives a name. The scrap of felt points to the key beneath the southeast pillar."
+        "Players can compare the two documents without switching away from the shared screen."
       ],
       [
         "tv",
@@ -170,11 +170,11 @@
   ],
   [
     "Doors",
-    "Reveal the scout",
+    "Open a secret door",
     [
       "With <b>Pan</b> selected, click the red south lock. Turn off <b>Locked door</b>, turn on <b>Open door</b> and choose <b>Save door</b>.",
-      "When the players call Brin’s name, click the purple eye above the north stair. Turn off <b>Secret door</b>, turn on <b>Open door</b> and save.",
-      "The beam reaches the scout. Click <b>Undo</b> to close the north door again. You can repeat the exercise by importing a fresh copy."
+      "To reveal a hidden door, click its purple eye marker. Turn off <b>Secret door</b>, turn on <b>Open door</b> and save.",
+      "Check the light beyond the door in the player preview. Choose <b>Undo</b> to restore the previous state."
     ],
     "To reveal a secret entrance while keeping it locked, clear <b>Secret door</b>, leave <b>Locked door</b> on and save.",
     [

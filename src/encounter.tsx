@@ -1,4 +1,4 @@
-import { setHealth } from '../server/rules.mjs'
+import { adjustHealth } from '../server/rules.mjs'
 import { useState } from 'preact/hooks'
 import {
   Archive,
@@ -61,19 +61,34 @@ import {
   setTurn,
   toast,
 } from './state'
-import { Button, CheckLine, Face, Field, IconBtn, Modal, Num, Picker, Section, Tabs } from './bits'
+import {
+  Button,
+  CheckLine,
+  Face,
+  Field,
+  IconBtn,
+  Modal,
+  PanelPage,
+  usePanelSearch,
+  Num,
+  Picker,
+  Section,
+  Tabs,
+} from './bits'
 import { ArtLibrary } from './library'
 
-export function Party() {
-  const [q, set] = useState(''),
-    [filter, pick] = useState('All')
+export function Party({ inline = false }: { inline?: boolean }) {
+  const Frame = inline ? PanelPage : Modal
+  const [q, set] = usePanelSearch('Party', inline),
+    [filter, pick] = usePanelSearch('group', inline)
   const actors = game.actors.filter(
     a =>
       (a.name + ' ' + a.title).toLowerCase().includes(q.toLowerCase()) &&
       (filter === 'All' || (filter === 'Enemies') === (a.kind === 'Enemy')),
   )
   return (
-    <Modal
+    <Frame
+      remember="Party"
       title="Party & creatures"
       icon={UsersRound}
       footer={
@@ -107,6 +122,7 @@ export function Party() {
               </div>
               <span class="roster-hp">
                 <Heart size={14} /> {a.hp}/{a.max}
+                {a.tempHP ? ' +' + a.tempHP : ''}
               </span>
               <ChevronRight size={18} />
             </button>
@@ -132,7 +148,7 @@ export function Party() {
         </small>
       )}
       <small>Open a character to edit their sheet. Crossed swords indicate who is in initiative.</small>
-    </Modal>
+    </Frame>
   )
 }
 export function NewActor({ from }: { from: string }) {
@@ -269,7 +285,7 @@ export function duplicate(a: Actor, inOrder: boolean) {
 export function HPControls({ a }: { a: Actor }) {
   const [amount, set] = useState(1)
   const adjust = (delta: number) => {
-    setHealth(a, a.hp + delta)
+    adjustHealth(a, delta)
     change()
   }
   return (
@@ -277,7 +293,7 @@ export function HPControls({ a }: { a: Actor }) {
       <div class="spread">
         <strong>Hit points</strong>
         <span class="pill">
-          {a.hp} / {a.max} HP
+          {a.hp} / {a.max} HP{a.tempHP ? ' · +' + a.tempHP + ' temporary' : ''}
         </span>
       </div>
       <div class="hp-line">

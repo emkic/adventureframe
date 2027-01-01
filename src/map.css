@@ -890,3 +890,20 @@
 .map-token {
   -webkit-touch-callout: none;
 }
+
+.barrier-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.barrier-choices .btn {
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 2px;
+  font-size: 13px;
+}
+.barrier-choices .btn[aria-pressed='true'] {
+  border-color: var(--accentLine);
+  color: var(--bright);
+  background: color-mix(in srgb, var(--gold) 15%, transparent);
+}

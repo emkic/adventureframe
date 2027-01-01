@@ -14,7 +14,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-preact'
-import { setHealth } from '../server/rules.mjs'
+import { adjustHealth } from '../server/rules.mjs'
 import { clamp, type Actor, type Point, type Token } from './model'
 import { board, change, open, toggleToken } from './state'
 import { Face, IconBtn, Num, TorchTime } from './bits'
@@ -56,7 +56,7 @@ export function TokenHUD({ a, token, point, dismiss }: Props) {
     else dismiss()
   }
   function hp(delta: number) {
-    setHealth(a, a.hp + delta)
+    adjustHealth(a, delta)
     change()
   }
   const choices: Choice[] = [
@@ -107,7 +107,7 @@ export function TokenHUD({ a, token, point, dismiss }: Props) {
       icon: HeartCrack,
       action: () => hp(-amount),
       mode: 'damage',
-      disabled: a.hp === 0,
+      disabled: a.hp === 0 && !a.tempHP,
     },
   ]
   return (
@@ -196,7 +196,10 @@ export function TokenHUD({ a, token, point, dismiss }: Props) {
               </div>
               <strong title={a.name}>{a.name}</strong>
               <output aria-live="polite">
-                {a.hp} <span>/ {a.max} HP</span>
+                {a.hp}{' '}
+                <span>
+                  / {a.max} HP{a.tempHP ? ' · +' + a.tempHP + ' temp' : ''}
+                </span>
               </output>
               <div class={'hud-health' + (a.hp / a.max <= 0.25 ? ' hurt' : '')}>
                 <i style={{ width: (100 * a.hp) / a.max + '%' }} />

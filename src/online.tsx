@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { renderSVG } from 'uqr'
+import { Desk, useSmallTable } from './desk'
 import {
   ArrowUpRight,
+  ArrowDown,
   BookOpen,
   Download,
   Settings,
@@ -26,8 +28,8 @@ import {
 } from 'lucide-preact'
 import { PerformanceControls } from './performance'
 import { download } from './storage'
-import { formulaFor, mod, proficiency, signed, skills } from './model'
-import { back, close, confirm, game, net, open, refresh, toast } from './state'
+import { formulaFor, mod, proficiency, sceneCover, signed, skills } from './model'
+import { back, close, confirm, game, imageSrc, net, open, refresh, toast } from './state'
 import {
   assign,
   clearUnread,
@@ -41,6 +43,7 @@ import {
   mediaSource,
   rejoin,
   room,
+  type Seat,
   selfAddress,
   toggleListening,
 } from './room'
@@ -72,11 +75,21 @@ function QR({ url }: { url: string }) {
   }, [url])
   return src ? <img class="qr" alt="QR code to join this room" width="127" height="127" src={src} /> : null
 }
-function Chat({ guest = false }: { guest?: boolean }) {
-  const [text, draft] = useState('')
-  const [sending, wait] = useState(false)
+// Keep the draft and its recipient together across tab switches. The seat
+// object is discarded on leave. Never write private drafts to campaign storage.
+type Draft = { text: string; to: string; sending: boolean }
+const drafts = new WeakMap<Seat, Draft>()
+export function Chat({ guest = false }: { guest?: boolean }) {
+  const seat = room.seat!
+  const state = drafts.get(seat) || { text: '', to: '', sending: false }
+  drafts.set(seat, state)
+  const [, update] = useState(0)
+  const edit = (value: Partial<Draft>) => {
+    Object.assign(state, value)
+    update(n => n + 1)
+  }
+  const { text, sending, to } = state
   const logs = room.messages
-  const [to, choose] = useState('')
   const left = !guest && !!to && !room.guests.some(m => m.id === to)
   useEffect(() => {
     if (guest) return
@@ -87,29 +100,52 @@ function Chat({ guest = false }: { guest?: boolean }) {
   }, [])
   const messages = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
-  useEffect(() => {
+  const following = useRef(true)
+  const [arrived, setArrived] = useState(false)
+  function latest() {
     const el = messages.current
     if (el) el.scrollTop = el.scrollHeight
+    following.current = true
+    setArrived(false)
+  }
+  useLayoutEffect(() => {
+    if (following.current || logs[0]?.sender === seat.id) latest()
+    else setArrived(true)
     if (!guest) clearUnread()
   }, [logs[0]?.id])
   async function send() {
     const msg = text.trim()
     if (!msg || sending || left) return
-    wait(true)
-    draft('')
+    edit({ sending: true, text: '' })
     const isRoll = /^\/r(?:oll)?\s+/i.test(msg)
     const result = await command(
       isRoll
         ? { type: 'roll', to, formula: msg.replace(/^\/r(?:oll)?\s+/i, '') }
         : { type: 'chat', text: msg, to },
     )
-    if (!result) draft(current => current || text)
-    wait(false)
-    input.current?.focus()
+    state.sending = false
+    if (!result && !state.text) Object.assign(state, { text, to })
+    if (room.seat !== seat) return
+    refresh()
+    if (
+      document.activeElement === document.body ||
+      input.current?.closest('form')?.contains(document.activeElement)
+    )
+      input.current?.focus()
   }
   return (
     <div class="chat">
-      <div class="message-list" role="log" ref={messages}>
+      <div
+        class="message-list"
+        role="log"
+        aria-label="Table messages"
+        ref={messages}
+        onScroll={e => {
+          const el = e.currentTarget
+          following.current = el.scrollHeight - el.scrollTop - el.clientHeight <= 20
+          if (following.current) setArrived(false)
+        }}
+      >
         {!logs.length && (
           <div class="quiet">
             <MessageCircle size={32} />
@@ -120,12 +156,23 @@ function Chat({ guest = false }: { guest?: boolean }) {
           .slice()
           .reverse()
           .map(e => (
-            <LogEntry key={e.id} entry={e} />
+            <LogEntry key={e.id} entry={e} chat />
           ))}
       </div>
-      <label class="chat-target">
+      {arrived && (
+        <button class="follow-latest" onClick={latest}>
+          <ArrowDown size={14} />
+          New messages
+        </button>
+      )}
+      <label class={'chat-target' + (to ? ' whisper' : '')}>
         <span>Send to</span>
-        <select aria-label="Chat audience" value={to} onChange={e => choose(e.currentTarget.value)}>
+        <select
+          aria-label="Chat audience"
+          value={to}
+          disabled={sending}
+          onChange={e => edit({ to: e.currentTarget.value })}
+        >
           <option value="">Everyone at the table</option>
           {guest ? (
             <option value="gm">Whisper to the GM</option>
@@ -157,7 +204,7 @@ function Chat({ guest = false }: { guest?: boolean }) {
           class="fill"
           placeholder={to ? 'Whisper or /r 1d20' : 'Message or /r 1d20'}
           value={text}
-          onInput={e => draft(e.currentTarget.value)}
+          onInput={e => edit({ text: e.currentTarget.value })}
         />
         <IconBtn
           label="Send message"
@@ -378,14 +425,7 @@ export function OnlineMenu({ initial }: { initial: string }) {
       {!host ? (
         <>
           <div class="online-cover">
-            <img
-              src={
-                game.files[game.scenes[0].art]?.src ||
-                window.__files?.[game.scenes[0].art] ||
-                game.scenes[0].art
-              }
-              alt=""
-            />
+            <img src={imageSrc(sceneCover(game.scenes[0].art))} alt="" />
             <h2>{game.name}</h2>
           </div>
           <Section title="Host this campaign">
@@ -484,7 +524,7 @@ function GuestSheet() {
       <div class="spread">
         <span>
           <Heart size={15} />
-          {a.hp}/{a.max} HP
+          {a.hp}/{a.max} HP{a.tempHP ? ' · +' + a.tempHP + ' temp' : ''}
         </span>
         <span>
           <Shield size={15} />
@@ -703,12 +743,26 @@ function PlayerJournal() {
   )
 }
 export function Guest({ id }: { id: string }) {
+  const small = useSmallTable()
   const [name, edit] = useState(''),
-    [panel, setPanel] = useState(innerWidth > 900 ? 'Chat' : ''),
+    [panel, setPanel] = useState(small ? '' : 'Chat'),
     [waiting, wait] = useState(true)
   const [lastRead, read] = useState('')
   const [ribbon, showRibbon] = useState(true)
   const f = room.frame
+  useEffect(() => {
+    if (small) setPanel('')
+    const escape = (e: KeyboardEvent) => {
+      if (
+        e.key === 'Escape' &&
+        !e.defaultPrevented &&
+        !(e.target instanceof Element && e.target.closest('input,textarea,select,[contenteditable]'))
+      )
+        setPanel('')
+    }
+    window.addEventListener('keydown', escape)
+    return () => window.removeEventListener('keydown', escape)
+  }, [small])
   useEffect(() => {
     rejoin(id)
     wait(false)
@@ -766,10 +820,10 @@ export function Guest({ id }: { id: string }) {
   const a = room.control?.character
   const unread = !!room.messages.length && room.messages[0].id !== lastRead
   return (
-    <div class="guest-app">
+    <div class="guest-app workguest">
       <header class="guest-header">
         <div class="brand">
-          <Sigil size={36} />
+          <Sigil size={30} />
           <span>Adventure Frame</span>
         </div>
         <span class="vline" />
@@ -791,7 +845,7 @@ export function Guest({ id }: { id: string }) {
         </button>
         <IconBtn label="Leave room" icon={LogOut} onClick={() => setPanel('Leave')} />
       </header>
-      <div class="guest-middle">
+      <div class="guest-middle" inert={small && !!panel}>
         <div class="guest-stage">
           <PlayerStage
             frame={f}
@@ -819,116 +873,111 @@ export function Guest({ id }: { id: string }) {
             </button>
           )}
         </div>
-        {panel && (
-          <aside class="guest-panel">
-            <div class="spread">
-              <h2>{panel}</h2>
-              <IconBtn icon={X} label="Close panel" onClick={() => setPanel('')} />
-            </div>
-            {panel === 'Chat' ? (
-              <Chat guest />
-            ) : panel === 'Dice' ? (
-              <>
-                <DiceTray run={formula => void command({ type: 'roll', formula })} />
-                {room.messages
-                  .filter(x => x.roll)
-                  .slice(0, 8)
-                  .map(e => (
-                    <LogEntry entry={e} />
-                  ))}
-              </>
-            ) : panel === 'Character' ? (
-              <GuestSheet />
-            ) : panel === 'Journal' ? (
-              <PlayerJournal />
-            ) : panel === 'Settings' ? (
-              <>
-                <CheckLine
-                  label="Turn ribbon"
-                  hint="Show the turn order when the GM shares it."
-                  value={ribbon}
-                  set={showRibbon}
-                />
-                <PerformanceControls guest />
-              </>
-            ) : panel === 'Leave' ? (
-              <>
-                <p>Leave this table? The GM’s room stays open.</p>
-                <Button danger icon={LogOut} label="Leave table" click={leaveRoom} />
-              </>
-            ) : (
-              <>
-                {f.kind !== 'blank' && (
-                  <Section title="Current scene">
-                    <strong>
-                      {f.scene ||
-                        (f.kind === 'board'
-                          ? 'Battle map'
-                          : f.kind === 'handout'
-                            ? 'Handout'
-                            : 'Scene artwork')}
-                    </strong>
-                    {!!f.order.length && (
-                      <small>
-                        {f.phase === 'crawl' ? 'Crawl cycle' : 'Combat round'} {f.round} ·{' '}
-                        {f.people.find(a => a.id === f.active)?.name || 'GM'} to act
-                      </small>
-                    )}
-                  </Section>
-                )}
-                <Participants editable={false} />
-                <Section title="Audio">
+      </div>
+      <Desk
+        active={panel}
+        select={setPanel}
+        small={small}
+        tabs={[
+          { name: 'Chat', icon: MessageCircle, unread },
+          { name: 'Dice', icon: D20, hint: 'Dice & rolls' },
+          { name: 'Character', icon: UserRound, hint: 'Character sheet' },
+          { name: 'Journal', icon: BookOpen, hint: 'My private journal' },
+          { name: 'Table', icon: UsersRound, hint: 'Table, players & sound' },
+          { name: 'Settings', icon: Settings },
+        ]}
+      >
+        <section class="guest-panel panel-page" aria-label={panel}>
+          <header class="panel-title">
+            <h2>{panel}</h2>
+          </header>
+          {panel === 'Chat' ? (
+            <Chat guest />
+          ) : (
+            <div class="panel-body">
+              {panel === 'Dice' ? (
+                <>
+                  <DiceTray run={formula => void command({ type: 'roll', formula })} />
+                  {room.messages
+                    .filter(x => x.roll)
+                    .slice(0, 8)
+                    .map(e => (
+                      <LogEntry entry={e} />
+                    ))}
+                </>
+              ) : panel === 'Character' ? (
+                <GuestSheet />
+              ) : panel === 'Journal' ? (
+                <PlayerJournal />
+              ) : panel === 'Settings' ? (
+                <>
                   <CheckLine
-                    label="Listen to the GM"
-                    hint={f.audio?.playing ? f.audio.title : 'Music is paused'}
-                    value={room.audio}
-                    set={toggleListening}
+                    label="Turn ribbon"
+                    hint="Show the turn order when the GM shares it."
+                    value={ribbon}
+                    set={showRibbon}
                   />
-                  <Slider
-                    label="Listening volume"
-                    value={room.volume}
-                    set={v => {
-                      room.volume = v
-                      followScore()
-                      refresh()
-                    }}
-                  />
-                </Section>
-                <small>
-                  Drag empty space to pan your own map. Shift-click to ping or select the pin. The GM can
-                  center your view without changing your zoom.{' '}
-                  {f.movementPaused
-                    ? 'Token movement is paused.'
-                    : 'Use the hand tool to drag your assigned token.'}{' '}
-                  Open Character for checks, health and actions.
-                </small>
-              </>
-            )}
-          </aside>
-        )}
-      </div>
-      <div class="guest-footer">
-        {(
-          [
-            ['Chat', MessageCircle],
-            ['Dice', D20],
-            ['Character', UserRound],
-            ['Journal', BookOpen],
-            ['Table', UsersRound],
-            ['Settings', Settings],
-          ] as const
-        ).map(([k, Icon]) => (
-          <button
-            aria-pressed={panel === k}
-            class={panel === k ? 'chosen' : ''}
-            onClick={() => setPanel(k === panel ? '' : k)}
-          >
-            <Icon size={18} />
-            {k}
-            {k === 'Chat' && unread && <i class="state-light" />}
-          </button>
-        ))}
-      </div>
+                  <PerformanceControls guest />
+                </>
+              ) : panel === 'Leave' ? (
+                <>
+                  <p>Leave this table? The GM’s room stays open.</p>
+                  <Button danger icon={LogOut} label="Leave table" click={leaveRoom} />
+                </>
+              ) : (
+                <>
+                  {f.kind !== 'blank' && (
+                    <Section title="Current scene">
+                      <strong>
+                        {f.scene ||
+                          (f.kind === 'camp'
+                            ? 'Campsite'
+                            : f.kind === 'board'
+                              ? 'Battle map'
+                              : f.kind === 'handout'
+                                ? 'Handout'
+                                : 'Scene artwork')}
+                      </strong>
+                      {!!f.order.length && (
+                        <small>
+                          {f.phase === 'crawl' ? 'Crawl cycle' : 'Combat round'} {f.round} ·{' '}
+                          {f.people.find(a => a.id === f.active)?.name || 'GM'} to act
+                        </small>
+                      )}
+                    </Section>
+                  )}
+                  <Participants editable={false} />
+                  <Section title="Audio">
+                    <CheckLine
+                      label="Listen to the GM"
+                      hint={f.audio?.playing ? f.audio.title : 'Music is paused'}
+                      value={room.audio}
+                      set={toggleListening}
+                    />
+                    <Slider
+                      label="Listening volume"
+                      value={room.volume}
+                      set={v => {
+                        room.volume = v
+                        followScore()
+                        refresh()
+                      }}
+                    />
+                  </Section>
+                  <small>
+                    Drag empty space to pan your own map. Shift-click to ping or select the pin. The GM can
+                    center your view without changing your zoom.{' '}
+                    {f.movementPaused
+                      ? 'Token movement is paused.'
+                      : 'Use the hand tool to drag your assigned token.'}{' '}
+                    Open Character for checks, health and actions.
+                  </small>
+                </>
+              )}
+            </div>
+          )}
+        </section>
+      </Desk>
     </div>
   )
 }

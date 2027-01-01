@@ -16,6 +16,8 @@ import {
   Mountain,
   PawPrint,
   Play,
+  Pin,
+  PinOff,
   Plus,
   RotateCcw,
   Sparkles,
@@ -33,6 +35,7 @@ import {
 import {
   ambiences,
   getTracks,
+  sceneCover,
   signed,
   sounds,
   timeLabel,
@@ -41,7 +44,20 @@ import {
   type Loop,
   type Mixer,
 } from './model'
-import { back, change, confirm, game, imageSrc, open, roll, scene, toast, ui, upload } from './state'
+import {
+  back,
+  change,
+  confirm,
+  game,
+  imageSrc,
+  open,
+  showPanel,
+  roll,
+  scene,
+  toast,
+  ui,
+  upload,
+} from './state'
 import {
   activate,
   applyPreset,
@@ -55,8 +71,9 @@ import {
   togglePlay,
   triggerClip,
 } from './audio'
-import { Button, CheckLine, D20, FileBtn, IconBtn, Modal, Section, Slider, Tabs } from './bits'
+import { Button, CheckLine, D20, FileBtn, IconBtn, Modal, PanelPage, Section, Slider, Tabs } from './bits'
 import { NowPlaying } from './table'
+import { pinAudio, pinnedAudio } from './tool-preferences'
 import { CustomActions, RecentRoll } from './systems'
 
 const loopIcons = [CloudRain, Flame, Wind, Trees, CloudLightning, Waves, MoonStar, Mountain]
@@ -75,8 +92,9 @@ const soundIcons = [
   Mountain,
 ]
 const beds: Loop[][] = [['Wind', 'Forest'], ['Fire'], ['Cavern'], ['Thunder', 'Wind'], ['Night', 'River']]
-export function AudioMenu({ initial }: { initial: string }) {
-  const [tab, set] = useState(initial || 'Music')
+export function AudioMenu() {
+  const tab = ui.panels.Audio
+  const set = (name: string) => showPanel('Audio', name)
   const m = game.mixer
   const save = () => {
     activate()
@@ -96,15 +114,18 @@ export function AudioMenu({ initial }: { initial: string }) {
     ['effects', 'Soundboard'],
   ]
   return (
-    <Modal
+    <PanelPage
       title="Audio"
-      icon={AudioLines}
       footer={
         <>
           <Button label={muted ? 'Unmute' : 'Mute'} icon={muted ? VolumeX : Volume2} click={toggleMute} />
           <div class="fill" />
           <Button label="Stop all" icon={Square} click={silent} />
-          <Button label="Done" primary click={back} />
+          <Button
+            label={pinnedAudio ? 'Unpin' : 'Pin to Turns'}
+            icon={pinnedAudio ? PinOff : Pin}
+            click={() => pinAudio(!pinnedAudio)}
+          />
         </>
       }
     >
@@ -371,18 +392,27 @@ export function AudioMenu({ initial }: { initial: string }) {
           />
         </>
       )}
-    </Modal>
+    </PanelPage>
   )
 }
-export function LogEntry({ entry: e, repeat }: { entry: Entry; repeat?: (s: string) => void }) {
+export function LogEntry({
+  entry: e,
+  repeat,
+  chat = false,
+}: {
+  entry: Entry
+  repeat?: (s: string) => void
+  chat?: boolean
+}) {
   return (
-    <div class={'log-line ' + (e.roll ? 'is-roll' : '')}>
+    <div class={'log-line ' + (e.roll ? 'is-roll' : '') + (e.secret ? ' is-whisper' : '')}>
       <div class="log-author">
         {e.secret ? <LockKeyhole size={13} /> : e.roll ? <D20 size={15} /> : null}
         <strong>
           {e.name}
           {e.recipient ? ' → ' + e.recipient : ''}
         </strong>
+        {chat && e.sender === 'gm' && <span class="log-gm">GM</span>}
         <time>{new Date(e.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</time>
       </div>
       <div class="line">
@@ -527,22 +557,23 @@ export function DiceTray({
   )
 }
 export function DiceMenu() {
-  const [tab, pick] = useState('Roll'),
-    [secret, setSecret] = useState(false)
+  const tab = ui.panels.Dice
+  const pick = (name: string) => showPanel('Dice', name)
+  const [secret, setSecret] = useState(ui.privateRoll)
   const run = (expr: string, label = '') => {
     roll(expr, label, secret)
   }
   const entries = game.entries.filter(e => e.roll)
   return (
-    <Modal
+    <PanelPage
       title="Dice tray"
       footer={
-        <>
+        tab === 'History' &&
+        entries.length > 0 && (
           <Button
             label="Clear history"
             danger
             icon={Trash2}
-            disabled={!entries.length}
             click={() =>
               confirm(
                 'Clear local rolls?',
@@ -556,20 +587,19 @@ export function DiceMenu() {
               )
             }
           />
-          <div class="fill" />
-          <Button label="Done" primary click={back} />
-        </>
+        )
       }
     >
       <Tabs value={tab} set={pick} items={['Roll', 'Shortcuts', 'History']} />
-      {tab !== 'History' && (
-        <CheckLine
-          value={secret}
-          set={setSecret}
-          label="Private GM roll"
-          hint={secret ? 'Only visible here.' : 'Shared with players when public rolls are enabled.'}
-        />
-      )}
+      <CheckLine
+        value={secret}
+        set={v => {
+          ui.privateRoll = v
+          setSecret(v)
+        }}
+        label="Private GM roll"
+        hint={secret ? 'Only visible here.' : 'Shared with players when public rolls are enabled.'}
+      />
       {tab === 'Roll' && <DiceTray run={run} />}
       {tab === 'Shortcuts' && (
         <>
@@ -588,7 +618,7 @@ export function DiceMenu() {
           )}
         </Section>
       )}
-    </Modal>
+    </PanelPage>
   )
 }
 export function SceneCues() {
@@ -616,7 +646,7 @@ export function SceneCues() {
         {audio ? (
           <div class="card stack">
             <div class="line">
-              <img class="cover-small" width="54" height="54" src={imageSrc(s.art)} alt="" />
+              <img class="cover-small" width="54" height="54" src={imageSrc(sceneCover(s.art))} alt="" />
               <div class="fill">
                 <strong>{tracks.find(t => t.src === audio.track)?.title}</strong>
                 <small>{Object.keys(audio.loops).join(' · ') || 'Music only'}</small>

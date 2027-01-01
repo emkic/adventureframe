@@ -2,11 +2,54 @@
 
 Run a tabletop RPG in your browser. Keep notes, tokens and initiative on the game master’s screen while players share a map on a TV. Play offline with physical miniatures and dice, invite remote players or combine both at one table. The art, maps, fonts and music work offline. No subscription or account is required.
 
-## Download 1.4.0 · The Digital Table
+## 1.5 preview 6 · Start with a clean table
+
+On first launch, enter a name and choose **Create campaign**, or select **Import campaign** and pick a local `.adventure.json` file. You can also drop a file on the start screen. Each new table has one empty dark scene, a blank map and no preloaded characters, notes or encounters. Click **Untitled scene** to set it up.
+
+Existing campaigns reopen as usual. Click the campaign name for **Import campaign**, **Create campaign** or **Export current**. Imports create a separate copy. Opening this build does not remove campaigns saved by an older version.
+
+**Optional five-minute adventure** · **The Bell at Briar Bridge** is a separate file for the GM. Download `Briar-Bridge.adventure.json` (in `examples/` in the source project) and choose **Import campaign**. The playable app, hosted kit and offline kit include no adventure files.
+
+### Around the campfire
+
+Open **Travel → Camping**. Pick **Forest**, **Jungle**, **Dungeon** or **Road**. Turn on **Show campsite on start**, or use **Preview** and **Show campsite** during a rest. The TV and online seats see the same illustrated watch schedule, current guard and actions. **Map badge** keeps a small clock on the map when the campsite is hidden.
+
+Turn on **Roleplaying scenes** for an optional question each watch. **Check for events** displays a cue before you roll at the table or use the private d6. If you roll an encounter, choose **Show encounter** to display “Encounter!” or your own message. **End encounter** returns to the watch. This also works over the map.
+
+**Finish rest** shows a morning summary until you choose **Done**. The fire follows Shadowdark's campfire rules. In other systems, toggle **Campfire** and use **Publish actions** to share your written tasks.
+
+All four settings and the animation run offline. **Reduce motion** or **Battery** keeps the flame still. [Read the campsite walkthrough](docs/EXPEDITION.md#make-camp).
+
+### The table at a glance
+
+**Press `/` to find a tool.** Type “locked door”, “align hex grid” or “share handouts”. The results show the menu path. Press **Enter** to open one. **Ctrl+K** and **⌘K** also work.
+
+- **Left of the map** • Pan and Ruler stay visible. Choose Tokens, View, Draw, Map, Walls or Lights for related tools. Zoom and fit sit on the opposite edge.
+- **Right panel** • Keep one task open beside the map. Turns holds initiative. Scenes, Party, Journal, Travel, Dice and Audio each have a tab. Drag the divider to resize the panel, double-click it to reset, or select the current tab again to collapse. On phones, use the bottom tabs.
+- **Top bar** • Open the crest for campaigns, files, systems and settings. Switch between Scene and Battle map in the middle. Use Player display to preview what the group will see. The eye button or **B** blacks out the screen.
+- **Online play** • Hosting adds Chat. Players get Chat, Dice, Character, Journal, Table and Settings. Messages and rolls stay beside the map. Check the recipient above the message box before sending a whisper. The TV stays free of controls and chat.
+
+[Find your tools](docs/GUIDE.md#find-your-tools) or open **Adventure-Frame-Guide.html** in the offline kit for screenshots of both sides of the table.
+
+### Travel and camp
+
+This branch includes the next set of tools for running a game in person. **[Read the travel and camp guide](docs/EXPEDITION.md)** or open **Expedition-Guide.html** in the preview’s offline kit. The guide includes a [sample calendar](examples/Wayfarer.calendar.json) and side-by-side examples of what the group sees.
+
+- **Travel** on the right sets a scene’s danger, edits the campaign calendar and opens hex travel or camping. Show the day and danger on the TV and in online rooms. Create custom months or import a JSON or CSV file.
+- **Travel → Hex travel → Align to map** matches the grid to two printed hex centers. Zoom in for fine adjustments or measure several steps along a row. New hex maps start dark. Left-click to cycle through dim, opaque and revealed.
+- In **Hex travel**, choose **Party pin** on the map to place a single pin. Turn on **Record route** to connect stops. Drag a stop or use **Edit route** to move, insert or remove one. Only the GM sees the trail.
+- **Scenes → Add scene** starts with a blank backdrop. Pick **Dark** for a black screen. You can keep the battle map and scene art separate.
+- **Camping** tracks actions, watches, interruptions and rest. Shadowdark supports all eight tasks, physical or digital checks, temporary campfire light, supplies and meal bonuses. Other systems use custom watches and written actions.
+- **Player display → Announce** sends large text to the group. Preview the font, size and position before showing it.
+- **Edit in place.** Right-click a wall, window or door to change its type. Click an initiative number to edit it and choose **Sort by score** when ready.
+
+To build this preview from source, run `npm ci` and `npm run portable`, then open `release/Adventure Frame.html`. Run `npm run guide` for the full offline kit. Export a backup before using a preview with a campaign you care about.
+
+## Stable downloads · 1.4.0 · The Digital Table
 
 | Choose an edition | Get started |
 | --- | --- |
-| **[Play offline · ZIP](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.4.0/Adventure-Frame-Offline.zip)** | For in-person play, extract the ZIP and open **Adventure-Frame.html** in a desktop browser. Allow pop-ups for the second screen. The kit includes three illustrated guides and two practice campaigns. |
+| **[Play offline · ZIP](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.4.0/Adventure-Frame-Offline.zip)** | For in-person play, extract the ZIP and open **Adventure-Frame.html** in a desktop browser. Allow pop-ups for the second screen. These older downloads predate the clean start screen. |
 | **[Host a multiplayer room · ZIP](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.4.0/Adventure-Frame.zip)** | Install [Node.js 20 or newer](https://nodejs.org/) on the host. Extract the ZIP and run `node server/index.mjs`, double-click **Start.cmd** on Windows or run `sh start.sh` on macOS or Linux. Players join from a browser. |
 | **[Build from source · ZIP](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.4.0/Adventure-Frame-Source.zip)** | Extract the project, run `npm ci` and use `npm start` for the host or `npm run portable` for the single-file app. |
 
@@ -14,7 +57,7 @@ Run a tabletop RPG in your browser. Keep notes, tokens and initiative on the gam
 
 If your browser blocks local files, start the host and visit the address it prints, usually [http://localhost:3000/](http://localhost:3000/).
 
-**Upgrading?** Click the campaign name and choose **Export current** in your existing version. Keep that backup. Use **Import backup** if you move to a different file, browser or host. For online play, end the room and update the host and all browser tabs together.
+**Upgrading?** Click the campaign name and choose **Export current** in your existing version. Keep that backup. Use **Import campaign** if you move to a different file, browser or host. For online play, end the room and update the host and all browser tabs together.
 
 ## What’s new in 1.4
 
@@ -27,26 +70,21 @@ If your browser blocks local files, start the host and visit the address it prin
 | --- | --- |
 | ![The GM’s bridge map with digital tokens and numbered seat controls](https://raw.githubusercontent.com/emkic/adventureframe/downloads/v1.4.0/Miniatures.jpg) | ![The locked TV shows the bridge without digital tokens and a character card at each edge](https://raw.githubusercontent.com/emkic/adventureframe/downloads/v1.4.0/Tabletop-TV.jpg) |
 
-**Try it in five minutes.** Open **Workshop-Guide.html** from the offline ZIP. In Adventure Frame, click the campaign name, choose **Import backup** and select [The Lantern Key](https://github.com/emkic/adventureframe/raw/refs/heads/downloads/v1.4.0/The-Lantern-Key.adventure.json). Compare the heroes’ sight, show both journal clues and open the secret north door. The example opens as a separate campaign.
-
 ## Run the first scene
 
-The built-in campaign **The Shattered Crown** opens at Emberfall Keep. Use these steps to try a scene before you start your own game.
+1. Select the scene title. Give it a name, choose artwork or keep the plain background. Open the **Map** tab to choose or upload a separate battle map. Choose **Save scene**.
+2. Add characters under **Party**. In **Battle map**, use **Tokens** to place them. Choose **Pan** to move pieces and **Ruler** for distances.
+3. Open **Scene notes** for private prompts. Use **Journal** for clues you want to share. Choose **Show to players** to reveal a whole entry and **End handout** to return to the scene.
+4. Select a name in **Turns** to adjust health or conditions. **Next turn** advances the highlighted combatant. Open **Initiative options → Saved encounters** to save or load a lineup.
+5. Press **K** to play music. Under **Audio → Music → Scene sound cues**, choose **Follow scene changes** to switch music and ambience as the party moves on.
 
-![Emberfall Keep, scene thumbnails, initiative and audio on the GM screen](https://raw.githubusercontent.com/emkic/adventureframe/downloads/v1.4.0/Adventure-Frame.jpg)
-
-1. Open **Scene notes** at Emberfall Keep. The goblin scout has a signet ring and a reason to bargain. The players can follow the courier’s scarf or question the ferryman.
-2. Press **K** for the score. In **Audio → Music → Scene sound cues**, switch on **Follow scene changes** if you want music and layers to follow the journey. Select a weather or time label on the scene to change the atmosphere.
-3. Choose **Battle map** to put the party on the bridge. Choose **Pan** to drag a token, **View → Fog of war** to cover or reveal squares and **Ruler** for distances. Shift-click the bridge to center the player maps there.
-4. Select a name in **Initiative** to adjust HP or conditions. The three dots next to a figure open its sheet. **Next turn** advances the highlighted combatant and counts rounds. Open **Initiative options → Saved encounters** to save or load a lineup.
-5. If the group meets the ferryman in **The Gilded Stag**, open **Journal → A letter from the abbey** and choose **Show to players**. This shares the entire entry. Click **End handout** to return to the scene.
-6. Click the campaign name and choose **Export current** to save a portable copy. To start a blank roster, use the same menu to create a campaign with the starter adventure switched off.
+If you imported **The Bell at Briar Bridge**, the heroes and map are already prepared. Read **Scene notes** privately, switch to **Battle map** and share **Journal → Notice on the cart** when the group needs a clue.
 
 To compare clues, choose **Player display → Overview → Share handout**. Select artwork and journal entries, then choose **Show to players**. Use **Edit handouts** to prepare changes privately or **Arrange on TV** for live adjustments. See [Handouts on the tabletop](docs/TABLETOP.md#show-two-clues-side-by-side) or open **Handouts-Guide.html** from the offline ZIP.
 
 ## Run a turn from the map
 
-Press **F** for **Focus**. Both side panels fold away. On a wide screen the active character and **Next turn** stay above the map. Open **Player display** with the monitor icon. Press **F** again to bring the panels back.
+Press **F** for **Focus** to hide the header and right panel. On a wide screen the active character and **Next turn** stay above the map. Open **Player display** with the monitor icon. Press **F** again to bring the panels back.
 
 **Right-click a token** to open the GM action wheel. On touchscreens, hold a token with the hand tool. Set the amount in the center and choose **Damage** or **Heal**. The other wedges toggle the torch, hide or reveal this token, open conditions and show details. The wheel stays open for consecutive changes. Press Escape or click outside to close it.
 
@@ -60,9 +98,9 @@ Press **F** for **Focus**. Both side panels fold away. On a wide screen the acti
 
 **Pan** and **Ruler** stay at the top of the left toolbar. Choose **Tokens**, **View**, **Draw** or **Map** to open a column of related tools. **Walls** and **Lights** keep their tools open while you work. To restore the previous layout, turn off **Settings → Appearance → Group map tools**. This choice stays in your browser.
 
-[Maps and torchlight](docs/GUIDE.md) walks through the controls. For an interactive comparison of the GM, TV and two player views, open **Adventure-Frame-Guide.html** in the offline ZIP.
+[Around the table](docs/GUIDE.md) walks through the controls. For an interactive comparison of the GM, TV and two player views, open **Adventure-Frame-Guide.html** in the offline ZIP.
 
-For an English Shadowdark adventure, click the campaign title and choose **Play The Dawn Thief**. This makes a new copy, so any games you already saved keep your own text. You can also import the [campaign backup](examples/The-Dawn-Thief.adventure.json). Open **Journal → Embers Beneath the Sea** for the first scene. The Shadowdark torch starts paused. The adventure includes three maps and shareable clues. Keep the campaign file with the GM.
+For Shadowdark, choose **Table menu → Systems → Shadowdark**. Add your heroes, set their crawling order and choose **Travel → Camping** when they rest.
 
 Choose **Scenes → New map** to build on slate, parchment or an uploaded image. In **Battle map → Walls**, drag a room and tap a wall with **Door** to cut an opening. You can make it **Locked**, **Secret** or both. **Done** hides construction lines. Use the small GM door markers to open ordinary doors or change a lock or secret.
 
@@ -74,9 +112,9 @@ In **Lights**, click to place a fixed radial source or drag from its center to s
 
 For carried light, select a token and choose **Light & vision** for its bright radius, total range, color, optional timer and darkvision. Use **View → Lighting → Animate torchlight** to enable flicker and adjust its intensity and speed.
 
-Choose **Tokens → GM free move** for moving through walls or off grid. This resets when changing scenes. Players still obey the walls. On the right, **Turns** toggles the turn and sound panel. Expand **Sound** for the mixer. **Scenes → Scene settings** lets you preview the map, adjust grid opacity, choose the opening view, hide a location name, set light and weather, mix a cue and write private notes.
+Choose **Tokens → GM free move** for moving through walls or off grid. This resets when changing scenes. Players still obey the walls. In this preview, **Turns** opens initiative. Use **Audio → Mixer** to set levels or **Audio → Pin to Turns** to keep playback controls beside initiative. **Scenes → Scene settings** lets you preview the map, adjust grid opacity, choose the opening view, hide a location name, set light and weather, mix a cue and write private notes.
 
-Try **Battle map → View → Lighting → Try a torchlit dungeon** for an editable example. Choose **View → Preview player sight** to check party or individual sight. See [Walls, light and fog of war](docs/LIGHTING.md) for the full controls.
+Choose **Battle map → View → Lighting → Add vault map** for editable dungeon walls and doors. Choose **View → Preview player sight** to check party or individual sight. See [Walls, light and fog of war](docs/LIGHTING.md) for the full controls.
 
 ## Place props and hide surprises
 
@@ -111,7 +149,7 @@ See the [TV setup and troubleshooting guide](docs/TABLETOP.md) and [illustrated 
 | --- | --- |
 | ![Whisperwood and a letter from the abbey shown side by side](https://raw.githubusercontent.com/emkic/adventureframe/downloads/v1.4.0/Handouts-TV.jpg) | ![A repositioned bridge map with rings showing where to put the four figures](https://raw.githubusercontent.com/emkic/adventureframe/downloads/v1.4.0/Reposition.jpg) |
 
-For physical dice, enter results under **Initiative options**, select **Sort by score** and click a name to set the first turn. For digital rolls use **Roll & start**. Shadowdark tracks clockwise **Crawling** cycles separately from combat rounds. **End combat** returns to the paused exploration turn. In other systems it stops the turn order while retaining the roster. **Hide pane** only collapses the GM tracker.
+For physical dice, choose **Turns** and click each initiative number to enter a result. Select **Sort by score** and click a name to set the first turn. For digital rolls use **Roll & start**. Shadowdark tracks clockwise **Crawling** cycles separately from combat rounds. **End combat** returns to the paused exploration turn. In other systems it stops the turn order while retaining the roster. **Turns → Initiative options → Hide combat pane** hides the GM tracker.
 
 ## Online
 
@@ -134,6 +172,9 @@ Players can chat, whisper to the GM, roll dice, listen at their own volume, meas
 
 | Shortcut | Action |
 | --- | --- |
+| / or Ctrl/Cmd + K | Find a tool by name or task |
+| Arrows, then Enter on the panel tabs | Move to another tab, then open it |
+| Left / right with the divider focused | Resize the panel. Press Enter to reset |
 | Space | Pause or resume token movement for everyone |
 | N / Shift + N | Next / previous turn |
 | Left / right arrows | Previous / next scene |
@@ -157,11 +198,11 @@ Players can chat, whisper to the GM, roll dice, listen at their own volume, meas
 | Right-click empty map space | Return to the hand tool |
 | Escape / ? | Go back / open help |
 
-On phones, the crossed-swords control over the scene opens the turn and sound panel. Portrait and landscape layouts support touch, pan and pinch zoom.
+In the preview, phone tabs sit below the map. Choose **Turns** for initiative or **Audio** for music and effects. Tap the same tab again to close it. Portrait and landscape layouts support touch, pan and pinch zoom.
 
 ## Your data
 
-Campaigns use IndexedDB, with browser storage and session-only fallbacks. New backup files handle large media collections one file at a time. Work in one GM tab per campaign. The current browser profile and address matter. The single-file and hosted editions have separate storage. The included adventures are public examples. Campaigns created or changed on your device stay local until you share a view or backup. **Export current** writes a private `.adventure.json` containing notes, characters, history, maps, original uploads, audio and installed systems. A player invitation never needs that file. Keep backups before changing browser, file location or host. Browser cleanup and private browsing can erase local copies.
+Campaigns use IndexedDB, with browser storage and session-only fallbacks. New backup files handle large media collections one file at a time. Work in one GM tab per campaign. The current browser profile and address matter. The single-file and hosted editions have separate storage. The optional Briar Bridge adventure is a separate public example. Campaigns created or changed on your device stay local until you share a view or backup. **Export current** writes a private `.adventure.json` containing notes, characters, history, maps, original uploads, audio and installed systems. A player invitation never needs that file. Keep backups before changing browser, file location or host. Browser cleanup and private browsing can erase local copies.
 
 Images are resized for display with a maximum long edge of 3,000 pixels. The file picker accepts JPEG, PNG, WebP, GIF and AVIF supported by the browser. Animated images become stills. Import only media you have permission to use. Revealing a file to a player lets them retain a copy. Public scenes and messages travel through your chosen host. Read [hosting and privacy](docs/HOSTING.md) for operating limits.
 
@@ -179,7 +220,7 @@ In the source project, run the following commands after `npm ci`.
 | `npm run portable` | Also produces `release/Adventure Frame.html` |
 | `npm run test:browser` | Builds both editions and runs the browser scenarios. Supply Chromium on PATH, or set `CHROMIUM_PATH` to its executable. |
 | `npm run verify` | Runs type, unit and browser checks |
-| `npm run guide` | Captures a hybrid session in Chromium, builds the play guide and both walkthroughs, and packages the offline ZIP with Python 3 |
+| `npm run guide` | Captures a hybrid session in Chromium, builds the play guide and three walkthroughs, and packages the offline ZIP with Python 3 |
 | `npm run release` | Builds both editions and creates the host and source ZIP files using Python 3 |
 
 Read [the research and design decisions](docs/RESEARCH.md) for sources, the table problems considered and the limits of the implementation.

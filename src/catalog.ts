@@ -1,5 +1,6 @@
 import {
   gallery,
+  sceneCover,
   maps,
   portraits,
   tracks,
@@ -135,7 +136,7 @@ export function items(c: Campaign): LibraryItem[] {
       id: s.id,
       name: s.name,
       kind: 'Scenes',
-      image: s.art,
+      image: sceneCover(s.art),
       description: s.note,
     })
   for (const [name, id] of gallery)

@@ -11,7 +11,7 @@ if (!process.argv.includes('--captured')) {
     process.execPath,
     [
       '--test',
-      '--test-name-pattern=grouped tools|offline wall building|fixed map lights|token vision limits|multiple handouts|display overview|a seating preview|focus keeps|The Dawn Thief hybrid handoff|map props can be placed|the GM radial token HUD|Shift-click and pan player view|imported grid traces|miniature seats|hard table lock|offline Digital Table',
+      '--test-name-pattern=clean start •|campsite •|desk •|expedition •|overland •|grouped tools|offline wall building|fixed map lights|token vision limits|multiple handouts|display overview|a seating preview|focus keeps|Lighting workshop hybrid handoff|map props can be placed|the GM radial token HUD|Shift-click and pan player view|imported grid traces|miniature seats|hard table lock|offline Digital Table',
       'tests/browser.mjs',
     ],
     {
@@ -20,13 +20,15 @@ if (!process.argv.includes('--captured')) {
     },
   )
 }
+// Include the same reference print used for the alignment walkthrough.
+writeFileSync('release/Greywater-Vale.png', readFileSync(resolve(folder, 'Greywater-Vale.png')))
 const text = p => readFileSync(p, 'utf8')
 const data = (p, type = 'image/png') => 'data:' + type + ';base64,' + readFileSync(p).toString('base64')
-const png = p => data(resolve(folder, 'demo-' + p + '.png'))
+const comparison = p => data(resolve(folder, 'demo-' + p + '.jpg'), 'image/jpeg')
 const pictures = Object.fromEntries(
   ['gm', 'tv', 'liv', 'runa'].map(k => [
     k,
-    ['closed', 'open', 'closed-dark', 'open-dark'].map(s => png(k + '-' + s)),
+    ['closed', 'open', 'closed-dark', 'open-dark'].map(s => comparison(k + '-' + s)),
   ]),
 )
 const md = text('docs/GUIDE.md')
@@ -37,15 +39,15 @@ const fmt = s =>
     .replace(/\x60([^\x60]+)\x60/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-const ids = ['adventure', 'vault', 'map', 'light', 'sight', 'scene', 'tv', 'turns', 'files']
+const ids = ['table', 'adventure', 'vault', 'map', 'light', 'sight', 'scene', 'tv', 'turns', 'files']
 assert.equal(sections.length, ids.length)
-const file = 'The-Dawn-Thief.adventure.json'
 let contents = '',
   html = ''
 for (const [index, source] of sections.entries()) {
   const [name, ...paragraphs] = source.trim().split('\n\n')
   const id = ids[index]
-  contents += '<a href="#' + id + '"><span>0' + (index + 1) + '</span>' + fmt(name) + '</a>\n'
+  contents +=
+    '<a href="#' + id + '"><span>' + String(index + 1).padStart(2, '0') + '</span>' + fmt(name) + '</a>\n'
   html += '<section id="' + id + '"><h2>' + fmt(name) + '</h2>'
   for (const p of paragraphs) {
     if (p.startsWith('|')) {
@@ -79,14 +81,39 @@ for (const [index, source] of sections.entries()) {
         '>'
     } else html += '<p>' + fmt(p) + '</p>'
   }
-  if (index === 0)
-    html +=
-      '<a download="' +
-      file +
-      '" class="play" href="' +
-      data('examples/' + file, 'application/json') +
-      '"><span aria-hidden="true">⇩</span> Download The Dawn Thief</a>'
   const pair = {
+    adventure: [
+      [
+        'first-table',
+        'Start screen',
+        'Create a campaign or import a local file. No game is saved until you choose.',
+      ],
+      ['first-blank', 'Blank campaign', 'Select Untitled scene to add a name, backdrop and battle map.'],
+      [
+        'first-import',
+        'Imported scene',
+        'The optional Briar Bridge file opens as a separate campaign. Read Scene notes privately.',
+      ],
+      ['first-bridge', 'Battle map', 'Two heroes and a wolf are ready for the short encounter.'],
+    ],
+    table: [
+      ['desk-scene', 'GM table', 'Turns stays beside the scene. Click an initiative number to change it.'],
+      [
+        'desk-walls',
+        'Building on the map',
+        'Choose Walls at the left edge. Journal stays open on the right while you work.',
+      ],
+      [
+        'desk-search',
+        'Find a tool',
+        'Search for hexes. Choose the result that takes you straight to grid alignment.',
+      ],
+      [
+        'desk-player',
+        'Online player',
+        'Move and measure on the left. Check whispers, rolls and the chat audience on the right.',
+      ],
+    ],
     map: [
       [
         'grouped-tools',
@@ -250,19 +277,41 @@ assert.ok(!full.includes('@@'))
 writeFileSync('release/Adventure-Frame-Guide.html', full, { mode: 0o644 })
 console.log('Wrote illustrated guide in English', full.length)
 
-// These two walkthroughs use captures from their practice sessions. Keep
-// them in the guide build so no screenshots enter the running application.
-for (const name of ['Workshop', 'Handouts']) {
+// Reuse the side-by-side viewer and keep screenshots out of the application.
+// Each walkthrough embeds only the photos its chapters actually reference.
+for (const name of ['Workshop', 'Handouts', 'Expedition']) {
   const dir = 'scripts/guide/' + name.toLowerCase()
+  const expedition = name === 'Expedition'
+  const steps = JSON.parse(text(dir + '/steps.json'))
+  const pictures = {}
+  if (name !== 'Handouts') {
+    for (const step of steps)
+      for (const [key] of step[4]) {
+        if (!Object.hasOwn(pictures, key))
+          pictures[key] = data(
+            expedition ? resolve(folder, 'expedition-' + key + '.jpg') : dir + '/' + key + '.jpg',
+            'image/jpeg',
+          )
+      }
+  }
   const parts = {
     icon: data('public/art/icon-192.png'),
     inter: values.inter,
     cinzel: values.cinzel,
     crimson: values.crimson,
-    adventure: data('examples/The-Lantern-Key.adventure.json', 'application/json'),
-    steps: JSON.stringify(JSON.parse(text(dir + '/steps.json'))).replace(/<(?=\/script)/gi, '\\u003c'),
+    title: expedition ? 'Travel and camp' : 'Map workshop',
+    edition: expedition
+      ? '1.5 Preview 6 &nbsp; / &nbsp; Travel and camp'
+      : 'Digital Table &nbsp; / &nbsp; Workshop',
+    resource: expedition
+      ? '<a href="' +
+        data('examples/Wayfarer.calendar.json', 'application/json') +
+        '" download="Wayfarer.calendar.json" aria-label="Save calendar"><span>Save</span> calendar</a>'
+      : '',
+    steps: JSON.stringify(steps).replace(/<(?=\/script)/gi, '\\u003c'),
+    pictures: JSON.stringify(pictures),
   }
-  const page = text(dir + '/index.html')
+  const page = text(expedition ? 'scripts/guide/workshop/index.html' : dir + '/index.html')
     .trimEnd()
     .replace(/@@photo_([a-z0-9-]+)@@/g, (_, key) => data(dir + '/' + key + '.jpg', 'image/jpeg'))
     .replace(/@@(\w+)@@/g, (tag, key) => parts[key] ?? tag)

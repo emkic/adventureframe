@@ -1,4 +1,8 @@
 import { rollDice } from '../server/dice.mjs'
+import type { Camp } from './camp'
+import type { Announcement, Calendar, Danger } from './almanac'
+import { hexCovered } from '../server/hex.mjs'
+import type { HexTravel } from './hex'
 import type { HandoutSet } from './handouts'
 import { positionOnBoard as snapPoint, gridBounds, fogCell } from '../server/geometry.mjs'
 export { gridBounds, fogCell }
@@ -96,6 +100,7 @@ export type VisionMode = 'off' | 'day' | 'dark'
 export type Tracking = 'manual' | 'party' | 'individual'
 export type Path = { color: string; points: Point[] }
 export type Board = {
+  hex?: HexTravel
   image: string
   aspect: number
   columns: number
@@ -128,6 +133,7 @@ export type Scene = {
   board: Board
   mapFirst?: boolean
   hideTitle?: boolean
+  danger?: Danger
   tvCenter?: Point
   note: string
   cue?: Pick<Mixer, 'track' | 'loops' | 'repeat'>
@@ -142,6 +148,7 @@ export type Actor = {
   kind: 'Hero' | 'Enemy' | 'Ally'
   level: number
   hp: number
+  tempHP?: number
   max: number
   ac: number
   initiative: number
@@ -235,6 +242,7 @@ export type PlayPhase = 'idle' | 'crawl' | 'combat'
 export type Folder = { id: string; name: string; parent: string }
 export type FileLabel = { folder?: string; star?: boolean; tags?: string[] }
 export type DisplaySettings = {
+  announcement?: Announcement
   table?: TableSettings
   title: boolean
   initiative: boolean
@@ -265,6 +273,8 @@ export type Mixer = {
   repeat: boolean
 }
 export type Campaign = {
+  camp?: Camp
+  calendar?: Calendar
   version: 1
   id: string
   name: string
@@ -305,6 +315,19 @@ export const gallery = [
   ['Moonrise Abbey', 'art/land-2.webp'],
   ['The Iron Gate', 'art/land-3.webp'],
 ]
+// Empty scenes have no media reference. Only small thumbnail slots (including
+// covers for custom audio) need an image URL for these two solid backgrounds.
+export const plainScene = (art: string) => art === '' || art === 'dark'
+export const sceneColor = (art: string) => (art === 'dark' ? '#000000' : '#646b76')
+export const sceneCover = (art: string) =>
+  plainScene(art)
+    ? 'data:image/svg+xml,' +
+      encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="9"><rect width="16" height="9" fill="' +
+          sceneColor(art) +
+          '"/></svg>',
+      )
+    : art
 export const portraits = Array.from({ length: 9 }, (_, i) => 'art/face-' + i + '.webp')
 export const maps = [
   ["King's Crossing", 'art/bridge.webp'],
@@ -423,7 +446,7 @@ export const getTracks = (c: Campaign) =>
         src: f.id,
         title: f.name,
         category: 'My library',
-        cover: activeScene(c).art,
+        cover: sceneCover(activeScene(c).art),
         duration: f.duration,
       })),
   )
@@ -455,7 +478,7 @@ export const makeBoard = (image = maps[0][1], aspect = 1.5): Board => ({
   paths: [],
   fog: [],
 })
-export function makeScene(name: string, art: string): Scene {
+export function makeScene(name: string, art = ''): Scene {
   const pos = gallery.findIndex(([, src]) => src === art)
   const b = makeBoard(maps[pos]?.[1] || '')
   b.columns = [21, 18, 15, 21, 27][pos] ?? 21
@@ -500,159 +523,26 @@ export function makeActor(
     notes: '',
   }
 }
-export function newCampaign(name = 'The Shattered Crown', demo = true): Campaign {
-  const actors = demo
-    ? [
-        makeActor(
-          'Lyra Ashwood',
-          portraits[0],
-          24,
-          'Hero',
-          'Elven ranger',
-          19,
-          [11, 17, 14, 12, 15, 10],
-          15,
-        ),
-        makeActor(
-          'Theron Vale',
-          portraits[1],
-          32,
-          'Hero',
-          'Human fighter',
-          16,
-          [17, 13, 16, 9, 11, 12],
-          18,
-        ),
-        makeActor('Goblin Scout', portraits[4], 12, 'Enemy', 'Skirmisher', 14, [8, 14, 10, 10, 8, 8], 13),
-        makeActor(
-          'Brom Ironhide',
-          portraits[2],
-          36,
-          'Hero',
-          'Dwarven warrior',
-          11,
-          [16, 11, 17, 11, 13, 9],
-          16,
-        ),
-        makeActor('Selene Voss', portraits[3], 18, 'Hero', 'Human mage', 8, [8, 14, 12, 17, 13, 13], 12),
-      ]
-    : []
-  const scenes = gallery.slice(0, demo ? 5 : 1).map(([name, art]) => makeScene(name, art))
-  if (demo) {
-    const [lyra, theron, goblin, brom, selene] = actors
-    lyra.hp = 20
-    theron.hp = 27
-    goblin.hp = 7
-    selene.hp = 14
-    actors.forEach((a, i) => {
-      a.level = i === 2 ? 1 : 3
-      const [name, atk, damage] = [
-        ['Longbow', '1d20+5', '1d8+3'],
-        ['Longsword', '1d20+5', '1d8+3'],
-        ['Dagger', '1d20+4', '1d4+2'],
-        ['Warhammer', '1d20+5', '1d10+3'],
-        ['Arcane bolt', '1d20+5', '1d10'],
-      ][i]
-      a.actions = [
-        { name, formula: atk },
-        { name: name + ' damage', formula: damage },
-      ]
-      a.inventory = [
-        ['Longbow', 'Quiver', 'Rope', 'Torch'],
-        ['Longsword', 'Shield', 'Lantern'],
-        ['Dagger', 'Stolen signet ring'],
-        ['Warhammer', 'Rations', 'Iron spikes'],
-        ['Oak staff', 'Spellbook', 'Candle'],
-      ][i].join('\n')
-    })
-    lyra.proficient = ['DEX', 'Survival', 'Stealth', 'Perception']
-    theron.proficient = ['STR', 'CON', 'Athletics']
-    brom.proficient = ['STR', 'CON', 'Intimidation']
-    selene.proficient = ['INT', 'WIS', 'Arcana']
-    selene.slots[0] = 4
-    selene.slots[1] = 2
-    selene.spells = [
-      { name: 'Light', tier: 1, lost: false },
-      { name: 'Invisibility', tier: 2, lost: false },
-    ]
-    scenes[0].light = 'Dusk'
-    scenes[3].light = 'Night'
-    scenes[4].sky = 'Embers'
-    const hooks = [
-      'Three bells across the water. A frightened scout crouches by the overturned cart. He will trade a stolen ring for a promise that he can leave unharmed. The seal is split, just like the crown on the gatehouse.\n\nGive the players a choice. Follow the red scarf into Whisperwood, or ask the ferryman at the Gilded Stag why he cut the ferry rope.',
-      'The stones answer a spoken name with the voice of someone who has forgotten it. A strip of red wool flutters inside the ring. The missing courier left a warning scratched into the smallest stone.\n\n“Never wear the ring. The Keeper can hear you through it.” If a character puts it on, have the Keeper greet them by name. The voice comes from Moonrise Abbey.',
-      'Under the merriment, someone knocks a steady rhythm on a table. It is the ferryman. He has the courier’s satchel and refuses to cross the water again.\n\nOffer him an escort, join his rhythm, or win a game of dice to get the satchel. Show A letter from the abbey from the Journal. The innkeeper knows a path across the exposed reef at low tide.',
-      'The sea is rising. The letter’s wax fits the carving in the floor. A cold voice asks what a crown is worth to a hungry child. Any honest answer opens the stair.\n\nEach lie brings another wave through the walls. After three, the passage floods. The courier can still be heard beneath the floor. A drain in the eastern pool leads to the vault.',
-      'The courier waits in the western cell. The Keeper has placed the two halves of the crown over the fault. Flame moves between them like a living thing.\n\nDestroy the ring and the fault cools, sealing the treasury. Wear it to command the Keeper, then decide whose voice the next ruler will hear. If the courier leaves alive, the scout keeps his promise and meets the party at the bridge.',
-    ]
-    const cues: [number, Partial<Record<Loop, number>>][] = [
-      [0, { River: 0.37, Wind: 0.46 }],
-      [0, { Forest: 0.8, Wind: 0.4 }],
-      [1, { Fire: 0.8 }],
-      [4, { Night: 0.58, River: 0.56 }],
-      [2, { Cavern: 0.6, Fire: 0.51 }],
-    ]
-    scenes.forEach((s, i) => {
-      s.note = hooks[i]
-      s.cue = { track: tracks[cues[i][0]].src, loops: cues[i][1], repeat: true }
-      if (!i) return
-      const cols = s.board.columns
-      const start = [
-        [0, 0],
-        [6, 9],
-        [6, 7],
-        [10, 11],
-        [21, 14],
-      ][i]
-      s.board.tokens = actors
-        .filter(a => a.kind === 'Hero')
-        .map((a, j) => ({
-          id: a.id,
-          x: (start[0] + (j % 2) + 0.5) / cols,
-          y: (start[1] + Math.floor(j / 2) + 0.5) / (cols / 1.5),
-          size: 1,
-        }))
-    })
-    scenes[0].board.tokens = actors.map((a, i) => ({
-      id: a.id,
-      x: [9.5, 10.5, 14.5, 9.5, 7.5][i] / 21,
-      y: [5.5, 6.5, 6.5, 7.5, 6.5][i] / 14,
-      size: 1,
-    }))
-  }
+export function newCampaign(name = 'Untitled campaign'): Campaign {
+  const scene = makeScene('Untitled scene', 'dark')
   return {
     id: uid(),
     version: 1,
     name,
     theme: themes[0],
-    scenes,
-    scene: scenes[0].id,
+    scenes: [scene],
+    scene: scene.id,
     view: 'art',
-    actors,
-    order: actors.map(a => a.id),
-    active: actors[0]?.id || '',
+    actors: [],
+    order: [],
+    active: '',
     round: 1,
     skipDown: false,
     autoCue: false,
-    dock: true,
+    dock: false,
     encounters: [],
-    phase: demo ? 'combat' : 'idle',
-    notes: demo
-      ? [
-          {
-            id: uid(),
-            title: 'The missing courier',
-            body: 'A signet has been stolen from Emberfall. The last person to see the courier was the ferryman. His red scarf now hangs from a branch at the edge of Whisperwood.\n\nThe goblin scout knows a passage under the bridge. Offer safe passage in exchange for the route.',
-            image: '',
-          },
-          {
-            id: uid(),
-            title: 'A letter from the abbey',
-            body: 'Come to the water when the moon rises. Bring the ring. Leave your torches at the door.\n\n— The Keeper',
-            image: gallery[3][1],
-          },
-        ]
-      : [],
+    phase: 'idle',
+    notes: [],
     entries: [],
     macros: [
       { name: 'Advantage', formula: '2d20kh1' },
@@ -787,7 +677,7 @@ export function explorationSize(aspect: number) {
   const height = Math.round(512 * Math.min(1 / aspect, 1))
   return { width, height, bytes: Math.ceil((width * height) / 8) }
 }
-export const fogged = (b: Board, t: Point) => b.fog.includes(fogCell(b, t))
+export const fogged = (b: Board, t: Point) => hexCovered(b, t) || b.fog.includes(fogCell(b, t))
 
 // Coordinates in a scene use fractions of the image. When a grid changes,
 // cover every new cell touching an existing mask, including partial edge cells.
@@ -803,6 +693,10 @@ export function sameGrid(a: Grid, b: Grid) {
 export function coveredGrid(b: Grid) {
   const { cols, rows } = gridBounds(b)
   return Array.from({ length: cols * rows }, (_, i) => (i % cols) + ',' + Math.floor(i / cols))
+}
+export function fullyFogged(b: Grid & { fog: string[] }) {
+  const { cols, rows } = gridBounds(b)
+  return b.fog.length >= cols * rows && new Set(b.fog).size === cols * rows
 }
 export function remapFog(before: Grid & { fog: string[] }, next: number | Grid) {
   const after = typeof next === 'number' ? { columns: next, aspect: before.aspect } : next
@@ -941,5 +835,6 @@ export function viewSheet(a: Actor): PlaySheet {
     failures,
     actions,
     inventory,
+    ...(a.tempHP ? { tempHP: a.tempHP } : {}),
   }
 }

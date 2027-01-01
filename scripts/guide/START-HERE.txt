@@ -1,29 +1,99 @@
-Adventure Frame 1.4    /    The Digital Table    /    Workshop
+Adventure Frame 1.5 Preview 6   /   Around the table
 
-START WITH A COPY
-In your usual version, select the campaign name and choose Export current.
-Keep this backup. A fresh browser profile separates this build from campaigns
-already saved on your computer. Some browsers share storage between files.
+OPEN YOUR TABLE
+Extract the ZIP and open Adventure-Frame.html. Everything works offline.
+Enter a name and choose Create campaign. Click Untitled scene to edit the
+background or add a map. Add characters under Party.
 
-TRY THE LANTERN KEY
-1. Extract the ZIP. Open Adventure-Frame.html in a current desktop browser.
-   Allow the second window when prompted. All fonts, assets and audio are
-   included. The GM window plays audio. The player display stays silent.
-2. Select the campaign name, choose Import backup and open
-   The-Lantern-Key.adventure.json. It opens as a separate practice campaign.
-3. Open Workshop-Guide.html beside the GM window. Compare the two views
-   using the buttons above each screenshot. Click an image to enlarge it.
-   The guide also contains the same small practice campaign.
-4. In Player display > Overview, choose Open display. Move the second window
-   to your extended TV and double-click there for full screen. If the TV is
-   closed you can still use the private preview on the GM screen.
-5. For physical figures, open TV setup. Turn on Use physical miniatures,
-   calibrate the grid with a real ruler and choose Lock table before putting
-   pieces down. Keep digital positions current using Tokens > Track miniatures.
+To use an existing file, choose Import campaign and select a local
+.adventure.json file. You can also drop it on the start screen.
+When a table is open, click its name to import another file.
+
+ONE OPTIONAL ADVENTURE
+The Bell at Briar Bridge is a separate download. To play, import
+Briar-Bridge.adventure.json, open Scene notes and switch to Battle map.
+Use Journal > Notice on the cart to show the clue. Keep the file with
+the GM because the scene notes reveal the solution.
+
+YOUR SAVES
+The app reopens the last campaign saved in this browser. Existing saves
+are preserved. If an older adventure reopens, click the campaign name and
+create a new campaign. Choose Export current to keep a backup.
+
+AROUND THE CAMPFIRE
+Open Travel > Camping. Choose Forest, Jungle, Dungeon or Road. To share the
+scene, turn on Show campsite on start or use Show campsite during a rest.
+Enable Roleplaying scenes for one question per watch. In custom systems,
+use Publish actions to share the written tasks. In Shadowdark, try Firewood.
+Check for events shows a cue before you roll. The result stays private.
+If nothing happens, choose Finish rolling. Otherwise use Show encounter
+to share “Encounter!” or write your own message first. Update message
+shares edits. End encounter returns to the watch. This also works on a map.
+Review rest and Finish rest show the morning summary. Done brings back
+the table. See Expedition-Guide.html for the illustrated walkthrough.
+
+FIND YOUR TOOLS
+Open Adventure-Frame.html. Press / and type a task, such as "locked door"
+or "align hex grid". Arrow keys select a result. Enter opens it. Look for
+the magnifying glass near the crest. The crest opens the Table menu.
+
+In Battle map the map tools run down the left. The right panel shows one
+task at a time. Click a tab to switch, click it again to collapse. Drag
+the divider to resize. On a phone use the tabs along the bottom.
+
+Choose Player display to see what is public. Open display creates a second
+window for the TV. Press B to black it out or bring it back. Online players
+have separate tabs for chat, dice, their character, notes and the group.
+Open Adventure-Frame-Guide.html and choose Find your tools for pictures.
+
+TRY THE HEX MAP
+Extract this ZIP. Open Adventure-Frame.html and Expedition-Guide.html in a
+desktop browser. In Scenes > Add scene, enter a name. Blank gives a gray
+backdrop, Dark gives a black one. Pick Map > Upload map in the same panel.
+Choose Greywater-Vale.png, then Create scene.
+
+1. Open Travel > Hex travel > Align to map. Click the dots at the centers
+   of two neighboring hexes. For greater precision, enter 5 steps and click
+   the first and last of six dots in one row. Check the far side with zoom.
+2. Choose Use alignment. You can turn off Show hex grid to leave just
+   the printed lines. Start hex travel makes this map dark for players.
+3. Left-click to dim a hex. Click again to make it opaque, then again to
+   reveal it. Choose Hide for black cover. Dim leaves details visible.
+4. Choose Party pin and click a revealed hex. Click elsewhere
+   to move it. Record route is optional. Turn it on to connect stops.
+   Drag a stop to move it or open Edit route to change the list.
+   Turn recording off to hide and save the trail. Clear route keeps the pin.
+
+TRY THE NEW TOOLS
+1. Extract this ZIP and open Adventure-Frame.html in a desktop browser.
+   Open Expedition-Guide.html beside it. Both files work offline.
+2. On the right, choose Travel. Set Danger level for the scene. In Calendar,
+   choose Import & export > Import calendar. Open Wayfarer.calendar.json,
+   edit the months if you like and select Save calendar.
+3. Open Player display > Open display and move that window to your TV.
+   Choose Announce on the GM screen. Pick a font, position and text size.
+   Choose Show announcement when ready. End announcement clears it.
+4. Open Travel > Hex travel to continue exploring. Done leaves the grid on.
+   Use Setup to change its scale, cover or orientation.
+5. Under Table menu > Systems, choose Shadowdark and add your party.
+   Open Travel > Camping. Set supplies, select campers and start camp.
+   Try Firewood before the starred tasks.
+6. Right-click a wall to change its type. Click an initiative number to
+   enter a roll. Sort reorders scores and keeps the current turn.
+
+Travel-and-Camp.md explains the checks and supply totals. Use Export
+current in the campaign menu to save your progress outside the browser.
+
+SET UP THE SECOND SCREEN
+Choose Player display > Overview > Open display. Move the second window
+to your extended TV and double-click there for full screen. The GM window
+plays audio. The player display stays silent. For physical figures, go
+to TV setup. Turn on Use physical miniatures, calibrate the grid with a
+ruler and lock the table before placing your pieces.
 
 MAP TOOLS
 Pan and Ruler stay on the left. Click Tokens, View, Draw or Map for a list.
-Settings > Appearance > Group map tools restores the previous toolbar when
+Table menu > Settings > Appearance > Group map tools restores the previous toolbar when
 switched off. In that layout, look in More for Walls and Lights.
 
 Walls shows construction lines. Door can add Locked or Secret doors. Choose
@@ -37,14 +107,14 @@ the visible area. Closed doors and solid walls still block sight. Preview
 shows the party or one character. Press B for blackout while preparing changes.
 
 SHOW CLUES TOGETHER
-Player display > Overview > Share handout > Journal lets you select both
-practice clues. Show to players puts them side by side on a wide screen.
+Player display > Overview > Share handout > Journal lets you select
+two journal entries. Show to players puts them side by side on a wide screen.
 Edit handouts lets you move or resize them privately before Update display.
 Arrange on TV sends live changes. End handouts brings the map back.
 
 MORE HELP
 Handouts-Guide.html demonstrates layouts and resizing.
-Adventure-Frame-Guide.html covers the full app and includes The Dawn Thief.
+Adventure-Frame-Guide.html covers campaign setup and the controls.
 Tabletop-TV.md explains physical calibration and screen placement.
-Both practice campaigns contain private GM material. Share only the player
+Campaign backups contain private GM material. Share only the player
 window and the specific clues you choose.

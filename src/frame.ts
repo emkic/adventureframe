@@ -6,8 +6,9 @@ import {
   type PlayPhase,
   type TableSettings,
   torchStarted,
+  fogged,
   fogRuns,
-  gridBounds,
+  fullyFogged,
   type Barrier,
   type Actor,
   type Board,
@@ -20,6 +21,12 @@ import {
   type Torch,
   uid,
 } from './model'
+import { publicCamp, withCampfire } from './camp'
+import { campScene, type CampScene } from './camp-scene'
+import { calendarLabel, type Danger, type Announcement } from './almanac'
+import { hexCenter, readHex } from '../server/hex.mjs'
+import { hasHexCover, hexStamp, paintHexCover } from './hex'
+import { partyHex } from './journey'
 import { audioState, currentTrack, player } from './audio'
 import { game, imageSrc, inHandout, publicRoll, scene, ui } from './state'
 import { content, type HandoutSet } from './handouts'
@@ -50,6 +57,7 @@ export type VisibleActor = {
   kind: Actor['kind']
   hidden: false
   conditions: string[]
+  tempHP?: number
   hp: number | null
   max: number | null
   initiative: number | null
@@ -68,6 +76,11 @@ export type ScoreState = {
   duration: number
 }
 export type Frame = {
+  camp?: string
+  campsite?: CampScene
+  date?: string
+  danger?: Danger
+  announcement?: Announcement
   title: string
   theme: Theme
   boardId: string
@@ -78,7 +91,7 @@ export type Frame = {
   tableLocked?: boolean
   reposition?: { step: Reposition['step']; guides: PlacementGuide[] }
   rollsEnabled: boolean
-  kind: 'blank' | 'art' | 'board' | 'handout'
+  kind: 'blank' | 'art' | 'board' | 'handout' | 'camp'
   people: VisibleActor[]
   order: string[]
   active: string
@@ -124,6 +137,7 @@ function visible(a: Actor, showHP: boolean, showInit: boolean): VisibleActor {
     conditions: a.conditions,
     hidden: false,
     hp: showHP ? a.hp : null,
+    ...(showHP && a.tempHP ? { tempHP: a.tempHP } : {}),
     max: showHP ? a.max : null,
     initiative: showInit ? a.initiative : null,
   }
@@ -141,11 +155,12 @@ let decoded: { key: string; image: HTMLImageElement } | undefined
 // merely because a masked token or a file exists in the GM's campaign.
 async function maskedMap(b: Board, sight: Sight, baked: boolean, individual: boolean) {
   if (
-    dynamic(b) &&
-    (!sight.observers.length ||
-      (b.vision === 'dark' &&
-        !sight.lamps.length &&
-        !sight.observers.some(t => t.darkvision || (b.remember && t.explored))))
+    (b.hex?.base === 'hidden' && !Object.keys(b.hex.cells).length) ||
+    (dynamic(b) &&
+      (!sight.observers.length ||
+        (b.vision === 'dark' &&
+          !sight.lamps.length &&
+          !sight.observers.some(t => t.darkvision || (b.remember && t.explored)))))
   ) {
     if (!darkPlate) {
       const dark = document.createElement('canvas')
@@ -164,6 +179,7 @@ async function maskedMap(b: Board, sight: Sight, baked: boolean, individual: boo
     b.columns,
     b.aspect,
     b.fog,
+    hexStamp(b.hex),
     b.paths,
     b.assets?.map(a => [a.src, a.x, a.y, a.width, a.aspect, a.angle, a.opacity, a.flip]),
     baked && b.grid,
@@ -273,6 +289,7 @@ async function makePlate(b: Board, sight: Sight, baked: boolean, individual: boo
   for (const r of fogRuns(b.fog, b)) {
     ctx.fillRect(Math.floor(r.x * w), Math.floor(r.y * h), Math.ceil(w * r.length) + 1, Math.ceil(h) + 1)
   }
+  paintHexCover(ctx, b, 'player')
   const blob = await new Promise<Blob | null>(resolve =>
     c.toBlob(resolve, baked ? 'image/jpeg' : 'image/webp', individual ? 0.8 : 0.88),
   )
@@ -309,9 +326,10 @@ async function renderView(
     if (c.files[key]) media[key] = c.files[key].src
     return key
   }
-  const kind = d.blank ? 'blank' : inHandout() ? 'handout' : c.view
+  const showingCamp = ui.campsite && c.camp && !ui.reposition && !ui.calibrate
+  const kind = d.blank ? 'blank' : inHandout() ? 'handout' : showingCamp ? 'camp' : c.view
   const normal = kind === 'art' || kind === 'board'
-  const selected = kind === 'board' ? structuredClone(s.board) : null
+  const selected = kind === 'board' ? structuredClone(withCampfire(c, s.board)) : null
   const sight = selected
     ? !online && d.minis
       ? partySight(selected, c.actors)
@@ -362,7 +380,10 @@ async function renderView(
       if (cards.resources) person.cardResource = cardResource(c.system, a)
       if (a.id === next) person.upNext = true
       if (!table.ribbon || !order.includes(a.id)) {
-        if (!cards.hp) person.hp = person.max = null
+        if (!cards.hp) {
+          person.hp = person.max = null
+          delete person.tempHP
+        }
         if (!cards.conditions && d.minis) person.conditions = []
         if (!cards.turns) person.initiative = null
       }
@@ -370,7 +391,23 @@ async function renderView(
     return person
   })
   const pin = pins.current && Date.now() - pins.current.at < 2700 ? pins.current : null
+  // A map-only table gets the alert without exposing the campsite or changing the GM's announcement.
+  const encounter = c.camp?.stage === 'watches' && ui.campCue?.type === 'encounter' && ui.campCue.message
+  let message: Announcement | undefined
+  if (kind !== 'blank' && !guide && !ui.calibrate) {
+    if (encounter && normal && !ui.reposition)
+      message = { text: encounter, font: 'Cinzel', position: 'Center', size: 9 }
+    else if (ui.announcing && !(encounter && kind === 'camp')) message = d.announcement
+  }
   const frame: Frame = {
+    camp: normal && !guide ? publicCamp(c.camp) : undefined,
+    campsite: kind === 'camp' ? campScene(c.camp!, seen, ui.campCue) : undefined,
+    date:
+      (normal || kind === 'camp') && !guide && c.calendar?.visible ? calendarLabel(c.calendar) : undefined,
+    danger: (normal || kind === 'camp') && !guide ? s.danger : undefined,
+    announcement: message
+      ? { text: message.text, font: message.font, size: message.size, position: message.position }
+      : undefined,
     capturedAt: Date.now(),
     title: c.name,
     theme: c.theme,
@@ -455,10 +492,19 @@ async function renderView(
   if (selected) {
     const b = selected
     b.assets = permittedAssets(b, sight!)
-    const baked = dynamic(b) || !!b.walls?.length || !!b.assets.length
+    const baked = dynamic(b) || !!b.walls?.length || !!b.assets.length || hasHexCover(b.hex)
+    if (b.hex) {
+      // The trail belongs to the GM. A covered destination must not even
+      // disclose that a party marker has been placed.
+      const h = b.hex
+      const key = h.active && partyHex(h)
+      delete h.pin
+      delete h.record
+      const marker = key && hexCenter(b, readHex(key))
+      h.route = key && marker && !fogged(b, marker) && sight!.canSee(marker) ? [key] : []
+    }
     if (baked || b.fog.length) {
-      const { cols, rows } = gridBounds(b)
-      if (b.fog.length >= cols * rows && new Set(b.fog).size >= cols * rows) {
+      if (fullyFogged(b)) {
         b.image = ''
       } else if (baked || b.paths.length || (b.image && b.image !== 'paper')) {
         const mask = await maskedMap(b, sight!, baked, !!viewer)

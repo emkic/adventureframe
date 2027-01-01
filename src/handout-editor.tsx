@@ -13,7 +13,7 @@ import {
 } from 'lucide-preact'
 import { Button, Field, IconBtn, Modal, Num, Tabs } from './bits'
 import { ArtLibrary } from './library'
-import { gallery, maps } from './model'
+import { gallery, maps, plainScene } from './model'
 import { back, game, imageSrc, inHandout, net, open, scene, shareHandouts } from './state'
 import { monitor } from './television'
 import { HandoutStage } from './handout-stage'
@@ -239,7 +239,7 @@ export function Handouts() {
               <Images size={32} />
               <strong>Choose artwork or journal entries</strong>
               <span>Select several to show them together.</span>
-              {scene().art && (
+              {!plainScene(scene().art) && (
                 <Button
                   label="Use current scene art"
                   icon={Plus}

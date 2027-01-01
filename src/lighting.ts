@@ -7,6 +7,7 @@ import {
   type MapLight,
   type Point,
 } from './model'
+import { paintHexCover, paintHexGrid } from './hex'
 import { dynamic, nightRange, partySight, visibility, visionKey, type Sight } from './vision'
 
 type Context = CanvasRenderingContext2D
@@ -31,6 +32,7 @@ function grid(ctx: Context, b: Board) {
 }
 
 export function paintGrid(ctx: Context, b: Board) {
+  if (b.hex?.active) return paintHexGrid(ctx, b)
   ctx.save()
   const { x, y } = grid(ctx, b)
   ctx.beginPath()
@@ -371,6 +373,7 @@ export class LightingRenderer {
             Math.ceil(r.length * cell) + 3,
             Math.ceil(row) + 3,
           )
+        paintHexCover(glow, b, 'erase')
       }
       out.globalAlpha = 1
     }
@@ -420,6 +423,7 @@ export function recordExploration(b: Board, actors: Actor[], sharedMarker = fals
         Math.ceil(r.length * w) + 1,
         Math.ceil(h) + 1,
       )
+    paintHexCover(visible, b, 'erase')
     const pixels = visible.getImageData(0, 0, width, height).data
     const bits = decodeTrail(owner.explored, bytes)
     let dirty = false

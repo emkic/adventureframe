@@ -8,7 +8,7 @@ Turn off **Settings → Appearance → Group map tools** to restore the previous
 
 ## Try it in two minutes
 
-1. Open **Battle map → View → Lighting → Try a torchlit dungeon** and select **Add scene**. The Ember Vault is a new location with editable walls traced over the included map. It uses up to four visible heroes or allies and one enemy. In an empty party it adds a torchbearer.
+1. Choose **Battle map → View → Lighting → Add vault map** and select **Add scene**. The new location has editable walls. It can place up to four visible party members and one enemy from your roster. With no party, the map opens empty. Add characters under **Tokens**, choose **Light & vision** for a torch and switch **Lighting** to **Darkness**.
 2. Choose **View → Preview player sight**. Switch between **Party sight** and a character. A gold door cuts off the south stair. The stone pillars cast shadows. **Exit preview** returns to the GM tools.
 3. Use the hand to click the south door. Drag a torchbearer through the opening. Close the door and try dragging them back. A blocked move leaves the token where it started.
 4. Open **View → Lighting** and click the flame beside a torchbearer to extinguish the light. Click it again to relight it. The clock beside a burning torch pauses its timer while the flame stays lit.

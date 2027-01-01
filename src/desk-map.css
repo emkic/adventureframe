@@ -1,0 +1,428 @@
+/* The map toolbar lives on the left edge. Fit reserves a clear rectangle
+   for the map. Only the host's local viewport changes with editing modes. */
+.worktable,
+.workguest {
+  --spine: 54px;
+}
+:is(.worktable, .workguest) .board-viewport:not(.mode-screen) {
+  --tool-width: var(--spine);
+  --tool-gap: 6px;
+  --tool-top: 50px;
+  --tool-bottom: 14px;
+  --right-gutter: 54px;
+  --btn-size: 48px;
+}
+.workguest .board-viewport.mode-player {
+  --tool-top: 58px;
+}
+.worktable.focus .board-viewport.mode-gm {
+  --tool-top: 76px;
+}
+/* Keep the camera still when opening a pen, fog brush or token menu. */
+.worktable .board-viewport.mode-gm {
+  --tool-bottom: 66px;
+}
+:is(.worktable, .workguest) .board-viewport:not(.mode-screen) .board-box {
+  right: var(--right-gutter);
+}
+:is(.worktable, .workguest) .board-viewport:not(.mode-screen) .tools-wrap {
+  left: 0;
+}
+:is(.worktable, .workguest) .board-viewport:not(.mode-screen) .map-tools {
+  position: absolute;
+  inset: calc(-1 * var(--tool-top)) auto calc(-1 * var(--tool-bottom)) 0;
+  height: auto;
+  max-height: none;
+  padding: 8px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 4px;
+  border-radius: 0;
+  border: 0;
+  border-right: 1px solid var(--line);
+  background: var(--header);
+  box-shadow: none;
+  backdrop-filter: none;
+  --btn-size: 48px;
+  scrollbar-width: thin;
+}
+:is(.worktable, .workguest) .board-viewport:not(.mode-screen) .map-tools .tool-key {
+  width: 100%;
+  min-height: 34px;
+  height: var(--btn-size);
+  flex: 0 1 var(--btn-size);
+  flex-direction: column;
+  padding: 0;
+  border-radius: calc(var(--radius) * 0.72);
+  color: var(--dim);
+  font-size: 10px;
+  gap: 4px;
+  position: relative;
+}
+:is(.worktable, .workguest) .map-tools .tool-key span {
+  white-space: nowrap;
+  line-height: 1.1;
+}
+:is(.worktable, .workguest) .board-viewport:not(.mode-screen) .map-tools .tool-key.active {
+  color: var(--bright);
+  background: var(--accentFog);
+}
+:is(.worktable, .workguest) .map-tools .tool-key.active:before {
+  content: '';
+  position: absolute;
+  width: 2px;
+  left: -4px;
+  top: 5px;
+  bottom: 5px;
+  background: var(--gold);
+}
+:is(.worktable, .workguest) .board-viewport:not(.mode-screen) .map-tools .tool-key:hover {
+  background: var(--line);
+  color: var(--text);
+}
+.map-tools .tool-key .category-chevron {
+  width: 9px;
+  height: 9px;
+  right: 1px;
+  top: 31%;
+  color: var(--muted);
+}
+.worktable .undo-tools {
+  flex-direction: column;
+  flex: none;
+  margin-top: auto;
+  gap: 3px;
+  padding-top: 6px;
+}
+.worktable .board-viewport.mode-gm .undo-tools .icon-btn {
+  width: 100%;
+  height: 33px;
+}
+.worktable .board-viewport.mode-gm .tool-submenu {
+  left: calc(var(--tool-width) + 5px);
+}
+.worktable .board-viewport.mode-gm .mode-palette {
+  left: calc(var(--tool-width) + 6px);
+}
+.worktable .board-viewport.mode-gm .tools-wrap > :is(.tool-extra, .player-preview) {
+  left: calc(50% + var(--tool-width) / 2);
+  bottom: calc(11px - var(--tool-bottom));
+  max-width: calc(100% - var(--tool-width) - 6px);
+}
+.worktable .board-viewport.mode-gm .tools-wrap:has(.map-tools) > .mode-hint {
+  max-width: calc(100% - var(--tool-width) - 12px);
+}
+.layout.worktable:not(.focus) .stage.map-stage .stage-actions {
+  padding: 6px 58px 6px calc(var(--spine) + 6px);
+  height: 50px;
+}
+.worktable:not(.focus) .map-stage .map-identity {
+  margin: 0;
+  gap: 10px;
+}
+.worktable .map-stage .map-identity span {
+  font-size: 20px;
+}
+.worktable:not(.focus) .stage .stage-status {
+  position: static;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  min-width: 0;
+}
+.worktable:not(.focus) .stage .stage-status:empty {
+  display: none;
+}
+.worktable:not(.focus) .stage .stage-status button,
+.worktable:not(.focus) .stage .stage-status button:not(:disabled):active {
+  position: static;
+  transform: none;
+  pointer-events: auto;
+  height: 33px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.worktable.focus .stage.map-stage .stage-actions {
+  padding-left: calc(var(--spine) + 13px);
+}
+.worktable.focus .stage.map-stage .stage-actions .views:has(button[aria-pressed='true']) {
+  flex-shrink: 0;
+}
+.worktable .map-stage .free-badge {
+  top: 54px;
+  left: calc(var(--spine) + 13px);
+  transform: none;
+}
+/* Keep party and individual clocks on one row outside the player controls. */
+.workguest .projection-board {
+  --clock-left: calc(var(--spine) + 12px);
+  --clock-space: 0px;
+}
+.workguest .projection-board:has(> .torch) {
+  --clock-space: 102px;
+}
+.workguest .projection-board > .torch {
+  left: var(--clock-left);
+  bottom: 10px;
+  width: 94px;
+  height: 34px;
+  gap: 5px;
+  padding: 5px 7px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.workguest .projection-board.with-turns > .torch {
+  bottom: calc(var(--strip) + 10px);
+}
+.workguest .mode-player .map-clocks {
+  left: calc(var(--clock-left) + var(--clock-space));
+  bottom: 10px;
+  transform: none;
+  max-width: calc(100% - var(--clock-left) - var(--clock-space) - 12px);
+}
+.workguest .projection-board .stage-title {
+  left: calc(var(--spine) + 15px);
+}
+.workguest .projection-board .stage-title h1 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.workguest .projection-board .mode-player .movement-notice {
+  left: auto;
+  right: 60px;
+  top: 12px;
+  transform: none;
+}
+.workguest .projection-board .board-viewport[data-paused='true'] ~ .stage-title {
+  max-width: calc(100% - var(--spine) - 245px);
+}
+
+:is(.worktable, .workguest) .board-viewport:not(.mode-screen) .board-zoom {
+  display: flex;
+  flex-direction: column;
+  inset: 8px 9px auto auto;
+  width: 36px;
+  padding: 2px;
+  gap: 1px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--header) 94%, transparent);
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+.worktable.focus .board-viewport.mode-gm .board-zoom {
+  top: var(--tool-top);
+}
+:is(.worktable, .workguest) .board-viewport:not(.mode-screen) .board-zoom span {
+  min-width: 0;
+  width: 32px;
+  font-size: 10px;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+:is(.worktable, .workguest) .board-viewport:not(.mode-screen) .board-zoom .icon-btn {
+  height: 29px;
+  width: 29px;
+}
+.board-zoom input[type='range'] {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  width: 25px;
+  height: clamp(82px, 15dvh, 146px);
+  flex: none;
+  --track: linear-gradient(to top, var(--gold) var(--percentage), var(--edge) var(--percentage));
+}
+.board-zoom input[type='range']::-webkit-slider-runnable-track {
+  width: 3px;
+  height: 100%;
+}
+.board-zoom input[type='range']::-moz-range-track {
+  width: 3px;
+  height: 100%;
+}
+.board-zoom input[type='range']::-webkit-slider-thumb {
+  margin: 0 0 0 -4px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--gold);
+  background: var(--header);
+}
+.board-zoom .icon-btn:last-child {
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+@container (max-width:700px) {
+  .workguest .projection-board .stage-title {
+    max-width: calc(100% - var(--spine) - 164px);
+    padding: 8px 10px;
+  }
+  .workguest .projection-board .mode-player .movement-notice {
+    right: 145px;
+  }
+  .workguest .projection-board .board-viewport[data-paused='true'] ~ .stage-title {
+    max-width: calc(100% - var(--spine) - 330px);
+  }
+  :is(.worktable, .workguest) .board-viewport:not(.mode-screen) .board-box {
+    right: var(--tool-gap);
+  }
+  :is(.worktable, .workguest) .board-viewport:not(.mode-screen) .board-zoom {
+    flex-direction: row;
+    width: auto;
+    top: 7px;
+    right: 8px;
+  }
+  .board-zoom input[type='range'] {
+    display: none;
+  }
+  .board-zoom .icon-btn:last-child {
+    border: 0;
+    border-left: 1px solid var(--line);
+  }
+  .layout.worktable:not(.focus) .stage.map-stage .stage-actions {
+    padding-right: 143px;
+  }
+  .worktable:not(.focus) .map-stage .map-identity span {
+    font-size: 17px;
+  }
+  .worktable .stage .map-identity small {
+    display: none;
+  }
+  .worktable:not(.focus) .stage .stage-status {
+    gap: 3px;
+    flex-shrink: 0;
+  }
+  .worktable:not(.focus) .stage .stage-status button {
+    font-size: 11px;
+    padding-inline: 6px;
+    gap: 3px;
+  }
+  .worktable .stage-status .restore span,
+  .worktable .stage-status .torch-label {
+    display: none;
+  }
+}
+@container (max-width:519px) {
+  .workguest .projection-board .mode-player .movement-notice {
+    right: 9px;
+    top: 51px;
+  }
+  .workguest .projection-board .board-viewport[data-paused='true'] ~ .stage-title {
+    max-width: calc(100% - var(--spine) - 164px);
+  }
+}
+@media (max-width: 640px) and (min-height: 531px) {
+  .worktable .board-viewport.mode-gm:has(.party-tools) {
+    --tool-bottom: 110px;
+  }
+}
+@media (max-height: 630px) {
+  :is(.worktable, .workguest) .board-viewport:not(.mode-screen) .map-tools {
+    gap: 2px;
+    --btn-size: 41px;
+    padding-block: 5px;
+  }
+  :is(.worktable, .workguest) .board-viewport:not(.mode-screen) .map-tools .tool-key {
+    gap: 2px;
+  }
+}
+@media (max-width: 600px), (max-height: 560px) {
+  .worktable,
+  .workguest {
+    --spine: 48px;
+  }
+  .map-tools .tool-key .category-chevron {
+    right: -1px;
+  }
+}
+@media (max-height: 530px) {
+  .worktable {
+    --spine: 74px;
+  }
+  .worktable .board-viewport.mode-gm .map-tools.play-tools {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(30px, 39px);
+    gap: 2px;
+    align-content: start;
+  }
+  .worktable .board-viewport.mode-gm .map-tools.play-tools .tool-key {
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+  }
+  .worktable .map-tools .tool-divider,
+  .workguest .map-tools .tool-key span {
+    display: none;
+  }
+  .worktable .undo-tools {
+    flex-direction: row;
+    gap: 1px;
+    padding: 0;
+    align-items: center;
+  }
+  .worktable .board-viewport.mode-gm .undo-tools .icon-btn {
+    width: 50%;
+  }
+  .worktable .board-viewport.mode-gm {
+    --tool-bottom: 50px;
+  }
+  .worktable .board-viewport.mode-gm .tools-wrap > :is(.tool-extra, .player-preview) {
+    bottom: calc(5px - var(--tool-bottom));
+  }
+}
+
+.worktable .board-viewport.mode-gm .tools-wrap > .tool-extra {
+  width: max-content;
+  right: auto;
+}
+@container (max-width:425px) {
+  .workguest .projection-board .stage-title {
+    left: calc(var(--spine) + 10px);
+    padding: 6px;
+  }
+  .workguest .projection-board .scene-almanac {
+    gap: 4px 8px;
+    font-size: 11px;
+  }
+  .worktable .board-viewport.mode-gm .tools-wrap > .fog-tools {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(244px, 100%);
+    gap: 2px;
+  }
+  .worktable .board-viewport.mode-gm .fog-tools .vline {
+    display: none;
+  }
+  .worktable .board-viewport.mode-gm .fog-tools button {
+    padding: 6px 7px;
+    font-size: 12px;
+  }
+  .worktable .board-viewport.mode-gm .tools-wrap > .mode-hint {
+    text-align: center;
+    justify-content: center;
+  }
+}
+@media (max-width: 425px) {
+  .worktable .board-viewport.mode-gm:has(.fog-tools) {
+    --tool-bottom: 85px;
+  }
+}
+
+@container (max-width:512px) {
+  .workguest .compact .ribbon-list {
+    scroll-snap-type: x mandatory;
+    gap: 8px;
+  }
+  .workguest .compact .member {
+    min-width: 0;
+    flex: 0 0 100%;
+    scroll-snap-align: center;
+    padding: 0 11px;
+  }
+  .workguest .compact .member > div {
+    min-width: 0;
+    max-width: none;
+  }
+}

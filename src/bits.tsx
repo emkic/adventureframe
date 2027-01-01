@@ -98,6 +98,55 @@ export function Face({
     />
   )
 }
+export function usePanelSearch(name: keyof typeof ui.panels.searches, inline = true) {
+  const [text, set] = useState(inline ? ui.panels.searches[name] : name === 'group' ? 'All' : '')
+  return [
+    text,
+    (value: string) => {
+      if (inline) ui.panels.searches[name] = value
+      set(value)
+    },
+  ] as const
+}
+export function PanelPage({
+  title,
+  children,
+  cls = '',
+  footer,
+  remember,
+}: {
+  remember?: keyof typeof ui.panels.scroll
+  title: string
+  children: ComponentChildren
+  cls?: string
+  footer?: ComponentChildren
+}) {
+  const body = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (remember && body.current) body.current.scrollTop = ui.panels.scroll[remember]
+  }, [remember])
+  return (
+    <section class={'panel-page ' + cls} aria-label={title}>
+      <header class="panel-title">
+        <h2>{title}</h2>
+      </header>
+      <div
+        class="panel-body"
+        ref={body}
+        onScroll={
+          remember
+            ? e => {
+                ui.panels.scroll[remember] = e.currentTarget.scrollTop
+              }
+            : undefined
+        }
+      >
+        {children}
+      </div>
+      {footer && <footer class="panel-foot">{footer}</footer>}
+    </section>
+  )
+}
 export function Modal({
   title,
   children,
@@ -228,6 +277,7 @@ export function Button({
 }
 export function CheckLine({
   label,
+  ariaLabel,
   hint,
   value,
   set,
@@ -235,6 +285,7 @@ export function CheckLine({
 }: {
   label: string
   hint?: string
+  ariaLabel?: string
   value: boolean
   set: (v: boolean) => void
   disabled?: boolean
@@ -245,7 +296,7 @@ export function CheckLine({
       class="check-line"
       disabled={disabled}
       role="switch"
-      aria-label={label}
+      aria-label={ariaLabel || label}
       aria-checked={value}
       onClick={() => set(!value)}
     >
@@ -350,6 +401,7 @@ export function Num({
   )
 }
 export function Picker({
+  disabled = false,
   value,
   set,
   items,
@@ -357,13 +409,19 @@ export function Picker({
 }: {
   value: string
   set: (v: string) => void
+  disabled?: boolean
   items: (string | [string, string])[]
   label: string
 }) {
   return (
     <label class="field">
       <span>{label}</span>
-      <select aria-label={label} value={value} onChange={e => set(e.currentTarget.value)}>
+      <select
+        disabled={disabled}
+        aria-label={label}
+        value={value}
+        onChange={e => set(e.currentTarget.value)}
+      >
         {items.map(item =>
           typeof item === 'string' ? (
             <option value={item}>{item}</option>

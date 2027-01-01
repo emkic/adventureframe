@@ -25,22 +25,31 @@ import {
   readBackup,
   readMedia,
   resolve,
-  startStorage,
   volatile,
   writeGame,
 } from './storage'
 import { rollDice } from '../server/dice.mjs'
+import { withCampfire } from './camp'
+import type { CampCue } from './camp-scene'
+import { partyHex, type StopEdit } from './journey'
+import { sameHexGrid } from './hex'
 import { recordExploration } from './lighting'
 import { tokenStart } from './vision'
 import { lockTable, placementPieces, type Reposition } from './tabletop'
 import { storeHandouts, autoLayout, type Handout, type HandoutLayout } from './handouts'
 
 export let game: Campaign
+export type PanelName = 'Turns' | 'Scenes' | 'Party' | 'Journal' | 'Travel' | 'Dice' | 'Audio' | 'Chat'
 export type Menu =
+  | 'finder'
   | 'campaigns'
+  | 'hexTravel'
+  | 'hexRoute'
+  | 'camp'
+  | 'calendar'
+  | 'announcement'
   | 'files'
   | 'performance'
-  | 'scenes'
   | 'editScene'
   | 'newScene'
   | 'newMap'
@@ -48,11 +57,8 @@ export type Menu =
   | 'actor'
   | 'newActor'
   | 'quick'
-  | 'journal'
   | 'note'
   | 'newNote'
-  | 'dice'
-  | 'audio'
   | 'systems'
   | 'settings'
   | 'help'
@@ -65,7 +71,7 @@ export type Menu =
   | 'boardSettings'
   | 'mapLight'
   | 'tokenVision'
-  | 'door'
+  | 'barrier'
   | 'lighting'
   | 'tokenLight'
   | 'tokens'
@@ -80,8 +86,21 @@ export type Menu =
   | 'cues'
   | 'encounters'
 export type Page = { name: Menu; id: string }
+// Local to this visit. No filters, drafts or positions in saves or player frames.
+function newPanelState() {
+  return {
+    searches: { Scenes: '', Party: '', Journal: '', group: 'All' },
+    scroll: { Scenes: 0, Party: 0, Journal: 0 },
+    Audio: 'Music',
+    Dice: 'Roll',
+  }
+}
 export const ui = {
   stack: [] as Page[],
+  announcing: false,
+  // Live stage decisions and encounter messages stay out of backups.
+  campsite: false,
+  campCue: null as CampCue,
   toast: '',
   error: false,
   temporary: false,
@@ -89,6 +108,10 @@ export const ui = {
   focused: false,
   mobile: false,
   sidebarHidden: false,
+  panel: 'Turns' as PanelName,
+  panels: newPanelState(),
+  privateRoll: false,
+  mapTool: null as null | { scene: string; tool: import('./map-tools').Tool; party?: boolean },
   calibrate: false,
   handoutSession: '',
   reposition: null as Reposition | null,
@@ -105,6 +128,7 @@ export const ui = {
   hideNewAssets: false,
   hideNewTokens: false,
   wallEditor: '',
+  stopEdit: null as StopEdit | null,
   lightDefaults: null as LightSettings | null,
   roll: null as Entry | null,
   confirm: null as { title: string; message: string; label: string; do: () => void } | null,
@@ -164,6 +188,34 @@ export function close() {
   ui.stack = []
   refresh()
 }
+// Only the large editors use the dialog stack. A panel can stay beside a live map.
+export function showPanel(panel: PanelName, subpanel = '') {
+  ui.stack = []
+  ui.focused = false
+  ui.mobile = innerWidth <= 850
+  ui.sidebarHidden = false
+  ui.panel = panel
+  if (subpanel && (panel === 'Audio' || panel === 'Dice')) ui.panels[panel] = subpanel
+  refresh()
+}
+// An editor may be launched from the scene artwork, before the map is mounted.
+// The GM map consumes this once. A scene or campaign change clears the request.
+export function selectMapTool(tool: import('./map-tools').Tool, party = false) {
+  ui.eyes = ui.placement = ''
+  ui.assetDraft = null
+  ui.stopEdit = null
+  ui.mobile = false
+  ui.mapTool = { scene: game.scene, tool, party }
+  const switched = game.view !== 'board'
+  game.view = 'board'
+  close()
+  if (switched) change()
+}
+export function hidePanel() {
+  ui.mobile = false
+  if (innerWidth > 850) ui.sidebarHidden = true
+  refresh()
+}
 export function confirm(title: string, message: string, label: string, perform: () => void) {
   ui.confirm = { title, message, label, do: perform }
   open('confirm')
@@ -190,8 +242,8 @@ export async function upload(f: File, done: (id: string) => void, pad = false) {
 export const scene = () => activeScene(game)
 export const actor = (id: string) => game.actors.find(a => a.id === id)
 export const board = () => activeScene(game).board
-export async function boot() {
-  game = await startStorage()
+export function boot(c: Campaign) {
+  game = c
   game.display.tokenTimers ??= game.display.torch
   ui.temporary = volatile
   if (volatile) toast('Browser storage is unavailable. Export your campaign before closing.', true)
@@ -215,10 +267,11 @@ export async function flush() {
   }
 }
 export function change() {
-  if (game.view === 'board' && !game.display.blank && !inHandout() && board().remember) {
+  if (game.view === 'board' && !game.display.blank && !ui.campsite && !inHandout() && board().remember) {
     const shared = game.display.minis && board().tracking === 'party'
-    recordExploration(board(), game.actors, shared)
-    if (shared && net.room) recordExploration(board(), game.actors)
+    const lit = withCampfire(game, board())
+    recordExploration(lit, game.actors, shared)
+    if (shared && net.room) recordExploration(lit, game.actors)
   }
   ui.saving = true
   revision++
@@ -234,6 +287,10 @@ export function exportGame() {
   )
   toast('Campaign backup downloaded')
 }
+export function hideCampsite() {
+  ui.campsite = false
+  ui.campCue = null
+}
 export async function switchGame(target: Campaign | string) {
   if (tableProtected()) return
   try {
@@ -247,6 +304,8 @@ export async function switchGame(target: Campaign | string) {
     ui.camera = null
     ui.temporary = volatile
     c.display.blank = false
+    ui.announcing = false
+    hideCampsite()
     ui.handoutSession = ''
     storeHandouts(c.display, [])
     ui.focused = false
@@ -257,6 +316,9 @@ export async function switchGame(target: Campaign | string) {
     ui.roll = null
     ui.mobile = false
     ui.sidebarHidden = false
+    ui.panel = 'Turns'
+    ui.panels = newPanelState()
+    ui.privateRoll = false
     clearHistory()
     change()
     toast('Opened ' + c.name)
@@ -273,13 +335,14 @@ export async function importGame(f: File) {
     failure(e)
   }
 }
-export function startCampaign(name: string, demo = false) {
-  return switchGame(newCampaign(name, demo))
+export function startCampaign(name: string) {
+  return switchGame(newCampaign(name))
 }
 export function chooseScene(
   id: string,
   view: 'art' | 'board' = game.scenes.find(s => s.id === id)?.mapFirst ? 'board' : 'art',
 ) {
+  ui.mobile = false
   if (id === game.scene && game.view === view && !inHandout()) {
     close()
     return
@@ -288,6 +351,7 @@ export function chooseScene(
   if (tableProtected()) return
   if (game.scene !== id) {
     ui.camera = null
+    hideCampsite()
     ui.moveStamp = uid()
   }
   game.scene = id
@@ -307,6 +371,7 @@ export function selectScene(delta: number) {
 export function toggleMovement() {
   if (ui.reposition) return
   game.movementPaused = !game.movementPaused
+  ui.stopEdit = null
   ui.moveStamp = uid()
   if (game.movementPaused) {
     ui.ignoreWalls = false
@@ -391,7 +456,10 @@ export function placeOnMap(id: string) {
   ui.assetDraft = null
   ui.placement = id
   ui.eyes = ''
-  if (id) game.view = 'board'
+  if (id) {
+    ui.mobile = false
+    game.view = 'board'
+  }
   close()
   if (id) change()
 }
@@ -457,6 +525,8 @@ export function setTurn(delta: number) {
 }
 export const history = { undo: [] as Board[], redo: [] as Board[] }
 export function clearHistory() {
+  ui.mapTool = null
+  ui.stopEdit = null
   ui.lightDefaults = null
   ui.assetDraft = null
   ui.assetRepeat = ui.hideNewAssets = ui.hideNewTokens = false
@@ -485,6 +555,13 @@ export function undo(redo = false) {
   ) {
     return toast('Resume token movement to undo or redo a move.')
   }
+  const realigned = current.hex && b.hex && !sameHexGrid(current.hex, b.hex)
+  if (realigned && tableProtected()) return
+  if (
+    game.movementPaused &&
+    (partyHex(current.hex) !== partyHex(b.hex) || (realigned && partyHex(current.hex)))
+  )
+    return toast('Resume movement before changing the travel marker.')
   if ((current.image !== b.image || !sameGrid(current, b)) && tableProtected()) return
   if (
     game.movementPaused &&
@@ -495,6 +572,7 @@ export function undo(redo = false) {
   }
   from.pop()
   to.push(board())
+  ui.stopEdit = null
   scene().board = b
   change()
 }

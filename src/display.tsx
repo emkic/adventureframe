@@ -19,6 +19,7 @@ import {
   LockKeyhole,
   Map,
   Maximize,
+  Megaphone,
   Monitor,
   Move,
   MonitorOff,
@@ -44,13 +45,16 @@ import {
   endReposition,
   toast,
   toggleBlackout,
+  hideCampsite,
 } from './state'
 import { snapshot, type Frame, type Snapshot } from './frame'
 import { builtIn } from './storage'
 import { Button, CheckLine, Modal, Sigil, TorchTime, useSize } from './bits'
 import { Backdrop, RollToast } from './art'
 import { MapSurface, type Pin } from './map'
+import { AnnouncementBanner, endAnnouncement } from './announcements'
 import { HandoutStage } from './handout-stage'
+import { CampStage } from './camp-stage'
 import { autoLayout, displayedItems, readLayout, storeHandouts, type HandoutLayout } from './handouts'
 
 const origin = location.protocol === 'file:' || location.origin === 'null' ? '*' : location.origin
@@ -364,9 +368,11 @@ export function DisplayMenu() {
       ? count > 1
         ? count + ' handouts'
         : 'Handout'
-      : board
-        ? 'Battle map'
-        : 'Scene artwork'
+      : ui.campsite
+        ? 'Campsite'
+        : board
+          ? 'Battle map'
+          : 'Scene artwork'
   useLayoutEffect(
     () => () => {
       if (ui.handoutSession) {
@@ -439,7 +445,10 @@ export function DisplayMenu() {
           <>
             <div class="screen-heading">
               <h3>{net.display ? 'On the TV' : 'TV preview'}</h3>
-              <span>{showing}</span>
+              <span>
+                {showing}
+                {ui.announcing && !d.blank && ' · Announcement'}
+              </span>
             </div>
             <ScreenPreview />
             <div class="wrap screen-sharing">
@@ -451,6 +460,17 @@ export function DisplayMenu() {
                     change()
                   }}
                 />
+              ) : ui.campsite ? (
+                <>
+                  <Button label="Back to camp" click={() => open('camp')} />
+                  <Button
+                    label="Hide campsite"
+                    click={() => {
+                      hideCampsite()
+                      change()
+                    }}
+                  />
+                </>
               ) : (
                 <Button
                   label={board ? 'Show scene art' : 'Show battle map'}
@@ -467,6 +487,12 @@ export function DisplayMenu() {
                 icon={Image}
                 click={() => open('handouts')}
               />
+              <Button
+                label={ui.announcing ? 'Edit announcement' : 'Announce'}
+                icon={Megaphone}
+                click={() => open('announcement')}
+              />
+              {ui.announcing && <Button label="End announcement" click={endAnnouncement} />}
               {handout && net.display && !d.blank && (
                 <button
                   class={'btn' + (ui.handoutSession ? ' primary' : '')}
@@ -556,22 +582,40 @@ export function TurnRibbon({
 }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const el = ref.current?.querySelector<HTMLElement>('.current')
-    if (el && ref.current)
-      ref.current.scrollLeft = el.offsetLeft - ref.current.clientWidth / 2 + el.clientWidth / 2
-  }, [f.active, f.order.length])
+    const list = ref.current
+    const el = list?.querySelector<HTMLElement>('.current')
+    if (!list || !el) return
+    const follow = () => {
+      list.scrollLeft = el.offsetLeft - (list.clientWidth - el.clientWidth) / 2
+    }
+    follow()
+    if (!small) return
+    const observer = new ResizeObserver(follow)
+    observer.observe(list)
+    return () => observer.disconnect()
+  }, [small, f.active, f.order.length])
   return (
     <div class={'ribbon ' + (small ? 'compact' : '')}>
       <div class="round-label">
         {f.phase === 'crawl' ? <Flame size={18} /> : <Swords size={18} />}
         {f.phase === 'crawl' ? 'Crawl' : 'Round'} {f.round}
       </div>
-      <div class="ribbon-list" ref={ref}>
+      <div
+        class="ribbon-list"
+        ref={ref}
+        tabIndex={small ? 0 : undefined}
+        role={small ? 'region' : undefined}
+        aria-label={small ? 'Turn order' : undefined}
+      >
         {f.order.map(id => {
           const a = f.people.find(p => p.id === id)
           return (
             a && (
-              <div class={'member ' + (id === f.active ? 'current' : '')} key={a.id}>
+              <div
+                class={'member ' + (id === f.active ? 'current' : '')}
+                key={a.id}
+                aria-current={id === f.active ? 'step' : undefined}
+              >
                 <img alt="" class="portrait" src={src(a.portrait)} />
                 <div>
                   <strong>{a.name}</strong>
@@ -581,7 +625,9 @@ export function TurnRibbon({
                       : a.initiative !== null
                         ? 'Init ' + a.initiative
                         : ''}
-                    {a.hp !== null ? ' · ' + a.hp + '/' + a.max + ' HP' : ''}
+                    {a.hp !== null
+                      ? ' · ' + a.hp + '/' + a.max + ' HP' + (a.tempHP ? ' +' + a.tempHP : '')
+                      : ''}
                   </small>
                   {a.conditions.length > 0 && <small>{a.conditions.join(' · ')}</small>}
                 </div>
@@ -626,15 +672,25 @@ export function PlayerStage({
   const ribbon = showRibbon && !!f.order.length && f.table?.ribbon !== false
   const reserveRibbon = f.fixed?.ribbon ?? ribbon
   if (f.kind === 'blank') return <div class="blackout" aria-label="Screen blacked out" />
+  if (f.kind === 'camp' && f.campsite)
+    return (
+      <>
+        <CampStage view={f.campsite} date={f.date} danger={f.danger} still={still} />
+        {f.announcement && <AnnouncementBanner message={f.announcement} />}
+      </>
+    )
   if (f.kind === 'handout')
     return (
-      <HandoutStage
-        key={arrange ? 'editing' : 'published'}
-        items={[{ image: f.image, caption: f.scene, body: f.body }, ...(f.handouts?.others || [])]}
-        layout={f.handouts?.layout || autoLayout}
-        src={src}
-        arrange={arrange}
-      />
+      <>
+        <HandoutStage
+          key={arrange ? 'editing' : 'published'}
+          items={[{ image: f.image, caption: f.scene, body: f.body }, ...(f.handouts?.others || [])]}
+          layout={f.handouts?.layout || autoLayout}
+          src={src}
+          arrange={arrange}
+        />
+        {f.announcement && <AnnouncementBanner message={f.announcement} />}
+      </>
     )
   return (
     <div
@@ -687,7 +743,13 @@ export function PlayerStage({
           calibrate={f.calibrate}
         />
       ) : (
-        <Backdrop art={src(f.image)} name={f.scene} sky={f.sky} light={f.light} still={still} />
+        <Backdrop
+          art={f.image === 'dark' ? 'dark' : src(f.image)}
+          name={f.scene}
+          sky={f.sky}
+          light={f.light}
+          still={still}
+        />
       )}
       {f.reposition && f.reposition.step !== 'place' && (
         <div class="lift-notice" role="status">
@@ -697,11 +759,19 @@ export function PlayerStage({
             : 'Moving the map · Keep pieces off the table'}
         </div>
       )}
-      {!f.reposition && f.showTitle && f.scene && (
+      {!f.reposition && !f.calibrate && ((f.showTitle && f.scene) || f.danger || f.date || f.camp) && (
         <div class="stage-title">
-          <h1>{f.scene}</h1>
+          {(f.danger || f.date || f.camp) && (
+            <div class="scene-almanac">
+              {f.date && <span>{f.date}</span>}
+              {f.camp && <span>{f.camp}</span>}
+              {f.danger && <strong data-danger={f.danger}>Danger · {f.danger}</strong>}
+            </div>
+          )}
+          {f.showTitle && f.scene && <h1>{f.scene}</h1>}
         </div>
       )}
+      {f.announcement && <AnnouncementBanner message={f.announcement} />}
       {!f.reposition && f.torch && (
         <div class="glass torch" title="Party torch timer">
           <Flame size={19} />

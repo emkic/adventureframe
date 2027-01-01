@@ -275,3 +275,27 @@ test('hosted moves use the same clipped margin cells as painted fog on an aligne
   await assert.rejects(move(2.8, 1.7), /covered/)
   await move(3.8, 1.7)
 })
+
+test('the relay rejects moves to a concealed or opaque hex and accepts the exposed neighbor', async t => {
+  const { one, act, publish } = await table(t)
+  const board = {
+    ...stage.board,
+    columns: 10,
+    aspect: 1,
+    snap: true,
+    hex: {
+      active: true,
+      columns: 10,
+      dx: 0,
+      dy: 0,
+      orientation: 'pointy',
+      cells: { '1,0': 'hidden', '2,0': 'opaque' },
+      base: 'clear',
+    },
+  }
+  await publish({ ...stage, board }, { [one.id]: figure('t1') })
+  const move = x => act(one, { type: 'move', id: 't1', p: { x, y: 0.06 } })
+  await assert.rejects(move(0.15), /covered/)
+  await assert.rejects(move(0.25), /covered/)
+  await move(0.35)
+})

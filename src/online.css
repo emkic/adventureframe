@@ -36,7 +36,6 @@
 .guest-header,
 .guest-middle,
 .connection,
-.guest-footer,
 .guest-panel,
 .seat-sheet .spread > span {
   display: flex;
@@ -217,28 +216,6 @@
 .guest-panel .dice-stepper .icon-btn {
   width: 26px;
 }
-.guest-footer {
-  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
-  justify-content: center;
-  gap: 10px;
-  background: var(--header);
-  border-top: 1px solid var(--line);
-}
-.guest-footer button {
-  font-size: 13px;
-  color: var(--dim);
-  padding: 10px 17px;
-  border-radius: var(--radius);
-}
-.guest-footer button.chosen,
-.guest-footer button:hover {
-  background: var(--accentFog);
-  color: var(--bright);
-}
-.guest-footer button .state-light {
-  position: static;
-  margin: 0;
-}
 .seat-sheet h2 {
   overflow-wrap: anywhere;
 }
@@ -324,17 +301,6 @@
   }
   .guest-header strong {
     font-size: 13px;
-  }
-  .guest-footer {
-    padding: 5px 6px calc(5px + env(safe-area-inset-bottom));
-    gap: 2px;
-  }
-  .guest-footer button {
-    flex: 1;
-    flex-direction: column;
-    gap: 4px;
-    font-size: 11px;
-    padding: 8px 6px;
   }
   .guest-panel {
     padding: 14px;

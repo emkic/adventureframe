@@ -6,7 +6,6 @@ import {
   ArrowRight,
   Book,
   BookOpen,
-  BookOpenText,
   Castle,
   Check,
   ChevronRight,
@@ -17,6 +16,7 @@ import {
   Download,
   EyeOff,
   Feather,
+  FolderOpen,
   Gauge,
   Grid3X3,
   Images,
@@ -40,6 +40,9 @@ import {
   X,
 } from 'lucide-preact'
 import { GridOpacity, TorchEffects } from './scene-controls'
+import { hasHexCover } from './hex'
+import { HexLayer } from './hex-travel'
+import { DangerPicker } from './travel'
 import { GridAlignment } from './alignment'
 import {
   activeSystem,
@@ -48,6 +51,8 @@ import {
   makeScene,
   maps,
   portraits,
+  sceneColor,
+  sceneCover,
   skyNames,
   themes,
   times,
@@ -74,7 +79,7 @@ import {
   exportGame,
   failure,
   game,
-  go,
+  showPanel,
   imageSrc,
   importGame,
   net,
@@ -100,6 +105,8 @@ import {
   Gem,
   IconBtn,
   Modal,
+  PanelPage,
+  usePanelSearch,
   Num,
   Picker,
   Section,
@@ -229,16 +236,15 @@ export function ArtLibrary({
   )
 }
 export function ScenesMenu() {
-  const [q, filter] = useState('')
+  const [q, filter] = usePanelSearch('Scenes')
   const list = game.scenes.filter(s => s.name.toLowerCase().includes(q.trim().toLowerCase()))
   return (
-    <Modal
-      wide
-      icon={Images}
+    <PanelPage
+      remember="Scenes"
       title="Scenes"
       footer={
         <>
-          <Button label="Share handout" icon={Monitor} click={() => open('handouts')} />
+          <Button label="New map" icon={MapPlus} click={() => open('newMap')} />
           <div class="fill" />
           <Button label="Add scene" icon={Plus} primary click={() => open('newScene')} />
         </>
@@ -262,37 +268,47 @@ export function ScenesMenu() {
       <div class="gallery-grid">
         {list.map(s => (
           <div key={s.id} class={'gallery-card ' + (s === scene() ? 'on' : '')}>
-            <button class="cover" title={'Switch to ' + s.name} onClick={() => chooseScene(s.id)}>
-              {s.mapFirst && (!s.board.image || s.board.image === 'paper') ? (
-                <span class={'map-sample ' + s.board.image}>
-                  <svg
-                    class="mini-map"
-                    viewBox={'0 0 100 ' + 100 / s.board.aspect}
-                    preserveAspectRatio="xMidYMid meet"
-                  >
-                    {s.board.walls?.map(w => (
-                      <line
-                        x1={w.a.x * 100}
-                        y1={(w.a.y * 100) / s.board.aspect}
-                        x2={w.b.x * 100}
-                        y2={(w.b.y * 100) / s.board.aspect}
-                        stroke={s.board.image ? '#403728' : '#dab47b'}
-                        stroke-width=".9"
-                      />
-                    ))}
-                  </svg>
-                </span>
-              ) : (
-                <img src={imageSrc(s.mapFirst ? s.board.image : s.art)} alt={s.name} loading="lazy" />
-              )}
-            </button>
-            {s === scene() && (
-              <span class="stamp">
-                <Gem /> Current
+            <button
+              class="scene-choose"
+              title={'Switch to ' + s.name}
+              aria-label={'Switch to ' + s.name}
+              aria-current={s === scene() ? 'true' : undefined}
+              onClick={() => chooseScene(s.id)}
+            >
+              <span class="cover">
+                {s.mapFirst && (!s.board.image || s.board.image === 'paper') ? (
+                  <span class={'map-sample ' + s.board.image}>
+                    <svg
+                      class="mini-map"
+                      viewBox={'0 0 100 ' + 100 / s.board.aspect}
+                      preserveAspectRatio="xMidYMid meet"
+                    >
+                      {s.board.walls?.map(w => (
+                        <line
+                          x1={w.a.x * 100}
+                          y1={(w.a.y * 100) / s.board.aspect}
+                          x2={w.b.x * 100}
+                          y2={(w.b.y * 100) / s.board.aspect}
+                          stroke={s.board.image ? '#403728' : '#dab47b'}
+                          stroke-width=".9"
+                        />
+                      ))}
+                    </svg>
+                  </span>
+                ) : (
+                  <img
+                    src={imageSrc(s.mapFirst ? s.board.image : sceneCover(s.art))}
+                    alt={s.name}
+                    loading="lazy"
+                  />
+                )}
               </span>
-            )}
-            <div class="info">
-              <div class="scene-card-meta fill">
+              {s === scene() && (
+                <span class="stamp">
+                  <Gem /> Current
+                </span>
+              )}
+              <span class="scene-card-meta fill">
                 <strong>{s.name}</strong>
                 <small>
                   {s.mapFirst ? 'Map' : 'Art'} · {+s.board.columns.toFixed(2)} columns ·{' '}
@@ -302,29 +318,22 @@ export function ScenesMenu() {
                       ? 'Global light'
                       : 'Manual'}
                 </small>
-              </div>
-              <IconBtn
-                icon={Pencil}
-                label={'Edit ' + s.name}
-                size={16}
-                onClick={() => open('editScene', s.id)}
-              />
-            </div>
+              </span>
+            </button>
+            <IconBtn
+              icon={Pencil}
+              label={'Edit ' + s.name}
+              size={16}
+              onClick={() => open('editScene', s.id)}
+            />
           </div>
         ))}
-        <button class="gallery-card add" onClick={() => open('newScene')}>
-          <Plus />
-          Add scene
-        </button>
-        <button class="gallery-card add" onClick={() => open('newMap')}>
-          <MapPlus />
-          New map
-        </button>
+        {!list.length && <small>No matching scenes.</small>}
       </div>
       <small>
-        Each scene remembers its weather, notes and battle map. Select an image to show it at the table.
+        Each scene remembers its weather, notes and battle map. Choose a scene to show it at the table.
       </small>
-    </Modal>
+    </PanelPage>
   )
 }
 export function EditScene({ id }: { id: string }) {
@@ -333,10 +342,7 @@ export function EditScene({ id }: { id: string }) {
   const [draft, set] = useState<Scene>(() =>
     s
       ? { ...s, board: { ...s.board } }
-      : makeScene(
-          game.files[id]?.name || (id ? items(game).find(a => a.id === id)?.name : '') || '',
-          id || gallery[0][1],
-        ),
+      : makeScene(game.files[id]?.name || (id ? items(game).find(a => a.id === id)?.name : '') || '', id),
   )
   const [position, move] = useState(s ? game.scenes.indexOf(s) : game.scenes.length)
   const [pickedMap, chooseMap] = useState(false)
@@ -344,9 +350,10 @@ export function EditScene({ id }: { id: string }) {
   const b = draft.board
   const update = (p: Partial<Scene>) => set(prev => ({ ...prev, ...p }))
   const grid = (p: Partial<Board>) => set(prev => ({ ...prev, board: { ...prev.board, ...p } }))
-  const protect = !!(net.room || net.display || s?.board.fog.length)
+  const protect = !!(net.room || net.display || s?.board.fog.length || hasHexCover(s?.board.hex))
   const locked = s === scene() && !!game.display.tableLock
   const changedMap = b.image !== s?.board.image
+  const travelGrid = !changedMap && b.hex?.active ? b.hex : undefined
   function edit(image: string) {
     chooseMap(true)
     const blank = !image || image === 'paper'
@@ -376,6 +383,7 @@ export function EditScene({ id }: { id: string }) {
       next.fog = remapFog(current, b)
     }
     if (changedMap) {
+      delete next.hex
       delete next.tracking
       delete next.partyMarker
       next.fog = protect ? coveredGrid(next) : []
@@ -413,7 +421,7 @@ export function EditScene({ id }: { id: string }) {
         game.scenes.splice(game.scenes.indexOf(s), 1)
         if (game.catalog) delete game.catalog['scene:' + s.id]
         if (current) chooseScene(game.scenes[0].id)
-        go('scenes')
+        showPanel('Scenes')
         change()
       },
     )
@@ -480,6 +488,16 @@ export function EditScene({ id }: { id: string }) {
           <div class="container-art">
             <Backdrop name={draft.name} art={imageSrc(draft.art)} sky={draft.sky} light={draft.light} />
           </div>
+          <div class="plain-scenes" role="group" aria-label="No artwork">
+            {['', 'dark'].map(art => (
+              <button class="btn small" aria-pressed={draft.art === art} onClick={() => update({ art })}>
+                <i style={{ background: sceneColor(art) }} />
+                {art ? 'Dark' : 'Blank'}
+                {draft.art === art && <Check size={14} />}
+              </button>
+            ))}
+            <small>Artwork is optional. Your map stays separate.</small>
+          </div>
           <div class="line">
             <Picker
               label="Time of day"
@@ -493,6 +511,14 @@ export function EditScene({ id }: { id: string }) {
               items={[...skyNames]}
               set={sky => update({ sky: sky as Mood })}
             />
+          </div>
+          <div class="journey-danger">
+            <DangerPicker value={draft.danger} set={danger => update({ danger })} />
+            <small>
+              {draft.danger
+                ? 'Players will see this danger level on scenes and maps.'
+                : 'Show the scene’s danger level to players.'}
+            </small>
           </div>
           <CheckLine
             label="Open on the battle map"
@@ -544,7 +570,7 @@ export function EditScene({ id }: { id: string }) {
                     copy.id = uid()
                     copy.name = copy.name.slice(0, 60) + ' (copy)'
                     game.scenes.splice(position + 1, 0, copy)
-                    go('scenes')
+                    showPanel('Scenes')
                     change()
                   }}
                 />
@@ -564,7 +590,10 @@ export function EditScene({ id }: { id: string }) {
             }}
           >
             {b.image && b.image !== 'paper' && <img src={imageSrc(b.image)} alt="Map preview" />}
-            {b.grid && (
+            {b.grid && travelGrid && (
+              <HexLayer b={b} width={520} mask={false} gm draft={null} paint="party" />
+            )}
+            {b.grid && !travelGrid && (
               <i
                 style={{
                   opacity: (b.gridOpacity ?? 40) / 100,
@@ -578,17 +607,33 @@ export function EditScene({ id }: { id: string }) {
               />
             )}
             <span class="pill">
-              {+b.columns.toFixed(2)} × {+(b.columns / b.aspect).toFixed(1)} cells · {b.scale} {b.unit}
+              {travelGrid ? (
+                'Hexes · ' + travelGrid.scale + ' ' + travelGrid.unit + ' each'
+              ) : (
+                <>
+                  {+b.columns.toFixed(2)} × {+(b.columns / b.aspect).toFixed(1)} cells · {b.scale} {b.unit}
+                </>
+              )}
             </span>
           </div>
-          {b.image && b.image !== 'paper' && (
+          {!travelGrid && b.image && b.image !== 'paper' && (
             <Button label="Align printed grid" icon={Grid3X3} disabled={locked} click={() => align(true)} />
           )}
+          <small>
+            {travelGrid
+              ? 'To realign hexes, open this scene and choose Travel → Hex travel → Align.'
+              : 'For a hex map, save the scene and choose Travel → Hex travel → Align to map.'}
+          </small>
           {locked && (
             <small>Unlock the table in TV setup to change the background or grid dimensions.</small>
           )}
-          <CheckLine label="Show grid" value={b.grid} set={v => grid({ grid: v })} />
+          <CheckLine
+            label={travelGrid ? 'Show hex grid' : 'Show grid'}
+            value={b.grid}
+            set={v => grid({ grid: v })}
+          />
           <GridOpacity b={b} set={gridOpacity => grid({ gridOpacity })} />
+          {travelGrid && <small>Square grid for fog and wall building</small>}
           <div class="line">
             <Num
               label="Columns"
@@ -788,7 +833,7 @@ export function Weather() {
       icon={CloudSun}
       footer={
         <>
-          <Button label="Audio mixer" icon={Volume2} click={() => open('audio', 'Mixer')} />
+          <Button label="Audio mixer" icon={Volume2} click={() => showPanel('Audio', 'Mixer')} />
           <div class="fill" />
           <Button primary label="Done" click={back} />
         </>
@@ -844,12 +889,12 @@ export function Weather() {
   )
 }
 export function Journal() {
-  const [q, filter] = useState('')
+  const [q, filter] = usePanelSearch('Journal')
   const items = game.notes.filter(n => (n.title + ' ' + n.body).toLowerCase().includes(q.toLowerCase()))
   return (
-    <Modal
+    <PanelPage
+      remember="Journal"
       title="Journal"
-      icon={BookOpenText}
       footer={
         <>
           <Button label="Share handout" icon={Monitor} click={() => open('handouts')} />
@@ -863,6 +908,14 @@ export function Journal() {
         <div>
           <strong>{scene().name}</strong>
           <small>Current scene · GM notes</small>
+        </div>
+        <ChevronRight size={16} />
+      </button>
+      <button class="touch-item" aria-label="Files" onClick={() => open('files')}>
+        <FolderOpen size={20} />
+        <div>
+          <strong>Files</strong>
+          <small>Maps, artwork and audio</small>
         </div>
         <ChevronRight size={16} />
       </button>
@@ -902,7 +955,7 @@ export function Journal() {
           <small>{q ? 'No matching entries.' : 'Use New note to record your adventure.'}</small>
         )}
       </Section>
-    </Modal>
+    </PanelPage>
   )
 }
 export function Editor({ id }: { id: string }) {
@@ -1031,29 +1084,7 @@ export function Editor({ id }: { id: string }) {
 }
 
 export function Campaigns() {
-  const [name, rename] = useState(''),
-    [sample, setSample] = useState(false)
-  const [loading, load] = useState(false)
-  async function dawn() {
-    const file = 'The-Dawn-Thief.adventure.json'
-    load(true)
-    try {
-      const embedded = window.__files?.[file]
-      let blob: Blob
-      if (embedded) blob = new Blob([Uint8Array.from(atob(embedded.split(',')[1]), c => c.charCodeAt(0))])
-      else {
-        const response = await fetch(file)
-        if (!response.ok)
-          throw Error('Could not open the adventure. You can also import it from the examples folder.')
-        blob = await response.blob()
-      }
-      await importGame(new File([blob], file))
-    } catch (e) {
-      failure(e)
-    } finally {
-      load(false)
-    }
-  }
+  const [name, rename] = useState('')
   const items = index.length ? index : [{ id: game.id, name: game.name, updated: 0 }]
   function remove(id: string, title: string) {
     confirm(
@@ -1079,7 +1110,7 @@ export function Campaigns() {
       footer={
         <>
           <FileBtn
-            label="Import backup"
+            label="Import campaign"
             icon={Upload}
             accept=".json,application/json"
             onFile={importGame}
@@ -1121,37 +1152,14 @@ export function Campaigns() {
           )
         })}
       </div>
-      <button
-        class="touch-item adventure-template"
-        disabled={loading}
-        onClick={() => void dawn()}
-        aria-label="Play The Dawn Thief"
-      >
-        <img src={imageSrc(gallery[3][1])} alt="" width={72} height={55} />
-        <div>
-          <strong>Play The Dawn Thief</strong>
-          <small>
-            Shadowdark · 2–4 players · 45–75 min
-            <br />
-            Open a fresh copy with three maps and four heroes.
-          </small>
-        </div>
-        <ChevronRight size={17} />
-      </button>
       <Section title="Start a new campaign">
-        <Field label="Campaign name" placeholder="The road to…" value={name} set={rename} />
-        <CheckLine
-          label="Include the starter adventure"
-          hint="Five scenes, a party, an encounter and journal entries"
-          value={sample}
-          set={setSample}
-        />
+        <Field label="Campaign name" placeholder="Enter a name" value={name} set={rename} />
         <Button
           label="Create campaign"
           icon={Plus}
           primary
           disabled={!name.trim()}
-          click={() => void startCampaign(name.trim(), sample)}
+          click={() => void startCampaign(name.trim())}
         />
       </Section>
       {ui.temporary ? (
@@ -1161,8 +1169,8 @@ export function Campaigns() {
         </div>
       ) : (
         <small>
-          Campaigns are saved in this browser. Export a backup to move to another device or keep a second
-          copy.
+          Campaigns are saved in this browser. Import a local .adventure.json file to open a separate copy.
+          Export a backup before moving to another device.
         </small>
       )}
       {net.room && <small>Opening a different campaign ends your online room.</small>}
@@ -1452,11 +1460,16 @@ export function Help() {
     >
       <Section title="At the table">
         <p>
-          <strong>F</strong> hides the side panels. Press it again to bring them back.
+          Press <strong>/</strong> or click the magnifying glass to find a tool. Try “locked door”, “TV
+          setup” or “calendar”. Use the arrow keys and Enter to open a result. Each result shows where to
+          find it next time.
+        </p>
+        <p>
+          <strong>F</strong> hides the header and side panel. Press it again to bring them back.
           {groupedTools
             ? ' Pan and Ruler stay on the left. Choose a category below them to open its tools.'
             : ' More opens drawing tools, walls, lighting and token settings.'}{' '}
-          Switch layouts under <strong>Settings → Appearance → Group map tools</strong>.
+          Change the layout under <strong>Table menu → Settings → Appearance → Group map tools</strong>.
         </p>
         <p>
           <strong>B</strong> blacks out the TV and online views.
@@ -1464,11 +1477,34 @@ export function Help() {
         </p>
       </Section>
       <div class="help-topics">
+        <HelpTopic title="Where did the controls go?">
+          <p>
+            <strong>Top left</strong> • Open the crest for campaigns, files, systems, your profile, settings
+            and help. The campaign name also opens backups.
+          </p>
+          <p>
+            <strong>Right side</strong> • Use Turns for initiative, Scenes for maps, Party for characters
+            and Journal for notes, files and handouts. Travel groups the calendar, danger, camping and
+            hexes. Dice and Audio each have a tab. Choose Audio → Pin to Turns to keep playback controls
+            with initiative.
+          </p>
+          <p>
+            Click the active tab again to make space. Drag the divider to resize the panel, or double-click
+            to reset it. With a tab focused, use the arrow keys and Enter. On small screens, use the tabs
+            along the bottom.
+          </p>
+          <p>
+            <strong>Online players</strong> • Use Chat for messages and whispers, Dice for rolls, Character
+            for your sheet, Journal for private notes and Table for the group. Pick the recipient above the
+            message box before sending a whisper.
+          </p>
+        </HelpTopic>
         <HelpTopic title="What does the player screen show?">
           <p>
-            <strong>Overview</strong> previews the shared screen. Extend your desktop so only you see the GM
-            window. Choose <strong>Open display</strong>, move the new window to the TV and double-click
-            there for full screen. You can use the TV offline.
+            <strong>Player display → Overview</strong> previews the shared screen. The TV shows the public
+            view without tools or chat. Extend your desktop so only you see the GM window. Choose{' '}
+            <strong>Open display</strong>, move the new window to the TV and double-click there for full
+            screen. You can use the TV offline.
           </p>
           <p>
             <strong>TV setup</strong> sizes, positions and locks the battle map.
@@ -1478,6 +1514,11 @@ export function Help() {
           <p>
             <strong>Visibility</strong> controls public information, including turn order, rolls and enemy
             HP. Sharing a handout or changing scenes also affects online players.
+          </p>
+          <p>
+            <strong>Announce</strong> previews a message privately. Choose the font, size and position, then
+            press <strong>Show announcement</strong>. End the announcement to remove it. Blackout hides the
+            message until the screen is revealed again.
           </p>
           <p>
             <strong>Share handout</strong> lets you pick up to eight images or journal entries. Two appear
@@ -1494,6 +1535,56 @@ export function Help() {
             <strong>Done</strong> leaves the TV running. <strong>Close display</strong> closes its window.
           </p>
           <Button label="Player display" icon={Monitor} click={() => open('display')} />
+        </HelpTopic>
+        <HelpTopic title="Travel, danger and calendar">
+          <p>
+            <strong>Travel</strong> sets the current scene’s danger. <strong>Calendar</strong> lets you name
+            months, change their length or import JSON or CSV. Save to share the date across scenes. Turn
+            off <strong>Show date to players</strong> to track it privately.
+          </p>
+          <p>
+            <strong>Hex travel → Align to map</strong> opens a private preview. Click two neighboring hex
+            centers. For a more precise fit, use six centers in a straight row. Enter <strong>5</strong>{' '}
+            steps and click the first and last. Check the far edge, then choose{' '}
+            <strong>Use alignment</strong> and
+            <strong> Start hex travel</strong>. On an active map, choose <strong>Align</strong> to adjust
+            the grid.
+          </p>
+          <p>
+            New maps start dark. <strong>Cycle</strong> changes one hex with each click. The first click
+            dims the terrain, the second covers it with a solid tile and the third reveals it. Dim leaves
+            details visible. <strong>Hide</strong> restores darkness. Other fog and lighting still apply.
+          </p>
+          <p>
+            Choose <strong>Party pin</strong> and click to place or move one pin. Optional{' '}
+            <strong>Record route</strong> connects stops for the GM. Drag a numbered stop or use{' '}
+            <strong>Edit route</strong> to move, insert or delete one. Turn recording off to hide the trail
+            and keep it saved.
+          </p>
+          <p>
+            <strong>Done</strong> leaves the grid on. <strong>Setup → Use squares</strong> keeps covered
+            terrain private. To remove all hex cover, choose <strong>Setup → Map cover → Revealed</strong>{' '}
+            and apply the settings.
+          </p>
+          <Button label="Travel" click={() => showPanel('Travel')} />
+        </HelpTopic>
+        <HelpTopic title="Camping and watches">
+          <p>
+            Open <strong>Travel → Camping</strong>. Choose the campers and their tasks. Close the panel at
+            any time after starting to save your place. Players only see watch progress when you switch it
+            on.
+          </p>
+          <p>
+            In Shadowdark, enter shared torches and rations. Resolve Firewood first or spend three torches
+            to light the fire. For each PC, choose one task or Rest. Use physical dice or roll in the app.
+            Without an attended fire, starred tasks use the lower of two d20s.
+          </p>
+          <p>
+            Choose <strong>Begin watches</strong> to lock the results. Resolve encounters at the table and
+            record interruptions. At dawn, mark who ate and who earned a full rest before finishing. Shared
+            supplies carry over separately from character inventory notes.
+          </p>
+          <Button label="Camping" click={() => open('camp')} />
         </HelpTopic>
         <HelpTopic title="Physical miniatures">
           <p>
@@ -1521,17 +1612,24 @@ export function Help() {
         </HelpTopic>
         <HelpTopic title="Set up a session">
           <p>
-            Click the campaign name to start a new game or export a backup. In the starter adventure, open{' '}
-            <strong>Scene notes</strong> at Emberfall Keep to begin. Save the lineup in{' '}
-            <strong>Initiative options → Saved encounters</strong>.
+            Click the campaign name to create a blank campaign, import an adventure or export a backup.
+            Choose <strong>Import campaign</strong> to open a local .adventure.json file. Use{' '}
+            <strong>Scene settings</strong> to name the first scene and choose its art or map. Save the
+            lineup in <strong>Initiative options → Saved encounters</strong>.
+          </p>
+          <p>
+            Choose <strong>Scenes → Add scene</strong> and enter a name. Keep <strong>Blank</strong> for a
+            gray background, choose <strong>Dark</strong> for black or pick an illustration. The
+            <strong> Map</strong> tab lets you add a separate map.
           </p>
           <p>
             Under <strong>Audio → Scene sound cues</strong>, follow scene changes to recall the local score
             and ambience. You can add your own short recordings under <strong>Soundboard</strong>.
           </p>
           <p>
-            Open <strong>Systems</strong> to choose a rules module or keep the neutral sheet. Click a name
-            in initiative for health and conditions. Use the three dots to open the complete sheet.
+            Open <strong>Table menu → Systems</strong> to choose a rules module or keep the neutral sheet.
+            Click a name in initiative for health and conditions. Use the three dots to open the complete
+            sheet.
           </p>
           <p>
             To play remotely, use <strong>Online room → Host online room</strong> on a running Adventure
@@ -1540,10 +1638,14 @@ export function Help() {
         </HelpTopic>
         <HelpTopic title="Workspace and turns">
           <p>
-            Use the left toolbar for map tools. The right rail opens <strong>Scenes</strong>,{' '}
-            <strong>Journal</strong>, <strong>Files</strong> and <strong>Settings</strong>. Open{' '}
-            <strong>Scene settings → Map</strong> to preview grid opacity. Save the scene to apply your
-            changes.
+            Select the number beside a name to edit initiative. Press Enter to save or Escape to cancel. Use{' '}
+            <strong>Sort by score</strong> to reorder combat while keeping the current turn. A crawling seat
+            number moves the character in clockwise order.
+          </p>
+          <p>
+            Choose <strong>Turns → Initiative options</strong> to manage the tracker. Choose{' '}
+            <strong>Scenes → Scene settings → Map</strong> to preview grid opacity. Save the scene to apply
+            your changes.
           </p>
           <p>
             Drag files into <strong>Files</strong> to organize artwork, handouts, music, sheets and PDF
@@ -1551,10 +1653,10 @@ export function Help() {
             without private GM notes. Assigned online players get a filtered sheet.
           </p>
           <p>
-            Choose <strong>Play The Dawn Thief</strong> from the campaign menu to try Shadowdark. Start with{' '}
-            <strong>Journal → Embers Beneath the Sea</strong>. Take exploration turns clockwise, then choose{' '}
-            <strong>Start combat</strong> when a fight begins. <strong>End combat</strong> returns to the
-            paused crawl. <strong>Hide pane</strong> keeps turns running.
+            Choose <strong>Table menu → Systems → Shadowdark</strong> to use crawling initiative. Take
+            exploration turns clockwise, then choose <strong>Start combat</strong> when a fight begins.{' '}
+            <strong>End combat</strong> returns to the paused crawl. <strong>Hide combat pane</strong> keeps
+            turns running.
           </p>
         </HelpTopic>
         <HelpTopic title="Map controls">
@@ -1620,6 +1722,11 @@ export function Help() {
             construction lines.
           </p>
           <p>
+            Right-click the segment with Pan or Walls, or hold it in Walls on a touchscreen. Choose{' '}
+            <strong>Wall</strong>, <strong>Window</strong> or <strong>Door</strong> and save. The endpoints
+            stay in place.
+          </p>
+          <p>
             Choose <strong>Door</strong> and turn on <strong>Locked</strong>, <strong>Secret</strong> or
             both before placing it. Tap an existing door with that tool to change it. Secret doors look like
             walls to players. Reveal and unlock a door before opening it. The GM can also right-click any
@@ -1655,12 +1762,13 @@ export function Help() {
           <p>
             Under <strong>Lighting</strong>, enable <strong>Remember explored ground</strong> for dim
             terrain. <strong>{command('View', 'Preview player sight')}</strong> checks party or individual
-            sight. Painted fog always covers a square. For a working example, try{' '}
-            <strong>Lighting → Try a torchlit dungeon</strong>.
+            sight. Painted fog always covers a square. To add a dungeon with editable walls, choose{' '}
+            <strong>Lighting → Add vault map</strong>.
           </p>
         </HelpTopic>
         <HelpTopic title="Keyboard shortcuts">
           {[
+            ['Find a tool', '/ · Ctrl or ⌘ + K'],
             ['Pause / resume movement', 'Space'],
             ['Next / previous turn', 'N · Shift + N'],
             ['Token actions', 'Shift + F10'],
@@ -1686,7 +1794,7 @@ export function Help() {
       </div>
       <Section title="About Adventure Frame">
         <small>
-          Five original scores and two starter adventures are included. Local play works offline. Export
+          The artwork and five original scores work offline. Import adventures from your own files. Export
           your campaign for backups. Game titles belong to their respective owners. This independent play
           aid is unaffiliated with Wizards of the Coast and The Arcane Library.
         </small>
